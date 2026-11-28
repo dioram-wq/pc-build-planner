@@ -636,4 +636,72 @@ describe('buildStatusSummary', () => {
       buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
     ).toEqual({ level: 'ok', text: 'All checks pass' })
   })
+
+  it('counts a radiator the case cannot take', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.radiator = checkRadiatorSize(
+      {
+        name: 'Arctic Liquid Freezer III 360',
+        cooling: 'liquid',
+        radiatorMm: 360,
+      },
+      chassis(
+        381,
+        165,
+        'NZXT H510',
+        ['ATX', 'Micro-ATX', 'Mini-ITX'],
+        ['ATX'],
+        [120, 140, 240, 280],
+      ),
+    )
+
+    expect(checks.radiator.status).toBe('unsupported')
+    expect(checks.clearance.coolerHeight).toBe('ok')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'issue', text: '1 compatibility issue' })
+  })
+
+  it('ignores an air cooler, a missing part, and an unlisted radiator size', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    expect(checks.radiator.status).toBe('skipped')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.radiator = checkRadiatorSize(
+      null,
+      chassis(355, 170, 'Fractal Design North'),
+    )
+    expect(checks.radiator.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.radiator = checkRadiatorSize(
+      {
+        name: 'Arctic Liquid Freezer III 360',
+        cooling: 'liquid',
+        radiatorMm: 360,
+      },
+      null,
+    )
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.radiator = checkRadiatorSize(
+      { name: 'Mystery cooler' },
+      { name: 'Mystery case' },
+    )
+    expect(checks.radiator.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+  })
 })

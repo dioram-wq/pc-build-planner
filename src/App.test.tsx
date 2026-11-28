@@ -1248,6 +1248,146 @@ describe('App', () => {
     expect(screen.getByText('Insufficient.')).toBeTruthy()
   })
 
+  it('skips the radiator check for an air cooler', () => {
+    render(<App />)
+
+    expect(screen.getByText('Air cooler.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Noctua NH-L12S has no radiator, so this check does not apply.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('accepts a 360mm cooler in a case that lists 360', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-lf360' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Arctic Liquid Freezer III 360 (360mm) fits Fractal Design North (120mm, 140mm, 240mm, 280mm, 360mm).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · $109',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · $140',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('flags a 360mm cooler that the case cannot take', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-lf360' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-h510' },
+    })
+
+    expect(screen.getByText('Radiator does not fit.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Arctic Liquid Freezer III 360 (360mm) does not fit NZXT H510 (120mm, 140mm, 240mm, 280mm).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 1 compatibility issue',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · $109 — incompatible: case supports 120mm, 140mm, 240mm, 280mm',
+      }),
+    ).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('option', {
+        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · $90 — incompatible: 360mm radiator',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · $140',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-lf240' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Arctic Liquid Freezer III 240 (240mm) fits NZXT H510 (120mm, 140mm, 240mm, 280mm).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('asks for a cooler and a case before checking radiator size', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-lf360' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No case for the radiator.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a case to check the radiator size.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText('No CPU cooler selected for the radiator.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Select a CPU cooler to check the radiator size.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · $109',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
   it('no longer lists case clearance as a later check', () => {
     render(<App />)
 

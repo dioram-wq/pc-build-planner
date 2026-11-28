@@ -79,6 +79,21 @@ function tower(
   return { id: `cooler-${heightMm}`, name, heightMm, sockets, cooling: 'air' }
 }
 
+function liquid(
+  radiatorMm: 120 | 140 | 240 | 280 | 360 | 420,
+  name = `${radiatorMm}mm liquid cooler`,
+  heightMm = 67,
+): CpuCooler {
+  return {
+    id: `cooler-liquid-${radiatorMm}`,
+    name,
+    heightMm,
+    sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'liquid',
+    radiatorMm,
+  }
+}
+
 function chassis(
   maxGpuLengthMm: number,
   maxCoolerHeightMm: number,
@@ -1173,6 +1188,109 @@ describe('checkPartOption', () => {
       expect(
         checkPartOption('motherboard', motherboard, selected({ memory })),
       ).toEqual({ compatible: false, conflicts: ['4 modules'] })
+    })
+
+    it('marks a 360mm cooler the case does not list, and the case for that cooler', () => {
+      const cooler = liquid(360, 'Arctic Liquid Freezer III 360')
+      const pcCase = chassis(
+        381,
+        165,
+        'NZXT H510',
+        ['ATX', 'Micro-ATX', 'Mini-ITX'],
+        ['ATX'],
+        [120, 140, 240, 280],
+      )
+      const build = selected({ cooler, case: pcCase })
+
+      expect(checkPartOption('cooler', cooler, build)).toEqual({
+        compatible: false,
+        conflicts: ['case supports 120mm, 140mm, 240mm, 280mm'],
+      })
+      expect(checkPartOption('case', pcCase, build)).toEqual({
+        compatible: false,
+        conflicts: ['360mm radiator'],
+      })
+    })
+
+    it('lists the radiator after the cooler height when both miss', () => {
+      const cooler = liquid(360, 'Arctic Liquid Freezer III 360', 166)
+      const pcCase = chassis(
+        381,
+        165,
+        'NZXT H510',
+        ['ATX'],
+        ['ATX'],
+        [120, 240],
+      )
+
+      expect(checkPartOption('cooler', cooler, selected({ case: pcCase }))).toEqual(
+        {
+          compatible: false,
+          conflicts: ['165mm cooler limit', 'case supports 120mm, 240mm'],
+        },
+      )
+      expect(checkPartOption('case', pcCase, selected({ cooler }))).toEqual({
+        compatible: false,
+        conflicts: ['166mm cooler', '360mm radiator'],
+      })
+    })
+
+    it('leaves an air cooler unmarked for radiator size', () => {
+      const cooler = tower(70, 'Noctua NH-L12S')
+      const pcCase = chassis(
+        381,
+        165,
+        'NZXT H510',
+        ['ATX'],
+        ['ATX'],
+        [120, 240],
+      )
+
+      expect(checkPartOption('cooler', cooler, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', pcCase, selected({ cooler }))).toEqual(
+        compatible,
+      )
+    })
+
+    it('skips the radiator check until a liquid cooler and a case are selected', () => {
+      const cooler = liquid(360, 'Arctic Liquid Freezer III 360')
+      const pcCase = chassis(381, 165, 'NZXT H510', ['ATX'], ['ATX'], [120, 240])
+
+      expect(checkPartOption('cooler', cooler, selected())).toEqual(compatible)
+      expect(checkPartOption('case', pcCase, selected())).toEqual(compatible)
+    })
+
+    it('leaves the options unmarked when the radiator size is missing', () => {
+      const cooler = liquid(360, 'Arctic Liquid Freezer III 360')
+      const bareCooler = {
+        ...cooler,
+        cooling: undefined,
+        radiatorMm: undefined,
+      } as unknown as CpuCooler
+      const pcCase = chassis(355, 170, 'Fractal Design North')
+      const mystery = chassis(
+        355,
+        170,
+        'Mystery case',
+        ['ATX'],
+        ['ATX'],
+        [],
+      )
+
+      expect(
+        checkPartOption('cooler', bareCooler, selected({ case: pcCase })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', pcCase, selected({ cooler: bareCooler })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('cooler', cooler, selected({ case: mystery })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', mystery, selected({ cooler })),
+      ).toEqual(compatible)
     })
 
     it('skips the processor and memory checks until a motherboard is selected', () => {

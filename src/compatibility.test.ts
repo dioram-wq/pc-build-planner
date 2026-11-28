@@ -9,6 +9,7 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkRadiatorSize,
   checkStorageInterface,
   type Case,
   type Cpu,
@@ -95,6 +96,21 @@ function tower(
   sockets: readonly CpuSocket[] = ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
 ): CpuCooler {
   return { id: `cooler-${heightMm}`, name, heightMm, sockets, cooling: 'air' }
+}
+
+function liquid(
+  radiatorMm: 120 | 140 | 240 | 280 | 360 | 420,
+  name = `${radiatorMm}mm liquid cooler`,
+  heightMm = 67,
+): CpuCooler {
+  return {
+    id: `cooler-liquid-${radiatorMm}`,
+    name,
+    heightMm,
+    sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'liquid',
+    radiatorMm,
+  }
 }
 
 function chassis(
@@ -2026,6 +2042,303 @@ describe('checkPsuFormFactor', () => {
   })
 })
 
+describe('checkRadiatorSize', () => {
+  const north = () =>
+    chassis(
+      355,
+      170,
+      'Fractal Design North',
+      ['ATX', 'Micro-ATX', 'Mini-ITX'],
+      ['ATX'],
+      [120, 140, 240, 280, 360],
+    )
+  const h510 = () =>
+    chassis(
+      381,
+      165,
+      'NZXT H510',
+      ['ATX', 'Micro-ATX', 'Mini-ITX'],
+      ['ATX'],
+      [120, 140, 240, 280],
+    )
+
+  it('accepts a 360mm cooler when the case lists 360', () => {
+    expect(
+      checkRadiatorSize(liquid(360, 'Arctic Liquid Freezer III 360'), north()),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts a cooler when the case lists only that size', () => {
+    expect(
+      checkRadiatorSize(
+        liquid(360, 'Arctic Liquid Freezer III 360'),
+        chassis(355, 170, '360 only', ['ATX'], ['ATX'], [360]),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts every listed size', () => {
+    const sizes = [120, 140, 240, 280, 360, 420] as const
+    const pcCase = chassis(400, 170, 'Any radiator', ['ATX'], ['ATX'], sizes)
+
+    for (const radiatorMm of sizes) {
+      expect(checkRadiatorSize(liquid(radiatorMm), pcCase).status).toBe('ok')
+    }
+  })
+
+  it('accepts 240mm and 360mm when the case lists both', () => {
+    const pcCase = chassis(355, 170, 'Mid tower', ['ATX'], ['ATX'], [240, 360])
+
+    expect(checkRadiatorSize(liquid(240), pcCase)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkRadiatorSize(liquid(360), pcCase)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('rejects a 360mm cooler the case does not list and names both sizes', () => {
+    expect(
+      checkRadiatorSize(liquid(360, 'Arctic Liquid Freezer III 360'), h510()),
+    ).toEqual({
+      status: 'unsupported',
+      issues: [
+        {
+          code: 'radiator-unsupported',
+          message:
+            'Arctic Liquid Freezer III 360 (360mm) does not fit NZXT H510 (120mm, 140mm, 240mm, 280mm).',
+        },
+      ],
+    })
+  })
+
+  it('does not treat a smaller radiator as a fit for a larger size', () => {
+    expect(
+      checkRadiatorSize(
+        liquid(240, 'Arctic Liquid Freezer III 240'),
+        chassis(355, 170, '360 only', ['ATX'], ['ATX'], [360]),
+      ),
+    ).toEqual({
+      status: 'unsupported',
+      issues: [
+        {
+          code: 'radiator-unsupported',
+          message:
+            'Arctic Liquid Freezer III 240 (240mm) does not fit 360 only (360mm).',
+        },
+      ],
+    })
+  })
+
+  it('does not treat 280mm as a fit for 240mm and 360mm', () => {
+    expect(
+      checkRadiatorSize(
+        liquid(280, '280mm liquid cooler'),
+        chassis(355, 170, '120mm fans', ['ATX'], ['ATX'], [240, 360]),
+      ),
+    ).toEqual({
+      status: 'unsupported',
+      issues: [
+        {
+          code: 'radiator-unsupported',
+          message:
+            '280mm liquid cooler (280mm) does not fit 120mm fans (240mm, 360mm).',
+        },
+      ],
+    })
+  })
+
+  it('skips an air cooler', () => {
+    expect(
+      checkRadiatorSize(tower(165, 'Noctua NH-D15'), h510()),
+    ).toEqual({ status: 'skipped', issues: [] })
+    expect(checkRadiatorSize(tower(165, 'Noctua NH-D15'), null)).toEqual({
+      status: 'skipped',
+      issues: [],
+    })
+    expect(
+      checkRadiatorSize(tower(70, 'Noctua NH-L12S'), {
+        name: 'Mystery case',
+        supportedRadiatorsMm: [],
+      }),
+    ).toEqual({ status: 'skipped', issues: [] })
+  })
+
+  it('skips an air cooler even when a radiator size is also present', () => {
+    expect(
+      checkRadiatorSize(
+        { name: 'Noctua NH-D15', cooling: 'air', radiatorMm: 360 },
+        h510(),
+      ),
+    ).toEqual({ status: 'skipped', issues: [] })
+  })
+
+  it('asks for a CPU cooler when none is selected', () => {
+    expect(checkRadiatorSize(null, north())).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Select a CPU cooler to check the radiator size.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a case when a liquid cooler is selected and no case is', () => {
+    expect(checkRadiatorSize(liquid(360, 'Arctic Liquid Freezer III 360'), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Select a case to check the radiator size.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a CPU cooler when neither part is selected', () => {
+    expect(checkRadiatorSize(null, null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Select a CPU cooler to check the radiator size.',
+        },
+      ],
+    })
+  })
+
+  it('reports a liquid cooler that does not list a radiator size', () => {
+    expect(
+      checkRadiatorSize(
+        { name: 'Unlisted liquid cooler', cooling: 'liquid' },
+        north(),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Unlisted liquid cooler does not list a radiator size.',
+        },
+      ],
+    })
+
+    expect(
+      checkRadiatorSize(
+        { name: 'Unlisted liquid cooler', cooling: 'liquid', radiatorMm: null },
+        north(),
+      ).status,
+    ).toBe('missing')
+  })
+
+  it('reports a cooler that does not say it is air or list a radiator size', () => {
+    expect(checkRadiatorSize({ name: 'Mystery cooler' }, north())).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Mystery cooler does not list a radiator size.',
+        },
+      ],
+    })
+  })
+
+  it('reports a case that does not list the radiator sizes it supports', () => {
+    expect(
+      checkRadiatorSize(
+        liquid(360, 'Arctic Liquid Freezer III 360'),
+        chassis(355, 170, 'Mystery case', ['ATX'], ['ATX'], []),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message:
+            'Mystery case does not list the radiator sizes it supports.',
+        },
+      ],
+    })
+
+    expect(
+      checkRadiatorSize(liquid(360), { name: 'Mystery case' }).issues[0]
+        ?.message,
+    ).toBe('Mystery case does not list the radiator sizes it supports.')
+  })
+
+  it('reports both parts when neither lists a radiator size', () => {
+    expect(
+      checkRadiatorSize(
+        { name: 'Mystery cooler' },
+        { name: 'Mystery case', supportedRadiatorsMm: [] },
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message:
+            'Mystery cooler does not list a radiator size, and Mystery case does not list the radiator sizes it supports.',
+        },
+      ],
+    })
+  })
+
+  it('treats an unrecognized size as missing data', () => {
+    expect(
+      checkRadiatorSize(
+        { name: 'Odd cooler', cooling: 'liquid', radiatorMm: 300 },
+        north(),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Odd cooler does not list a radiator size.',
+        },
+      ],
+    })
+
+    expect(
+      checkRadiatorSize(liquid(360, 'Arctic Liquid Freezer III 360'), {
+        name: 'Odd case',
+        supportedRadiatorsMm: [300],
+      }),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'radiator-missing',
+          message: 'Odd case does not list the radiator sizes it supports.',
+        },
+      ],
+    })
+  })
+
+  it('ignores an unrecognized size and still uses a listed one', () => {
+    expect(
+      checkRadiatorSize(liquid(360, 'Arctic Liquid Freezer III 360'), {
+        name: 'Mixed case',
+        supportedRadiatorsMm: [300, 360],
+      }),
+    ).toEqual({ status: 'ok', issues: [] })
+
+    const missed = checkRadiatorSize(liquid(240, 'Arctic Liquid Freezer III 240'), {
+      name: 'Mixed case',
+      supportedRadiatorsMm: [300, 360],
+    })
+    expect(missed.status).toBe('unsupported')
+    expect(missed.issues[0]?.message).toBe(
+      'Arctic Liquid Freezer III 240 (240mm) does not fit Mixed case (360mm).',
+    )
+  })
+})
+
 describe('sample catalog', () => {
   it('offers a motherboard for every CPU socket', () => {
     for (const part of cpus) {
@@ -2378,5 +2691,77 @@ describe('sample catalog', () => {
     expect(sfxInAtx.issues.map((issue) => issue.code)).toEqual([
       'psu-form-factor-unsupported',
     ])
+  })
+
+  it('records air or liquid on every cooler and radiator sizes on every case', () => {
+    const sizes = [120, 140, 240, 280, 360, 420] as const
+
+    expect(coolers.some((part) => part.cooling === 'air')).toBe(true)
+    expect(coolers.some((part) => part.cooling === 'liquid')).toBe(true)
+    for (const part of coolers) {
+      if (part.cooling === 'air') {
+        expect('radiatorMm' in part).toBe(false)
+      } else {
+        expect(sizes).toContain(part.radiatorMm)
+      }
+    }
+
+    expect(cases.length).toBeGreaterThan(0)
+    for (const part of cases) {
+      expect(part.supportedRadiatorsMm.length).toBeGreaterThan(0)
+      for (const size of part.supportedRadiatorsMm) {
+        expect(sizes).toContain(size)
+      }
+    }
+  })
+
+  it('fits a 360mm cooler in the North and rejects it in the H510', () => {
+    const aio = coolers.find((part) => part.id === 'cooler-lf360')
+    const compact = coolers.find((part) => part.id === 'cooler-lf240')
+    const small = coolers.find((part) => part.id === 'cooler-ml120')
+    const air = coolers.find((part) => part.id === 'cooler-nhd15')
+    const pcNorth = cases.find((part) => part.id === 'case-north')
+    const lancool = cases.find((part) => part.id === 'case-lancool')
+    const h510 = cases.find((part) => part.id === 'case-h510')
+    const nr200 = cases.find((part) => part.id === 'case-nr200')
+    const sg13 = cases.find((part) => part.id === 'case-sg13')
+    if (
+      !aio ||
+      !compact ||
+      !small ||
+      !air ||
+      !pcNorth ||
+      !lancool ||
+      !h510 ||
+      !nr200 ||
+      !sg13
+    ) {
+      throw new Error('expected the sample coolers and cases')
+    }
+
+    expect(checkRadiatorSize(aio, pcNorth)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkRadiatorSize(aio, lancool).status).toBe('ok')
+    expect(checkRadiatorSize(compact, h510).status).toBe('ok')
+    expect(checkRadiatorSize(compact, nr200).status).toBe('ok')
+    expect(checkRadiatorSize(small, sg13).status).toBe('ok')
+
+    const tooBig = checkRadiatorSize(aio, h510)
+    expect(tooBig.status).toBe('unsupported')
+    expect(tooBig.issues.map((issue) => issue.code)).toEqual([
+      'radiator-unsupported',
+    ])
+    expect(checkRadiatorSize(aio, nr200).status).toBe('unsupported')
+    expect(checkRadiatorSize(aio, sg13).status).toBe('unsupported')
+    expect(checkRadiatorSize(compact, sg13).status).toBe('unsupported')
+
+    for (const pcCase of cases) {
+      expect(checkRadiatorSize(air, pcCase)).toEqual({
+        status: 'skipped',
+        issues: [],
+      })
+    }
   })
 })
