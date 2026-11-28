@@ -192,24 +192,52 @@ const coolerCatalog = [
     name: 'Noctua NH-L12S',
     heightMm: 70,
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'air',
   },
   {
     id: 'cooler-l9a',
     name: 'Noctua NH-L9a',
     heightMm: 37,
     sockets: ['AM4', 'AM5'],
+    cooling: 'air',
   },
   {
     id: 'cooler-pa120',
     name: 'Thermalright Peerless Assassin 120',
     heightMm: 157,
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'air',
   },
   {
     id: 'cooler-nhd15',
     name: 'Noctua NH-D15',
     heightMm: 165,
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'air',
+  },
+  {
+    id: 'cooler-ml120',
+    name: 'Cooler Master MasterLiquid ML120L',
+    heightMm: 47,
+    sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'liquid',
+    radiatorMm: 120,
+  },
+  {
+    id: 'cooler-lf240',
+    name: 'Arctic Liquid Freezer III 240',
+    heightMm: 67,
+    sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'liquid',
+    radiatorMm: 240,
+  },
+  {
+    id: 'cooler-lf360',
+    name: 'Arctic Liquid Freezer III 360',
+    heightMm: 67,
+    sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
+    cooling: 'liquid',
+    radiatorMm: 360,
   },
 ] as const satisfies readonly CpuCooler[]
 
@@ -223,6 +251,7 @@ const caseCatalog = [
     maxCoolerHeightMm: 170,
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
+    supportedRadiatorsMm: [120, 140, 240, 280, 360],
   },
   {
     id: 'case-lancool',
@@ -231,6 +260,16 @@ const caseCatalog = [
     maxCoolerHeightMm: 180,
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
+    supportedRadiatorsMm: [120, 140, 240, 280, 360],
+  },
+  {
+    id: 'case-h510',
+    name: 'NZXT H510',
+    maxGpuLengthMm: 381,
+    maxCoolerHeightMm: 165,
+    supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
+    supportedPsuFormFactors: ['ATX'],
+    supportedRadiatorsMm: [120, 140, 240, 280],
   },
   {
     id: 'case-nr200',
@@ -239,6 +278,7 @@ const caseCatalog = [
     maxCoolerHeightMm: 155,
     supportedFormFactors: ['Mini-ITX'],
     supportedPsuFormFactors: ['SFX', 'SFX-L'],
+    supportedRadiatorsMm: [120, 140, 240, 280],
   },
   {
     id: 'case-sg13',
@@ -247,6 +287,7 @@ const caseCatalog = [
     maxCoolerHeightMm: 61,
     supportedFormFactors: ['Mini-ITX'],
     supportedPsuFormFactors: ['ATX', 'SFX'],
+    supportedRadiatorsMm: [120, 140],
   },
 ] as const satisfies readonly Case[]
 

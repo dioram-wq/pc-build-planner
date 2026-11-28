@@ -94,7 +94,7 @@ function tower(
   name = 'Sample cooler',
   sockets: readonly CpuSocket[] = ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
 ): CpuCooler {
-  return { id: `cooler-${heightMm}`, name, heightMm, sockets }
+  return { id: `cooler-${heightMm}`, name, heightMm, sockets, cooling: 'air' }
 }
 
 function chassis(
@@ -107,6 +107,7 @@ function chassis(
     'Mini-ITX',
   ],
   supportedPsuFormFactors: Case['supportedPsuFormFactors'] = ['ATX'],
+  supportedRadiatorsMm: Case['supportedRadiatorsMm'] = [120, 240, 360],
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -115,6 +116,7 @@ function chassis(
     maxCoolerHeightMm,
     supportedFormFactors,
     supportedPsuFormFactors,
+    supportedRadiatorsMm,
   }
 }
 

@@ -8,11 +8,13 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkRadiatorSize,
   checkStorageInterface,
   formatDimmSlots,
   formatFormFactorList,
   formatModuleCount,
   formatPsuFormFactorList,
+  formatRadiatorList,
   formatRequiredPowerConnectors,
   formatSocketList,
   formatSuppliedPowerConnectors,
@@ -240,6 +242,9 @@ function coolerConflicts(
     if (clearance.coolerHeight === 'too-tall') {
       conflicts.push(`${build.case.maxCoolerHeightMm}mm cooler limit`)
     }
+
+    const radiator = coolerRadiatorConflict(candidate, build.case)
+    if (radiator) conflicts.push(radiator)
   }
 
   return optionResult(conflicts)
@@ -265,6 +270,11 @@ function caseConflicts(candidate: Case, build: SelectedBuild): PartOptionCheck {
 
   if (clearance.coolerHeight === 'too-tall' && build.cooler) {
     conflicts.push(`${build.cooler.heightMm}mm cooler`)
+  }
+
+  if (build.cooler) {
+    const radiator = caseRadiatorConflict(candidate, build.cooler)
+    if (radiator) conflicts.push(radiator)
   }
 
   return optionResult(conflicts)
@@ -365,6 +375,22 @@ function casePsuFormFactorConflict(pcCase: Case, psu: Psu): string | null {
   if (result.status !== 'unsupported' || !psu.formFactor) return null
 
   return `${psu.formFactor} power supply`
+}
+
+function coolerRadiatorConflict(cooler: CpuCooler, pcCase: Case): string | null {
+  const result = checkRadiatorSize(cooler, pcCase)
+  if (result.status !== 'unsupported') return null
+
+  return `case supports ${formatRadiatorList(pcCase.supportedRadiatorsMm)}`
+}
+
+function caseRadiatorConflict(pcCase: Case, cooler: CpuCooler): string | null {
+  const result = checkRadiatorSize(cooler, pcCase)
+  if (result.status !== 'unsupported' || typeof cooler.radiatorMm !== 'number') {
+    return null
+  }
+
+  return `${cooler.radiatorMm}mm radiator`
 }
 
 function coolerSocketConflict(cooler: CpuCooler, cpu: Cpu): string | null {

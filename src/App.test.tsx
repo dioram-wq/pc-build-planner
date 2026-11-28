@@ -173,7 +173,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 330mm GPU · 155mm cooler · $110 — incompatible: ATX motherboard, ATX power supply',
+        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · $110 — incompatible: ATX motherboard, ATX power supply',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -183,7 +183,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 355mm GPU · 170mm cooler · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -498,7 +498,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 355mm GPU · 170mm cooler · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -528,7 +528,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 355mm GPU · 170mm cooler · $140 — incompatible: SFX power supply',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · $140 — incompatible: SFX power supply',
       }),
     ).toBeTruthy()
     expect(
@@ -581,7 +581,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 355mm GPU · 170mm cooler · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1175,7 +1175,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 270mm GPU · 61mm cooler · $70 — incompatible: ATX motherboard, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · $70 — incompatible: ATX motherboard, 70mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1196,7 +1196,7 @@ describe('App', () => {
     )
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 270mm GPU · 61mm cooler · $70 — incompatible: ATX motherboard, 304mm GPU, 165mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · $70 — incompatible: ATX motherboard, 304mm GPU, 165mm cooler',
       }),
     ).toBeTruthy()
 

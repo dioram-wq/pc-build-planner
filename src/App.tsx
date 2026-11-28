@@ -13,11 +13,13 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkRadiatorSize,
   checkStorageInterface,
   formatDimmSlots,
   formatFormFactorList,
   formatModuleCount,
   formatPsuFormFactorList,
+  formatRadiatorList,
   formatRequiredPowerConnectors,
   formatSocketList,
   formatSuppliedPowerConnectors,
@@ -440,6 +442,62 @@ function PsuFormFactorStatus({
   )
 }
 
+function RadiatorStatus({
+  cooler,
+  pcCase,
+}: {
+  cooler: CpuCooler | null
+  pcCase: Case | null
+}) {
+  const result = checkRadiatorSize(cooler, pcCase)
+
+  if (result.status === 'skipped' && cooler) {
+    return (
+      <div className="status missing" role="status">
+        <p>Air cooler.</p>
+        <ul>
+          <li>{`${cooler.name} has no radiator, so this check does not apply.`}</li>
+        </ul>
+      </div>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    cooler &&
+    pcCase &&
+    typeof cooler.radiatorMm === 'number'
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${cooler.name} (${cooler.radiatorMm}mm) fits ${pcCase.name} (${formatRadiatorList(pcCase.supportedRadiatorsMm)}).`}
+      </p>
+    )
+  }
+
+  let heading = 'No CPU cooler selected for the radiator.'
+  let tone = 'missing'
+  if (result.status === 'unsupported') {
+    heading = 'Radiator does not fit.'
+    tone = 'bad'
+  } else if (cooler && !pcCase) {
+    heading = 'No case for the radiator.'
+  } else if (cooler && pcCase) {
+    heading = 'Radiator size unknown.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function ClearanceStatus({
   pcCase,
   gpu,
@@ -628,6 +686,7 @@ export default function App() {
       coolerSocket: checkCoolerSocket(cooler, cpu),
       gpuConnectors: checkGpuPowerConnectors(gpu, psu),
       psuFormFactor: checkPsuFormFactor(psu, pcCase),
+      radiator: checkRadiatorSize(cooler, pcCase),
     },
   )
   const priceSlots: PriceBreakdownSlot[] = [
@@ -698,8 +757,9 @@ export default function App() {
           the processor socket, that the supply covers the estimated draw
           and the graphics card's power connectors, that the case supports
           the motherboard and the power supply form factor, that the cooler
-          and graphics card fit the case, and that the motherboard supports
-          the drive interface. A line at the top of the build counts any
+          and graphics card fit the case, that a liquid cooler's radiator
+          fits the case, and that the motherboard supports the drive
+          interface. A line at the top of the build counts any
           compatibility issues. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. The
@@ -814,7 +874,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatSocketList(part.sockets)} · ${part.heightMm}mm · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatSocketList(part.sockets)} · ${part.heightMm}mm${part.cooling === 'liquid' && part.radiatorMm ? ` · ${part.radiatorMm}mm radiator` : ''} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('cooler', part, selected).conflicts}
                 />
               ))}
@@ -834,7 +894,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -894,6 +954,7 @@ export default function App() {
         <FormFactorStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
+        <RadiatorStatus cooler={cooler} pcCase={pcCase} />
         <StorageStatus drive={drive} motherboard={motherboard} />
       </section>
     </main>

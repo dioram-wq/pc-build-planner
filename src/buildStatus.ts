@@ -5,6 +5,7 @@ import type {
   FormFactorCheck,
   GpuConnectorCheck,
   PsuFormFactorCheck,
+  RadiatorCheck,
   MemoryCapacityCheck,
   MemoryCheck,
   Motherboard,
@@ -36,13 +37,15 @@ export type BuildStatusChecks = {
   coolerSocket: CoolerSocketCheck | null
   gpuConnectors: GpuConnectorCheck | null
   psuFormFactor: PsuFormFactorCheck | null
+  radiator: RadiatorCheck | null
 }
 
 // Hard conflicts only. A tight supply, a part that is not selected yet, a
 // form factor the parts do not list, memory size the parts do not list,
 // cooler sockets the parts do not list, power connectors the parts do
-// not list, and a power supply size the parts do not list stay on the
-// detail lines and do not count as compatibility issues.
+// not list, a power supply size the parts do not list, and a radiator
+// size the parts do not list stay on the detail lines and do not count
+// as compatibility issues. An air cooler skips the radiator check.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',
@@ -56,6 +59,7 @@ const compatibilityIssueCodes = new Set<string>([
   'cooler-socket-unsupported',
   'gpu-connectors-insufficient',
   'psu-form-factor-unsupported',
+  'radiator-unsupported',
 ])
 
 export function buildStatusSummary(
@@ -90,6 +94,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.coolerSocket?.issues,
     checks.gpuConnectors?.issues,
     checks.psuFormFactor?.issues,
+    checks.radiator?.issues,
   ]
 
   let count = 0

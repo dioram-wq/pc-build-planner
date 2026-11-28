@@ -265,11 +265,17 @@ export type Gpu = {
   powerConnectors: readonly PowerConnectorCount[]
 }
 
+export type CoolerCooling = 'air' | 'liquid'
+
+export type RadiatorSize = 120 | 140 | 240 | 280 | 360 | 420
+
 export type CpuCooler = {
   id: string
   name: string
   heightMm: number
   sockets: readonly CpuSocket[]
+  cooling: CoolerCooling
+  radiatorMm?: RadiatorSize | null
 }
 
 export type CoolerSocketStatus = 'ok' | 'unsupported' | 'missing'
@@ -398,6 +404,7 @@ export type Case = {
   maxCoolerHeightMm: number
   supportedFormFactors: readonly BoardFormFactor[]
   supportedPsuFormFactors: readonly PsuFormFactor[]
+  supportedRadiatorsMm: readonly RadiatorSize[]
 }
 
 export type Psu = {
@@ -987,4 +994,119 @@ function missingPsuFormFactorMessage(
   }
 
   return `${caseName} does not list the power supply sizes it supports.`
+}
+
+export type RadiatorStatus = 'ok' | 'unsupported' | 'missing' | 'skipped'
+
+export type RadiatorIssue = {
+  code: 'radiator-unsupported' | 'radiator-missing'
+  message: string
+}
+
+export type RadiatorCheck = {
+  status: RadiatorStatus
+  issues: RadiatorIssue[]
+}
+
+export type RadiatorCooler = {
+  name: string
+  cooling?: CoolerCooling | null
+  radiatorMm?: number | null
+}
+
+export type RadiatorCase = {
+  name: string
+  supportedRadiatorsMm?: readonly number[] | null
+}
+
+const radiatorSizes: readonly RadiatorSize[] = [120, 140, 240, 280, 360, 420]
+
+export function formatRadiatorList(sizes: readonly number[]): string {
+  return sizes.map((size) => `${size}mm`).join(', ')
+}
+
+function isRadiatorSize(value: unknown): value is RadiatorSize {
+  return radiatorSizes.some((size) => size === value)
+}
+
+function listedRadiatorMm(value: number | null | undefined): RadiatorSize | null {
+  return isRadiatorSize(value) ? value : null
+}
+
+function listedRadiators(
+  sizes: readonly number[] | null | undefined,
+): RadiatorSize[] {
+  if (!sizes) return []
+  return sizes.filter(isRadiatorSize)
+}
+
+function missingRadiatorCheck(message: string): RadiatorCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'radiator-missing', message }],
+  }
+}
+
+export function checkRadiatorSize(
+  cooler: RadiatorCooler | null,
+  pcCase: RadiatorCase | null,
+): RadiatorCheck {
+  if (!cooler) {
+    return missingRadiatorCheck(
+      'Select a CPU cooler to check the radiator size.',
+    )
+  }
+
+  if (cooler.cooling === 'air') {
+    return { status: 'skipped', issues: [] }
+  }
+
+  if (!pcCase) {
+    return missingRadiatorCheck('Select a case to check the radiator size.')
+  }
+
+  const radiatorMm = listedRadiatorMm(cooler.radiatorMm)
+  const supported = listedRadiators(pcCase.supportedRadiatorsMm)
+
+  if (radiatorMm == null || supported.length === 0) {
+    return missingRadiatorCheck(
+      missingRadiatorMessage(
+        cooler.name,
+        pcCase.name,
+        radiatorMm != null,
+        supported.length > 0,
+      ),
+    )
+  }
+
+  if (supported.includes(radiatorMm)) {
+    return { status: 'ok', issues: [] }
+  }
+
+  return {
+    status: 'unsupported',
+    issues: [
+      {
+        code: 'radiator-unsupported',
+        message: `${cooler.name} (${radiatorMm}mm) does not fit ${pcCase.name} (${formatRadiatorList(supported)}).`,
+      },
+    ],
+  }
+}
+
+function missingRadiatorMessage(
+  coolerName: string,
+  caseName: string,
+  coolerListed: boolean,
+  caseListed: boolean,
+): string {
+  if (!coolerListed && !caseListed) {
+    return `${coolerName} does not list a radiator size, and ${caseName} does not list the radiator sizes it supports.`
+  }
+
+  if (!coolerListed) {
+    return `${coolerName} does not list a radiator size.`
+  }
+
+  return `${caseName} does not list the radiator sizes it supports.`
 }

@@ -10,6 +10,7 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkRadiatorSize,
   checkStorageInterface,
   type BoardFormFactor,
   type Case,
@@ -81,7 +82,7 @@ function tower(
   name = 'Sample cooler',
   sockets: readonly CpuSocket[] = ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
 ): CpuCooler {
-  return { id: `cooler-${heightMm}`, name, heightMm, sockets }
+  return { id: `cooler-${heightMm}`, name, heightMm, sockets, cooling: 'air' }
 }
 
 function chassis(
@@ -94,6 +95,7 @@ function chassis(
     'Mini-ITX',
   ],
   supportedPsuFormFactors: Case['supportedPsuFormFactors'] = ['ATX'],
+  supportedRadiatorsMm: Case['supportedRadiatorsMm'] = [120, 240, 360],
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -102,6 +104,7 @@ function chassis(
     maxCoolerHeightMm,
     supportedFormFactors,
     supportedPsuFormFactors,
+    supportedRadiatorsMm,
   }
 }
 
@@ -142,6 +145,7 @@ function checksFor(parts: {
     coolerSocket: checkCoolerSocket(parts.cooler, parts.cpu),
     gpuConnectors: checkGpuPowerConnectors(parts.gpu, parts.psu),
     psuFormFactor: checkPsuFormFactor(parts.psu, parts.pcCase),
+    radiator: checkRadiatorSize(parts.cooler, parts.pcCase),
   }
 }
 
@@ -173,6 +177,7 @@ describe('buildStatusSummary', () => {
           coolerSocket: null,
           gpuConnectors: null,
           psuFormFactor: null,
+          radiator: null,
         },
       ),
     ).toEqual({
@@ -194,6 +199,7 @@ describe('buildStatusSummary', () => {
       coolerSocket: null,
       gpuConnectors: null,
       psuFormFactor: null,
+      radiator: null,
     }
 
     expect(
@@ -231,6 +237,7 @@ describe('buildStatusSummary', () => {
         coolerSocket: null,
         gpuConnectors: null,
         psuFormFactor: null,
+        radiator: null,
       },
     )
 
