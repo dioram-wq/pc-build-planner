@@ -1,6 +1,7 @@
 import {
   checkCaseClearance,
   checkCoolerSocket,
+  checkCoolerTdp,
   checkCpuSocket,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
@@ -157,6 +158,8 @@ function cpuConflicts(candidate: Cpu, build: SelectedBuild): PartOptionCheck {
   if (build.cooler) {
     const cooler = cpuCoolerSocketConflict(candidate, build.cooler)
     if (cooler) conflicts.push(cooler)
+    const tdp = cpuCoolerTdpConflict(candidate, build.cooler)
+    if (tdp) conflicts.push(tdp)
   }
 
   return optionResult(conflicts)
@@ -235,6 +238,8 @@ function coolerConflicts(
   if (build.cpu) {
     const socket = coolerSocketConflict(candidate, build.cpu)
     if (socket) conflicts.push(socket)
+    const tdp = coolerTdpConflict(candidate, build.cpu)
+    if (tdp) conflicts.push(tdp)
   }
 
   if (build.case) {
@@ -391,6 +396,25 @@ function caseRadiatorConflict(pcCase: Case, cooler: CpuCooler): string | null {
   }
 
   return `${cooler.radiatorMm}mm radiator`
+}
+
+function coolerTdpConflict(cooler: CpuCooler, cpu: Cpu): string | null {
+  const result = checkCoolerTdp(cooler, cpu)
+  if (result.status !== 'insufficient') return null
+
+  return `below ${cpu.tdpWatts}W`
+}
+
+function cpuCoolerTdpConflict(cpu: Cpu, cooler: CpuCooler): string | null {
+  const result = checkCoolerTdp(cooler, cpu)
+  if (
+    result.status !== 'insufficient' ||
+    typeof cooler.ratedTdpWatts !== 'number'
+  ) {
+    return null
+  }
+
+  return `cooler rated ${cooler.ratedTdpWatts}W`
 }
 
 function coolerSocketConflict(cooler: CpuCooler, cpu: Cpu): string | null {

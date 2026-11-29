@@ -84,12 +84,12 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · $45',
+        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · 65W · $45',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -116,24 +116,24 @@ describe('App', () => {
     expect(screen.getByText('Compatible. Both parts use LGA1700.')).toBeTruthy()
     expect(
       screen.getByRole('status', {
-        name: 'Build status: 1 compatibility issue',
+        name: 'Build status: 2 compatibility issues',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · $45 — incompatible: socket LGA1700',
+        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · 65W · $45 — incompatible: socket LGA1700, below 125W',
       }),
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · $229 — incompatible: cooler supports AM4, AM5',
+        name: 'Intel Core i5-14600K · LGA1700 · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70',
-      }).className,
-    ).not.toContain('incompatible')
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70 — incompatible: below 125W',
+      }),
+    ).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('CPU cooler'), {
       target: { value: '' },
@@ -1094,7 +1094,7 @@ describe('App', () => {
       name: 'AMD Ryzen 5 7600 · AM5 · $199',
     })
     const am4Cpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 7 5800X · AM4 · $189 — incompatible: socket AM5',
+      name: 'AMD Ryzen 7 5800X · AM4 · $189 — incompatible: socket AM5, cooler rated 95W',
     })
     const ddr4 = screen.getByRole('option', {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 2 modules · 32GB · $69 — incompatible: memory DDR5',
@@ -1165,12 +1165,12 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70 — incompatible: 61mm cooler limit',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70 — incompatible: 61mm cooler limit',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · $45',
+        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · 65W · $45',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1211,7 +1211,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · $110',
+        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 250W · $110',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1262,7 +1262,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1284,7 +1284,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · $109',
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · 350W · $109',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1317,7 +1317,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · $109 — incompatible: case supports 120mm, 140mm, 240mm, 280mm',
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · 350W · $109 — incompatible: case supports 120mm, 140mm, 240mm, 280mm',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1327,7 +1327,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · $70',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1383,7 +1383,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · $109',
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · 350W · $109',
       }).className,
     ).not.toContain('incompatible')
   })

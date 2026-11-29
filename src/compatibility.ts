@@ -276,6 +276,7 @@ export type CpuCooler = {
   sockets: readonly CpuSocket[]
   cooling: CoolerCooling
   radiatorMm?: RadiatorSize | null
+  ratedTdpWatts?: number | null
 }
 
 export type CoolerSocketStatus = 'ok' | 'unsupported' | 'missing'
@@ -395,6 +396,102 @@ function missingCoolerSocketMessage(
   }
 
   return `${cpuName} does not list a socket.`
+}
+
+export type CoolerTdpStatus = 'ok' | 'insufficient' | 'missing' | 'skipped'
+
+export type CoolerTdpIssue = {
+  code: 'cooler-tdp-insufficient' | 'cooler-tdp-missing'
+  message: string
+}
+
+export type CoolerTdpCheck = {
+  status: CoolerTdpStatus
+  issues: CoolerTdpIssue[]
+}
+
+export type CoolerTdpMount = {
+  name: string
+  ratedTdpWatts?: number | null
+}
+
+export type CoolerTdpCpu = {
+  name: string
+  tdpWatts?: number | null
+}
+
+function listedTdpWatts(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return null
+  }
+  return value
+}
+
+function missingCoolerTdpCheck(message: string): CoolerTdpCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'cooler-tdp-missing', message }],
+  }
+}
+
+export function checkCoolerTdp(
+  cooler: CoolerTdpMount | null,
+  cpu: CoolerTdpCpu | null,
+): CoolerTdpCheck {
+  if (!cooler) {
+    return { status: 'skipped', issues: [] }
+  }
+
+  if (!cpu) {
+    return missingCoolerTdpCheck(
+      'Select a processor to check the cooler thermal capacity.',
+    )
+  }
+
+  const ratedTdpWatts = listedTdpWatts(cooler.ratedTdpWatts)
+  const tdpWatts = listedTdpWatts(cpu.tdpWatts)
+
+  if (ratedTdpWatts == null || tdpWatts == null) {
+    return missingCoolerTdpCheck(
+      missingCoolerTdpMessage(
+        cooler.name,
+        cpu.name,
+        ratedTdpWatts != null,
+        tdpWatts != null,
+      ),
+    )
+  }
+
+  if (ratedTdpWatts < tdpWatts) {
+    return {
+      status: 'insufficient',
+      issues: [
+        {
+          code: 'cooler-tdp-insufficient',
+          message: `${cooler.name} (${ratedTdpWatts}W) is below ${cpu.name}'s ${tdpWatts}W TDP.`,
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', issues: [] }
+}
+
+function missingCoolerTdpMessage(
+  coolerName: string,
+  cpuName: string,
+  coolerListed: boolean,
+  cpuListed: boolean,
+): string {
+  if (!coolerListed && !cpuListed) {
+    return `${coolerName} does not list a rated TDP, and ${cpuName} does not list a TDP.`
+  }
+
+  if (!coolerListed) {
+    return `${coolerName} does not list a rated TDP.`
+  }
+
+  return `${cpuName} does not list a TDP.`
 }
 
 export type Case = {

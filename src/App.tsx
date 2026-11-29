@@ -6,6 +6,7 @@ import {
 import {
   checkCaseClearance,
   checkCoolerSocket,
+  checkCoolerTdp,
   checkCpuSocket,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
@@ -204,6 +205,57 @@ function CoolerSocketStatus({
     tone = 'bad'
   } else if (cooler) {
     heading = 'Cooler sockets unknown.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function CoolerTdpStatus({
+  cooler,
+  cpu,
+}: {
+  cooler: CpuCooler | null
+  cpu: Cpu
+}) {
+  const result = checkCoolerTdp(cooler, cpu)
+
+  if (result.status === 'skipped') {
+    return (
+      <div className="status missing" role="status">
+        <p>No aftermarket cooler.</p>
+        <ul>
+          <li>No cooler is selected, so the thermal check does not apply.</li>
+        </ul>
+      </div>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    cooler &&
+    typeof cooler.ratedTdpWatts === 'number'
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${cooler.name} (${cooler.ratedTdpWatts}W) covers ${cpu.name} (${cpu.tdpWatts}W).`}
+      </p>
+    )
+  }
+
+  let heading = 'Cooler rating unknown.'
+  let tone = 'missing'
+  if (result.status === 'insufficient') {
+    heading = 'Cooler is below the CPU TDP.'
+    tone = 'bad'
   }
 
   return (
@@ -684,6 +736,7 @@ export default function App() {
       storage: checkStorageInterface(drive, motherboard),
       formFactor: checkMotherboardFormFactor(motherboard, pcCase),
       coolerSocket: checkCoolerSocket(cooler, cpu),
+      coolerTdp: checkCoolerTdp(cooler, cpu),
       gpuConnectors: checkGpuPowerConnectors(gpu, psu),
       psuFormFactor: checkPsuFormFactor(psu, pcCase),
       radiator: checkRadiatorSize(cooler, pcCase),
@@ -754,7 +807,8 @@ export default function App() {
           cooler, a case, a power supply, and storage. The planner checks that
           the CPU socket and the memory type match the board, that the memory
           kit fits the board's slots and capacity, that the cooler supports
-          the processor socket, that the supply covers the estimated draw
+          the processor socket and is rated for its TDP, that the supply
+          covers the estimated draw
           and the graphics card's power connectors, that the case supports
           the motherboard and the power supply form factor, that the cooler
           and graphics card fit the case, that a liquid cooler's radiator
@@ -874,7 +928,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatSocketList(part.sockets)} · ${part.heightMm}mm${part.cooling === 'liquid' && part.radiatorMm ? ` · ${part.radiatorMm}mm radiator` : ''} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatSocketList(part.sockets)} · ${part.heightMm}mm${part.cooling === 'liquid' && part.radiatorMm ? ` · ${part.radiatorMm}mm radiator` : ''}${typeof part.ratedTdpWatts === 'number' ? ` · ${part.ratedTdpWatts}W` : ''} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('cooler', part, selected).conflicts}
                 />
               ))}
@@ -944,6 +998,7 @@ export default function App() {
         <PriceBreakdown slots={priceSlots} />
         <SocketStatus cpu={cpu} motherboard={motherboard} />
         <CoolerSocketStatus cooler={cooler} cpu={cpu} />
+        <CoolerTdpStatus cooler={cooler} cpu={cpu} />
         <MemoryStatus memory={selectedMemory} motherboard={motherboard} />
         <MemoryCapacityStatus
           memory={selectedMemory}

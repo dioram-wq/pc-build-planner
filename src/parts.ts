@@ -193,6 +193,7 @@ const coolerCatalog = [
     heightMm: 70,
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'air',
+    ratedTdpWatts: 95,
   },
   {
     id: 'cooler-l9a',
@@ -200,6 +201,7 @@ const coolerCatalog = [
     heightMm: 37,
     sockets: ['AM4', 'AM5'],
     cooling: 'air',
+    ratedTdpWatts: 65,
   },
   {
     id: 'cooler-pa120',
@@ -207,6 +209,7 @@ const coolerCatalog = [
     heightMm: 157,
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'air',
+    ratedTdpWatts: 265,
   },
   {
     id: 'cooler-nhd15',
@@ -214,6 +217,7 @@ const coolerCatalog = [
     heightMm: 165,
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'air',
+    ratedTdpWatts: 250,
   },
   {
     id: 'cooler-ml120',
@@ -222,6 +226,7 @@ const coolerCatalog = [
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'liquid',
     radiatorMm: 120,
+    ratedTdpWatts: 180,
   },
   {
     id: 'cooler-lf240',
@@ -230,6 +235,7 @@ const coolerCatalog = [
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'liquid',
     radiatorMm: 240,
+    ratedTdpWatts: 300,
   },
   {
     id: 'cooler-lf360',
@@ -238,6 +244,7 @@ const coolerCatalog = [
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'liquid',
     radiatorMm: 360,
+    ratedTdpWatts: 350,
   },
 ] as const satisfies readonly CpuCooler[]
 
