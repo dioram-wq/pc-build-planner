@@ -547,6 +547,67 @@ describe('checkPartOption', () => {
       })
     })
 
+    it('marks a cooler rated below the processor, and the processor for that cooler', () => {
+      const cooler = { ...tower(70, 'Noctua NH-L12S'), ratedTdpWatts: 95 }
+      const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+
+      expect(
+        checkPartOption('cooler', cooler, selected({ cpu: intel })),
+      ).toEqual({ compatible: false, conflicts: ['below 125W'] })
+      expect(checkPartOption('cpu', intel, selected({ cooler }))).toEqual({
+        compatible: false,
+        conflicts: ['cooler rated 95W'],
+      })
+    })
+
+    it('leaves a cooler unmarked when its rating meets the processor TDP', () => {
+      const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+      const matching = { ...tower(165, 'Noctua NH-D15'), ratedTdpWatts: 125 }
+      const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+      const exact = { ...tower(37, 'Noctua NH-L9a'), ratedTdpWatts: 65 }
+
+      expect(
+        checkPartOption('cooler', matching, selected({ cpu: intel })),
+      ).toEqual(compatible)
+      expect(checkPartOption('cpu', intel, selected({ cooler: matching }))).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('cooler', exact, selected({ cpu: ryzen })),
+      ).toEqual(compatible)
+      expect(checkPartOption('cpu', ryzen, selected({ cooler: exact }))).toEqual(
+        compatible,
+      )
+    })
+
+    it('lists the thermal shortfall after the socket when both miss', () => {
+      const cooler = {
+        ...tower(37, 'Noctua NH-L9a', ['AM4', 'AM5']),
+        ratedTdpWatts: 65,
+      }
+      const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+
+      expect(
+        checkPartOption('cooler', cooler, selected({ cpu: intel })),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['socket LGA1700', 'below 125W'],
+      })
+      expect(
+        checkPartOption(
+          'cpu',
+          intel,
+          selected({
+            motherboard: board('AM5', 'ASUS TUF Gaming B650-PLUS'),
+            cooler,
+          }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['socket AM5', 'cooler supports AM4, AM5', 'cooler rated 65W'],
+      })
+    })
+
     it('lists the cooler sockets after the motherboard socket', () => {
       const cooler = tower(37, 'Noctua NH-L9a', ['AM4', 'AM5'])
 
@@ -949,6 +1010,44 @@ describe('checkPartOption', () => {
 
       expect(checkPartOption('cooler', amdOnly, selected())).toEqual(compatible)
       expect(checkPartOption('cpu', intel, selected())).toEqual(compatible)
+    })
+
+    it('skips cooler TDP until a cooler is selected', () => {
+      const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+      const short = { ...tower(70, 'Noctua NH-L12S'), ratedTdpWatts: 65 }
+
+      expect(checkPartOption('cpu', intel, selected())).toEqual(compatible)
+      expect(checkPartOption('cooler', short, selected())).toEqual(compatible)
+    })
+
+    it('leaves the options unmarked when the TDP data is missing', () => {
+      const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+      const cooler = { ...tower(70, 'Noctua NH-L12S'), ratedTdpWatts: 95 }
+      const bareCooler = {
+        ...cooler,
+        ratedTdpWatts: undefined,
+      } as unknown as CpuCooler
+      const bareCpu = { ...intel, tdpWatts: undefined } as unknown as Cpu
+      const zero = { ...cooler, ratedTdpWatts: 0 }
+
+      expect(
+        checkPartOption('cooler', bareCooler, selected({ cpu: intel })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('cpu', intel, selected({ cooler: bareCooler })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('cooler', cooler, selected({ cpu: bareCpu })),
+      ).toEqual(compatible)
+      expect(checkPartOption('cpu', bareCpu, selected({ cooler }))).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('cooler', zero, selected({ cpu: intel })),
+      ).toEqual(compatible)
+      expect(checkPartOption('cpu', intel, selected({ cooler: zero }))).toEqual(
+        compatible,
+      )
     })
 
     it('leaves the options unmarked when the socket data is missing', () => {

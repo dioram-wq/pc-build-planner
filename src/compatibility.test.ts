@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   checkCaseClearance,
   checkCoolerSocket,
+  checkCoolerTdp,
   checkCpuSocket,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
@@ -398,6 +399,143 @@ describe('checkCoolerSocket', () => {
     expect(missed.issues[0]?.message).toBe(
       'Mixed cooler (AM4) does not support Intel Core i5-14600K (LGA1700).',
     )
+  })
+})
+
+describe('checkCoolerTdp', () => {
+  const ryzen = () => cpu('AM5', 'AMD Ryzen 5 7600', 65)
+  const hot = () => cpu('LGA1700', 'Intel Core i5-14600K', 125)
+  const cooler = (ratedTdpWatts: number, name = 'Sample cooler') => ({
+    name,
+    ratedTdpWatts,
+  })
+
+  it('accepts a cooler rated above the processor TDP', () => {
+    expect(checkCoolerTdp(cooler(95, 'Noctua NH-L12S'), ryzen())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('accepts a cooler rated exactly at the processor TDP', () => {
+    expect(checkCoolerTdp(cooler(65, 'Noctua NH-L9a'), ryzen())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkCoolerTdp(cooler(125, 'Exact cooler'), hot())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('rejects a cooler rated below the processor TDP', () => {
+    expect(checkCoolerTdp(cooler(95, 'Noctua NH-L12S'), hot())).toEqual({
+      status: 'insufficient',
+      issues: [
+        {
+          code: 'cooler-tdp-insufficient',
+          message:
+            "Noctua NH-L12S (95W) is below Intel Core i5-14600K's 125W TDP.",
+        },
+      ],
+    })
+  })
+
+  it('rejects a cooler one watt below the processor TDP', () => {
+    const missed = checkCoolerTdp(cooler(124, 'Short cooler'), hot())
+
+    expect(missed.status).toBe('insufficient')
+    expect(missed.issues[0]?.message).toBe(
+      "Short cooler (124W) is below Intel Core i5-14600K's 125W TDP.",
+    )
+  })
+
+  it('skips the check when no cooler is selected', () => {
+    expect(checkCoolerTdp(null, hot())).toEqual({
+      status: 'skipped',
+      issues: [],
+    })
+    expect(checkCoolerTdp(null, null)).toEqual({
+      status: 'skipped',
+      issues: [],
+    })
+  })
+
+  it('asks for a processor when a cooler is selected without one', () => {
+    expect(checkCoolerTdp(cooler(95, 'Noctua NH-L12S'), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cooler-tdp-missing',
+          message: 'Select a processor to check the cooler thermal capacity.',
+        },
+      ],
+    })
+  })
+
+  it('reports a cooler that does not list a rated TDP', () => {
+    expect(checkCoolerTdp({ name: 'Unlisted cooler' }, ryzen())).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cooler-tdp-missing',
+          message: 'Unlisted cooler does not list a rated TDP.',
+        },
+      ],
+    })
+    expect(
+      checkCoolerTdp(
+        { name: 'Unlisted cooler', ratedTdpWatts: null },
+        ryzen(),
+      ).issues[0]?.message,
+    ).toBe('Unlisted cooler does not list a rated TDP.')
+  })
+
+  it('reports a processor that does not list a TDP', () => {
+    expect(
+      checkCoolerTdp(cooler(95, 'Noctua NH-L12S'), { name: 'Mystery CPU' }),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cooler-tdp-missing',
+          message: 'Mystery CPU does not list a TDP.',
+        },
+      ],
+    })
+    expect(
+      checkCoolerTdp(cooler(95), { name: 'Mystery CPU', tdpWatts: null })
+        .status,
+    ).toBe('missing')
+  })
+
+  it('reports both parts when neither lists a TDP', () => {
+    expect(
+      checkCoolerTdp({ name: 'Unlisted cooler' }, { name: 'Mystery CPU' }),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cooler-tdp-missing',
+          message:
+            'Unlisted cooler does not list a rated TDP, and Mystery CPU does not list a TDP.',
+        },
+      ],
+    })
+  })
+
+  it('treats zero, negative, and non-finite ratings as missing', () => {
+    for (const ratedTdpWatts of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        checkCoolerTdp({ name: 'Odd cooler', ratedTdpWatts }, ryzen()).status,
+      ).toBe('missing')
+    }
+
+    for (const tdpWatts of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        checkCoolerTdp(cooler(95), { name: 'Odd CPU', tdpWatts }).status,
+      ).toBe('missing')
+    }
   })
 })
 
@@ -2563,6 +2701,45 @@ describe('sample catalog', () => {
     expect(mismatch.issues.map((issue) => issue.code)).toEqual([
       'cooler-socket-unsupported',
     ])
+  })
+
+  it('records a rated TDP on every cooler', () => {
+    expect(coolers.length).toBeGreaterThan(0)
+    for (const part of coolers) {
+      expect(part.ratedTdpWatts).toBeGreaterThan(0)
+    }
+  })
+
+  it('includes a cooler that covers each sample CPU and low-profile coolers that do not', () => {
+    for (const part of cpus) {
+      expect(
+        coolers.some((cooler) => checkCoolerTdp(cooler, part).status === 'ok'),
+      ).toBe(true)
+    }
+
+    const ryzen = cpus.find((part) => part.id === 'cpu-7600')
+    const zen3 = cpus.find((part) => part.id === 'cpu-5800x')
+    const intel = cpus.find((part) => part.id === 'cpu-14600k')
+    const low = coolers.find((part) => part.id === 'cooler-l9a')
+    const compact = coolers.find((part) => part.id === 'cooler-l12s')
+    const towerCooler = coolers.find((part) => part.id === 'cooler-nhd15')
+    if (!ryzen || !zen3 || !intel || !low || !compact || !towerCooler) {
+      throw new Error('expected the sample CPUs and coolers')
+    }
+
+    expect(checkCoolerTdp(low, ryzen)).toEqual({ status: 'ok', issues: [] })
+    expect(checkCoolerTdp(compact, ryzen).status).toBe('ok')
+    expect(checkCoolerTdp(towerCooler, intel).status).toBe('ok')
+    expect(checkCoolerTdp(towerCooler, zen3).status).toBe('ok')
+
+    const shortLow = checkCoolerTdp(low, intel)
+    expect(shortLow.status).toBe('insufficient')
+    expect(shortLow.issues.map((issue) => issue.code)).toEqual([
+      'cooler-tdp-insufficient',
+    ])
+    expect(checkCoolerTdp(low, zen3).status).toBe('insufficient')
+    expect(checkCoolerTdp(compact, zen3).status).toBe('insufficient')
+    expect(checkCoolerTdp(compact, intel).status).toBe('insufficient')
   })
 
   it('pairs every sample drive with a motherboard that supports it', () => {

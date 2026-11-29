@@ -709,4 +709,90 @@ describe('buildStatusSummary', () => {
       buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
     ).toEqual({ level: 'ok', text: 'All checks pass' })
   })
+
+  it('counts a cooler rated below the processor TDP', () => {
+    const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+    const z790 = board('LGA1700', 'Gigabyte Z790 Aorus Elite', 'DDR5', 4, 6)
+    const checks = checksFor({
+      cpu: intel,
+      motherboard: z790,
+      memory: kit('DDR5'),
+      gpu: card(115, 'NVIDIA GeForce RTX 4060', 240),
+      cooler: { ...tower(70, 'Noctua NH-L12S'), ratedTdpWatts: 95 },
+      pcCase: chassis(355, 170, 'Fractal Design North'),
+      psu: supply(750, 'Seasonic Focus GX-750'),
+      storage: drive('M.2 NVMe', 'WD Black SN770 1TB'),
+    })
+
+    expect(checks.coolerTdp.status).toBe('insufficient')
+    expect(checks.coolerSocket.status).toBe('ok')
+    expect(checks.power.status).not.toBe('insufficient')
+    expect(
+      buildStatusSummary({ cpu: intel, motherboard: z790 }, checks),
+    ).toEqual({ level: 'issue', text: '1 compatibility issue' })
+  })
+
+  it('counts a socket miss and a thermal shortfall separately', () => {
+    const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125)
+    const z790 = board('LGA1700', 'Gigabyte Z790 Aorus Elite', 'DDR5', 4, 6)
+    const checks = checksFor({
+      cpu: intel,
+      motherboard: z790,
+      memory: kit('DDR5'),
+      gpu: card(115, 'NVIDIA GeForce RTX 4060', 240),
+      cooler: {
+        ...tower(37, 'Noctua NH-L9a', ['AM4', 'AM5']),
+        ratedTdpWatts: 65,
+      },
+      pcCase: chassis(355, 170, 'Fractal Design North'),
+      psu: supply(750, 'Seasonic Focus GX-750'),
+      storage: drive('M.2 NVMe', 'WD Black SN770 1TB'),
+    })
+
+    expect(checks.coolerSocket.status).toBe('unsupported')
+    expect(checks.coolerTdp.status).toBe('insufficient')
+    expect(
+      buildStatusSummary({ cpu: intel, motherboard: z790 }, checks),
+    ).toEqual({ level: 'issue', text: '2 compatibility issues' })
+  })
+
+  it('ignores a missing cooler and ratings the parts do not list', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    expect(checks.coolerTdp.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.coolerTdp = checkCoolerTdp(null, ryzen)
+    expect(checks.coolerTdp.status).toBe('skipped')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.coolerTdp = checkCoolerTdp({ name: 'Unlisted cooler' }, ryzen)
+    expect(checks.coolerTdp.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.coolerTdp = checkCoolerTdp(
+      { name: 'Noctua NH-L12S', ratedTdpWatts: 95 },
+      { name: 'Mystery CPU' },
+    )
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.coolerTdp = checkCoolerTdp(
+      { name: 'Noctua NH-L12S', ratedTdpWatts: 95 },
+      ryzen,
+    )
+    expect(checks.coolerTdp.status).toBe('ok')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+  })
 })

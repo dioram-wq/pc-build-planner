@@ -1388,6 +1388,115 @@ describe('App', () => {
     ).not.toContain('incompatible')
   })
 
+  it('accepts a cooler rated for the processor TDP', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Compatible. Noctua NH-L12S (95W) covers AMD Ryzen 5 7600 (65W).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-l9a' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Noctua NH-L9a (65W) covers AMD Ryzen 5 7600 (65W).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · 65W · $45',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('flags a cooler rated below the processor TDP', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-14600k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z790' },
+    })
+
+    expect(screen.getByText('Cooler is below the CPU TDP.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        "Noctua NH-L12S (95W) is below Intel Core i5-14600K's 125W TDP.",
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('Compatible. Both parts use LGA1700.')).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 1 compatibility issue',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70 — incompatible: below 125W',
+      }),
+    ).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('option', {
+        name: 'Intel Core i5-14600K · LGA1700 · $229 — incompatible: cooler rated 95W',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 250W · $110',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Noctua NH-D15 (250W) covers Intel Core i5-14600K (125W).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('skips the thermal check when no cooler is selected', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-14600k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z790' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No aftermarket cooler.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'No cooler is selected, so the thermal check does not apply.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Intel Core i5-14600K · LGA1700 · $229',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
   it('no longer lists case clearance as a later check', () => {
     render(<App />)
 
