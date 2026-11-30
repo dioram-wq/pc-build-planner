@@ -5,6 +5,7 @@ import {
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
+  checkDisplayOutput,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemoryType,
@@ -27,8 +28,13 @@ import {
   type StorageInterface,
 } from './compatibility.ts'
 
-function cpu(socket: CpuSocket, name = 'Sample CPU', tdpWatts = 65): Cpu {
-  return { id: `cpu-${socket}`, name, socket, tdpWatts }
+function cpu(
+  socket: CpuSocket,
+  name = 'Sample CPU',
+  tdpWatts = 65,
+  integratedGraphics = true,
+): Cpu {
+  return { id: `cpu-${socket}`, name, socket, tdpWatts, integratedGraphics }
 }
 
 function board(
@@ -148,6 +154,7 @@ function checksFor(parts: {
     gpuConnectors: checkGpuPowerConnectors(parts.gpu, parts.psu),
     psuFormFactor: checkPsuFormFactor(parts.psu, parts.pcCase),
     radiator: checkRadiatorSize(parts.cooler, parts.pcCase),
+    displayOutput: checkDisplayOutput(parts.cpu, parts.gpu),
   }
 }
 
@@ -181,6 +188,7 @@ describe('buildStatusSummary', () => {
           gpuConnectors: null,
           psuFormFactor: null,
           radiator: null,
+          displayOutput: null,
         },
       ),
     ).toEqual({
@@ -204,6 +212,7 @@ describe('buildStatusSummary', () => {
       gpuConnectors: null,
       psuFormFactor: null,
       radiator: null,
+      displayOutput: null,
     }
 
     expect(
@@ -243,6 +252,7 @@ describe('buildStatusSummary', () => {
         gpuConnectors: null,
         psuFormFactor: null,
         radiator: null,
+        displayOutput: null,
       },
     )
 

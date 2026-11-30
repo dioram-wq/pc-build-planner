@@ -40,8 +40,9 @@ function cpu(
   socket: CpuSocket,
   name = 'Sample CPU',
   tdpWatts = 65,
+  integratedGraphics = true,
 ): Cpu {
-  return { id: `cpu-${socket}`, name, socket, tdpWatts }
+  return { id: `cpu-${socket}`, name, socket, tdpWatts, integratedGraphics }
 }
 
 function board(

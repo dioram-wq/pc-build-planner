@@ -8,6 +8,7 @@ import {
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
+  checkDisplayOutput,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemoryType,
@@ -382,6 +383,50 @@ function PowerSupplyStatus({
   )
 }
 
+function DisplayOutputStatus({
+  cpu,
+  gpu,
+}: {
+  cpu: Cpu
+  gpu: Gpu | null
+}) {
+  const result = checkDisplayOutput(cpu, gpu)
+
+  if (result.status === 'ok' && gpu) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${gpu.name} provides display output.`}
+      </p>
+    )
+  }
+
+  if (result.status === 'ok' && cpu.integratedGraphics) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${cpu.name} has integrated graphics.`}
+      </p>
+    )
+  }
+
+  let heading = 'Integrated graphics unknown.'
+  let tone = 'missing'
+  if (result.status === 'no-output') {
+    heading = 'No display output.'
+    tone = 'bad'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function GpuConnectorStatus({ gpu, psu }: { gpu: Gpu | null; psu: Psu | null }) {
   const result = checkGpuPowerConnectors(gpu, psu)
 
@@ -715,6 +760,8 @@ export default function App() {
   const pcCase = build.case ? findPart(cases, build.case) : null
   const psu = build.psu ? findPart(psus, build.psu) : null
   const drive = build.storage ? findPart(storage, build.storage) : null
+  const processorNeedsGraphicsCard =
+    checkDisplayOutput(cpu, null).status === 'no-output'
   const selected: SelectedBuild = {
     cpu,
     motherboard,
@@ -740,6 +787,7 @@ export default function App() {
       gpuConnectors: checkGpuPowerConnectors(gpu, psu),
       psuFormFactor: checkPsuFormFactor(psu, pcCase),
       radiator: checkRadiatorSize(cooler, pcCase),
+      displayOutput: checkDisplayOutput(cpu, gpu),
     },
   )
   const priceSlots: PriceBreakdownSlot[] = [
@@ -812,8 +860,9 @@ export default function App() {
           and the graphics card's power connectors, that the case supports
           the motherboard and the power supply form factor, that the cooler
           and graphics card fit the case, that a liquid cooler's radiator
-          fits the case, and that the motherboard supports the drive
-          interface. A line at the top of the build counts any
+          fits the case, that the motherboard supports the drive
+          interface, and that the processor or a graphics card can drive a
+          display. A line at the top of the build counts any
           compatibility issues. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. The
@@ -848,7 +897,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.integratedGraphics ? 'integrated graphics' : 'no integrated graphics'} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('cpu', part, selected).conflicts}
                 />
               ))}
@@ -903,7 +952,19 @@ export default function App() {
                 update('gpu', event.target.value)
               }}
             >
-              <option value="">Integrated graphics</option>
+              <option
+                value=""
+                className={
+                  processorNeedsGraphicsCard ? 'incompatible' : undefined
+                }
+              >
+                Integrated graphics
+                {formatIncompatibleOption(
+                  processorNeedsGraphicsCard
+                    ? ['processor has no integrated graphics']
+                    : [],
+                )}
+              </option>
               {gpus.map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -1006,6 +1067,7 @@ export default function App() {
         />
         <PowerSupplyStatus cpu={cpu} gpu={gpu} psu={psu} />
         <GpuConnectorStatus gpu={gpu} psu={psu} />
+        <DisplayOutputStatus cpu={cpu} gpu={gpu} />
         <FormFactorStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />

@@ -17,24 +17,35 @@ const cpuCatalog = [
     name: 'AMD Ryzen 5 7600',
     socket: 'AM5',
     tdpWatts: 65,
+    integratedGraphics: true,
   },
   {
     id: 'cpu-5800x',
     name: 'AMD Ryzen 7 5800X',
     socket: 'AM4',
     tdpWatts: 105,
+    integratedGraphics: false,
   },
   {
     id: 'cpu-14600k',
     name: 'Intel Core i5-14600K',
     socket: 'LGA1700',
     tdpWatts: 125,
+    integratedGraphics: true,
+  },
+  {
+    id: 'cpu-14600kf',
+    name: 'Intel Core i5-14600KF',
+    socket: 'LGA1700',
+    tdpWatts: 125,
+    integratedGraphics: false,
   },
   {
     id: 'cpu-265k',
     name: 'Intel Core Ultra 7 265K',
     socket: 'LGA1851',
     tdpWatts: 125,
+    integratedGraphics: true,
   },
 ] as const satisfies readonly Cpu[]
 

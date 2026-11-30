@@ -3,6 +3,7 @@ import {
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
+  checkDisplayOutput,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemoryType,
@@ -160,6 +161,11 @@ function cpuConflicts(candidate: Cpu, build: SelectedBuild): PartOptionCheck {
     if (cooler) conflicts.push(cooler)
     const tdp = cpuCoolerTdpConflict(candidate, build.cooler)
     if (tdp) conflicts.push(tdp)
+  }
+
+  if (!build.gpu) {
+    const display = cpuDisplayOutputConflict(candidate)
+    if (display) conflicts.push(display)
   }
 
   return optionResult(conflicts)
@@ -422,6 +428,12 @@ function coolerSocketConflict(cooler: CpuCooler, cpu: Cpu): string | null {
   if (result.status !== 'unsupported') return null
 
   return `socket ${cpu.socket}`
+}
+
+function cpuDisplayOutputConflict(cpu: Cpu): string | null {
+  const result = checkDisplayOutput(cpu, null)
+  if (result.status !== 'no-output') return null
+  return 'no graphics card'
 }
 
 function cpuCoolerSocketConflict(cpu: Cpu, cooler: CpuCooler): string | null {

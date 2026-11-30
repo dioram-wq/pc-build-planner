@@ -20,8 +20,13 @@ import {
 } from './partOption.ts'
 import { cpus, gpus, motherboards, psus } from './parts.ts'
 
-function cpu(socket: CpuSocket, name = 'Sample CPU', tdpWatts = 65): Cpu {
-  return { id: `cpu-${socket}`, name, socket, tdpWatts }
+function cpu(
+  socket: CpuSocket,
+  name = 'Sample CPU',
+  tdpWatts = 65,
+  integratedGraphics = true,
+): Cpu {
+  return { id: `cpu-${socket}`, name, socket, tdpWatts, integratedGraphics }
 }
 
 function board(
@@ -956,7 +961,10 @@ describe('checkPartOption', () => {
 
       expect(
         checkPartOption('cpu', am4, selected({ motherboard: b650 })),
-      ).toEqual({ compatible: false, conflicts: ['socket AM5'] })
+      ).toEqual({
+        compatible: false,
+        conflicts: ['socket AM5', 'no graphics card'],
+      })
       expect(
         checkPartOption('cpu', ryzen, selected({ motherboard: b650 })),
       ).toEqual(compatible)

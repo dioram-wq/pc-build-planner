@@ -11,6 +11,7 @@ export type Cpu = {
   name: string
   socket: CpuSocket
   tdpWatts: number
+  integratedGraphics: boolean
 }
 
 export type Motherboard = {
@@ -492,6 +493,77 @@ function missingCoolerTdpMessage(
   }
 
   return `${cpuName} does not list a TDP.`
+}
+
+export type DisplayOutputStatus = 'ok' | 'no-output' | 'missing'
+
+export type DisplayOutputIssue = {
+  code: 'no-display-output' | 'display-output-unknown'
+  message: string
+}
+
+export type DisplayOutputCheck = {
+  status: DisplayOutputStatus
+  issues: DisplayOutputIssue[]
+}
+
+export type DisplayOutputCpu = {
+  name: string
+  integratedGraphics?: boolean | null
+}
+
+export type DisplayOutputGpu = {
+  name: string
+}
+
+function listedIntegratedGraphics(
+  value: boolean | null | undefined,
+): boolean | null {
+  if (typeof value !== 'boolean') return null
+  return value
+}
+
+function missingDisplayOutputCheck(message: string): DisplayOutputCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'display-output-unknown', message }],
+  }
+}
+
+export function checkDisplayOutput(
+  cpu: DisplayOutputCpu | null,
+  gpu: DisplayOutputGpu | null,
+): DisplayOutputCheck {
+  if (gpu) {
+    return { status: 'ok', issues: [] }
+  }
+
+  if (!cpu) {
+    return missingDisplayOutputCheck(
+      'Select a processor to check display output.',
+    )
+  }
+
+  const integratedGraphics = listedIntegratedGraphics(cpu.integratedGraphics)
+  if (integratedGraphics == null) {
+    return missingDisplayOutputCheck(
+      `${cpu.name} does not list whether it has integrated graphics.`,
+    )
+  }
+
+  if (integratedGraphics) {
+    return { status: 'ok', issues: [] }
+  }
+
+  return {
+    status: 'no-output',
+    issues: [
+      {
+        code: 'no-display-output',
+        message: `${cpu.name} has no integrated graphics, and no graphics card is selected.`,
+      },
+    ],
+  }
 }
 
 export type Case = {

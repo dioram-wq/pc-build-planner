@@ -126,7 +126,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
       }),
     ).toBeTruthy()
     expect(
@@ -148,7 +148,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · $229',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -781,7 +781,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · $199',
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199',
       }),
     ).toBeTruthy()
     expect(screen.getByText('Total $1,131')).toBeTruthy()
@@ -1091,10 +1091,10 @@ describe('App', () => {
     render(<App />)
 
     const compatibleCpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 5 7600 · AM5 · $199',
+      name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199',
     })
     const am4Cpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 7 5800X · AM4 · $189 — incompatible: socket AM5, cooler rated 95W',
+      name: 'AMD Ryzen 7 5800X · AM4 · no integrated graphics · $189 — incompatible: socket AM5, cooler rated 95W',
     })
     const ddr4 = screen.getByRole('option', {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 2 modules · 32GB · $69 — incompatible: memory DDR5',
@@ -1445,7 +1445,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · $229 — incompatible: cooler rated 95W',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229 — incompatible: cooler rated 95W',
       }),
     ).toBeTruthy()
     expect(
@@ -1492,7 +1492,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · $229',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229',
       }).className,
     ).not.toContain('incompatible')
   })
