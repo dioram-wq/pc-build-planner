@@ -4,6 +4,7 @@ import {
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
+  checkDisplayOutput,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemoryType,
@@ -537,6 +538,91 @@ describe('checkCoolerTdp', () => {
         checkCoolerTdp(cooler(95), { name: 'Odd CPU', tdpWatts }).status,
       ).toBe('missing')
     }
+  })
+})
+
+describe('checkDisplayOutput', () => {
+  const withGraphics = (name = 'AMD Ryzen 5 7600') => ({
+    name,
+    integratedGraphics: true as const,
+  })
+  const withoutGraphics = (name = 'Intel Core i5-14600KF') => ({
+    name,
+    integratedGraphics: false as const,
+  })
+  const gpu = { name: 'NVIDIA GeForce RTX 4060' }
+
+  it('flags a processor with no integrated graphics when no graphics card is selected', () => {
+    expect(checkDisplayOutput(withoutGraphics(), null)).toEqual({
+      status: 'no-output',
+      issues: [
+        {
+          code: 'no-display-output',
+          message:
+            'Intel Core i5-14600KF has no integrated graphics, and no graphics card is selected.',
+        },
+      ],
+    })
+    expect(
+      checkDisplayOutput(
+        { name: 'AMD Ryzen 7 5800X', integratedGraphics: false },
+        null,
+      ).status,
+    ).toBe('no-output')
+  })
+
+  it('accepts a processor with integrated graphics and no graphics card', () => {
+    expect(checkDisplayOutput(withGraphics(), null)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('accepts a graphics card whether or not the processor has integrated graphics', () => {
+    expect(checkDisplayOutput(withoutGraphics(), gpu)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkDisplayOutput(withGraphics(), gpu)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkDisplayOutput(null, gpu)).toEqual({ status: 'ok', issues: [] })
+    expect(checkDisplayOutput({ name: 'Mystery CPU' }, gpu)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('asks for a processor when neither part is selected', () => {
+    expect(checkDisplayOutput(null, null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'display-output-unknown',
+          message: 'Select a processor to check display output.',
+        },
+      ],
+    })
+  })
+
+  it('reports a processor that does not list integrated graphics', () => {
+    expect(checkDisplayOutput({ name: 'Mystery CPU' }, null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'display-output-unknown',
+          message:
+            'Mystery CPU does not list whether it has integrated graphics.',
+        },
+      ],
+    })
+    expect(
+      checkDisplayOutput(
+        { name: 'Mystery CPU', integratedGraphics: null },
+        null,
+      ).status,
+    ).toBe('missing')
   })
 })
 
@@ -2941,5 +3027,45 @@ describe('sample catalog', () => {
         issues: [],
       })
     }
+  })
+
+  it('records integrated graphics on every processor', () => {
+    expect(cpus.length).toBeGreaterThan(0)
+    for (const part of cpus) {
+      expect(typeof part.integratedGraphics).toBe('boolean')
+    }
+  })
+
+  it('flags sample processors that need a graphics card and accepts the ones with integrated graphics', () => {
+    const ryzen = cpus.find((part) => part.id === 'cpu-7600')
+    const zen3 = cpus.find((part) => part.id === 'cpu-5800x')
+    const intel = cpus.find((part) => part.id === 'cpu-14600k')
+    const intelF = cpus.find((part) => part.id === 'cpu-14600kf')
+    const ultra = cpus.find((part) => part.id === 'cpu-265k')
+    const gpu = gpus.find((part) => part.id === 'gpu-4060')
+    if (!ryzen || !zen3 || !intel || !intelF || !ultra || !gpu) {
+      throw new Error('expected the sample processors and a graphics card')
+    }
+
+    expect(ryzen.integratedGraphics).toBe(true)
+    expect(intel.integratedGraphics).toBe(true)
+    expect(ultra.integratedGraphics).toBe(true)
+    expect(zen3.integratedGraphics).toBe(false)
+    expect(intelF.integratedGraphics).toBe(false)
+
+    expect(checkDisplayOutput(ryzen, null)).toEqual({ status: 'ok', issues: [] })
+    expect(checkDisplayOutput(intel, null).status).toBe('ok')
+    expect(checkDisplayOutput(ultra, null).status).toBe('ok')
+
+    const zen3Bare = checkDisplayOutput(zen3, null)
+    expect(zen3Bare.status).toBe('no-output')
+    expect(zen3Bare.issues.map((issue) => issue.code)).toEqual([
+      'no-display-output',
+    ])
+    expect(checkDisplayOutput(intelF, null).status).toBe('no-output')
+
+    expect(checkDisplayOutput(zen3, gpu)).toEqual({ status: 'ok', issues: [] })
+    expect(checkDisplayOutput(intelF, gpu).status).toBe('ok')
+    expect(checkDisplayOutput(ryzen, gpu).status).toBe('ok')
   })
 })

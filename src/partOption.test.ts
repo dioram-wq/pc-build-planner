@@ -202,6 +202,18 @@ describe('checkPartOption', () => {
       expect(checkPartOption('cpu', ryzen(), matching())).toEqual(compatible)
     })
 
+    it('accepts a processor with no integrated graphics when a graphics card is selected', () => {
+      const kf = cpu('LGA1700', 'Intel Core i5-14600KF', 125, false)
+
+      expect(
+        checkPartOption(
+          'cpu',
+          kf,
+          selected({ gpu: card(115, 'NVIDIA GeForce RTX 4060', 240) }),
+        ),
+      ).toEqual(compatible)
+    })
+
     it('accepts a motherboard that matches the processor, memory, and drive', () => {
       expect(checkPartOption('motherboard', b650(), matching())).toEqual(
         compatible,
@@ -948,6 +960,47 @@ describe('checkPartOption', () => {
       })
     })
 
+    it('marks a processor with no integrated graphics when no graphics card is selected', () => {
+      const kf = cpu('LGA1700', 'Intel Core i5-14600KF', 125, false)
+      const zen3 = cpu('AM4', 'AMD Ryzen 7 5800X', 105, false)
+
+      expect(checkPartOption('cpu', kf, selected())).toEqual({
+        compatible: false,
+        conflicts: ['no graphics card'],
+      })
+      expect(checkPartOption('cpu', zen3, selected())).toEqual({
+        compatible: false,
+        conflicts: ['no graphics card'],
+      })
+    })
+
+    it('lists the missing graphics card after the other processor conflicts', () => {
+      const kf = cpu('LGA1700', 'Intel Core i5-14600KF', 125, false)
+      const cooler = {
+        ...tower(37, 'Noctua NH-L9a', ['AM4', 'AM5']),
+        ratedTdpWatts: 65,
+      }
+
+      expect(
+        checkPartOption(
+          'cpu',
+          kf,
+          selected({
+            motherboard: board('AM5', 'ASUS TUF Gaming B650-PLUS'),
+            cooler,
+          }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: [
+          'socket AM5',
+          'cooler supports AM4, AM5',
+          'cooler rated 65W',
+          'no graphics card',
+        ],
+      })
+    })
+
     it('uses the sample catalog sockets, clearance, and wattage', () => {
       const ryzen = cpus.find((part) => part.id === 'cpu-7600')
       const am4 = cpus.find((part) => part.id === 'cpu-5800x')
@@ -1018,6 +1071,27 @@ describe('checkPartOption', () => {
 
       expect(checkPartOption('cooler', amdOnly, selected())).toEqual(compatible)
       expect(checkPartOption('cpu', intel, selected())).toEqual(compatible)
+    })
+
+    it('leaves a processor with integrated graphics unmarked when no graphics card is selected', () => {
+      const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65, true)
+
+      expect(checkPartOption('cpu', ryzen, selected())).toEqual(compatible)
+    })
+
+    it('leaves a processor unmarked when integrated graphics are not listed', () => {
+      const listed = cpu('AM4', 'AMD Ryzen 7 5800X', 105, false)
+      const missing = {
+        ...listed,
+        integratedGraphics: undefined,
+      } as unknown as Cpu
+      const empty = {
+        ...listed,
+        integratedGraphics: null,
+      } as unknown as Cpu
+
+      expect(checkPartOption('cpu', missing, selected())).toEqual(compatible)
+      expect(checkPartOption('cpu', empty, selected())).toEqual(compatible)
     })
 
     it('skips cooler TDP until a cooler is selected', () => {

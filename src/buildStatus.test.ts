@@ -805,4 +805,63 @@ describe('buildStatusSummary', () => {
       buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
     ).toEqual({ level: 'ok', text: 'All checks pass' })
   })
+
+  it('counts a processor with no integrated graphics and no graphics card', () => {
+    const kf = cpu('LGA1700', 'Intel Core i5-14600KF', 125, false)
+    const z790 = board('LGA1700', 'Gigabyte Z790 Aorus Elite', 'DDR5', 4, 6)
+    const checks = checksFor({
+      cpu: kf,
+      motherboard: z790,
+      memory: kit('DDR5'),
+      gpu: null,
+      cooler: { ...tower(165, 'Noctua NH-D15'), ratedTdpWatts: 250 },
+      pcCase: chassis(355, 170, 'Fractal Design North'),
+      psu: supply(650, 'Corsair RM650x'),
+      storage: drive('M.2 NVMe', 'WD Black SN770 1TB'),
+    })
+
+    expect(checks.displayOutput.status).toBe('no-output')
+    expect(checks.displayOutput.issues.map((issue) => issue.code)).toEqual([
+      'no-display-output',
+    ])
+    expect(checks.coolerTdp.status).toBe('ok')
+    expect(checks.socket.compatible).toBe(true)
+    expect(
+      buildStatusSummary({ cpu: kf, motherboard: z790 }, checks),
+    ).toEqual({ level: 'issue', text: '1 compatibility issue' })
+  })
+
+  it('ignores integrated graphics, a selected graphics card, and an unlisted flag', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65, true)
+    const kf = cpu('LGA1700', 'Intel Core i5-14600KF', 125, false)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.displayOutput = checkDisplayOutput(ryzen, null)
+    expect(checks.displayOutput.status).toBe('ok')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.displayOutput = checkDisplayOutput(
+      kf,
+      card(115, 'NVIDIA GeForce RTX 4060', 240),
+    )
+    expect(checks.displayOutput.status).toBe('ok')
+    expect(
+      buildStatusSummary({ cpu: kf, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.displayOutput = checkDisplayOutput({ name: 'Mystery CPU' }, null)
+    expect(checks.displayOutput.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.displayOutput = checkDisplayOutput(null, null)
+    expect(checks.displayOutput.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+  })
 })

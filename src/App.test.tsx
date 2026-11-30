@@ -70,6 +70,11 @@ describe('App', () => {
       ),
     ).toBeTruthy()
     expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4060 provides display output.',
+      ),
+    ).toBeTruthy()
+    expect(
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
   })
@@ -1461,6 +1466,144 @@ describe('App', () => {
     expect(
       screen.getByText(
         'Compatible. Noctua NH-D15 (250W) covers Intel Core i5-14600K (125W).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('accepts integrated graphics when the processor has them', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. AMD Ryzen 5 7600 has integrated graphics.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', { name: 'Integrated graphics' }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('flags a processor with no integrated graphics when no graphics card is selected', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-14600kf' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z790' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No display output.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Intel Core i5-14600KF has no integrated graphics, and no graphics card is selected.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('Compatible. Both parts use LGA1700.')).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 1 compatibility issue',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · $209 — incompatible: no graphics card',
+      }),
+    ).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('option', {
+        name: 'Integrated graphics — incompatible: processor has no integrated graphics',
+      }).className,
+    ).toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199 — incompatible: socket LGA1700',
+      }).className,
+    ).not.toContain('no graphics card')
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4060' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4060 provides display output.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · $209',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Integrated graphics — incompatible: processor has no integrated graphics',
+      }).className,
+    ).toContain('incompatible')
+  })
+
+  it('flags a Ryzen processor without integrated graphics the same way', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3600' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No display output.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'AMD Ryzen 7 5800X has no integrated graphics, and no graphics card is selected.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 1 compatibility issue',
+      }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-7800xt' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. AMD Radeon RX 7800 XT provides display output.',
       ),
     ).toBeTruthy()
     expect(
