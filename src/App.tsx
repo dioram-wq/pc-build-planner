@@ -49,6 +49,7 @@ import {
   formatIncompatibleOption,
   type SelectedBuild,
 } from './partOption.ts'
+import { formatBuildAsText } from './partsList.ts'
 import {
   buildPriceBreakdown,
   formatUsd,
@@ -822,6 +823,24 @@ export default function App() {
     })
   }
 
+  function copyPartsList() {
+    const text = formatBuildAsText(priceSlots, summary.text)
+    const writeText = navigator.clipboard?.writeText
+    if (!writeText) {
+      setCopyNote('Could not copy the parts list')
+      return
+    }
+
+    void writeText.call(navigator.clipboard, text).then(
+      () => {
+        setCopyNote('Copied')
+      },
+      () => {
+        setCopyNote('Could not copy the parts list')
+      },
+    )
+  }
+
   function copyLink() {
     const encoded = encodeBuild(build)
     const url = new URL(window.location.href)
@@ -865,17 +884,23 @@ export default function App() {
           display. A line at the top of the build counts any
           compatibility issues. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
-          prices for the selected parts are listed and totaled below. The
-          address bar keeps a link to this build.
+          prices for the selected parts are listed and totaled below. Copy
+          parts list copies those parts, the total, and the build status as
+          plain text. The address bar keeps a link to this build.
         </p>
       </header>
 
       <section className="panel" aria-labelledby="build-heading">
         <div className="panel-heading">
           <h2 id="build-heading">Build</h2>
-          <button type="button" className="copy-link" onClick={copyLink}>
-            Copy link
-          </button>
+          <div className="heading-actions">
+            <button type="button" className="copy-link" onClick={copyPartsList}>
+              Copy parts list
+            </button>
+            <button type="button" className="copy-link" onClick={copyLink}>
+              Copy link
+            </button>
+          </div>
         </div>
         {copyNote ? (
           <p className="copy-note" role="status">
