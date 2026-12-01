@@ -1092,6 +1092,142 @@ describe('App', () => {
     }
   })
 
+  it('copies the selected parts as plain text', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Copy parts list' }))
+
+      expect(await screen.findByText('Copied')).toBeTruthy()
+      expect(writeText).toHaveBeenCalledOnce()
+      expect(writeText).toHaveBeenCalledWith(
+        [
+          'CPU: AMD Ryzen 5 7600 — $199',
+          'Motherboard: ASUS TUF Gaming B650-PLUS — $179',
+          'Memory: Corsair Vengeance 32GB DDR5-6000 — $109',
+          'Graphics card: NVIDIA GeForce RTX 4060 — $299',
+          'CPU cooler: Noctua NH-L12S — $70',
+          'Case: Fractal Design North — $140',
+          'Power supply: Corsair CX550 — $65',
+          'Storage: WD Black SN770 1TB — $70',
+          'Total: $1,131',
+          'All checks pass',
+        ].join('\n'),
+      )
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
+  it('leaves cleared parts out of the copied list', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      fireEvent.change(screen.getByLabelText('Graphics card'), {
+        target: { value: '' },
+      })
+      fireEvent.change(screen.getByLabelText('CPU cooler'), {
+        target: { value: '' },
+      })
+      fireEvent.change(screen.getByLabelText('Case'), {
+        target: { value: '' },
+      })
+      fireEvent.change(screen.getByLabelText('Power supply'), {
+        target: { value: '' },
+      })
+      fireEvent.change(screen.getByLabelText('Storage'), {
+        target: { value: '' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Copy parts list' }))
+
+      expect(await screen.findByText('Copied')).toBeTruthy()
+      expect(writeText).toHaveBeenCalledWith(
+        [
+          'CPU: AMD Ryzen 5 7600 — $199',
+          'Motherboard: ASUS TUF Gaming B650-PLUS — $179',
+          'Memory: Corsair Vengeance 32GB DDR5-6000 — $109',
+          'Total: $487',
+          'All checks pass',
+        ].join('\n'),
+      )
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
+  it('says the parts list could not be copied when the clipboard is missing', () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    })
+
+    try {
+      render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Copy parts list' }))
+
+      expect(screen.getByText('Could not copy the parts list')).toBeTruthy()
+      expect(screen.queryByText('Copied')).toBeNull()
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
+  it('says the parts list could not be copied when the clipboard rejects', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.reject(new Error('denied')),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Copy parts list' }))
+
+      expect(
+        await screen.findByText('Could not copy the parts list'),
+      ).toBeTruthy()
+      expect(screen.queryByText('Copied')).toBeNull()
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
   it('marks conflicting options in the lists and still lets them be selected', () => {
     render(<App />)
 
