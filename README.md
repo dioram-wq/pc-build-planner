@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, checking that they fit, totaling sample prices, and sharing the build with a link.
+A small web app for picking desktop parts, checking that they fit, totaling sample prices, sharing the build with a link, and copying the parts as plain text.
 
 ## Scripts
 
@@ -51,6 +51,25 @@ Every part in the sample catalog has a price in whole US dollars. The planner ad
 
 The address bar stores the selected part IDs in a short query string. Changing a part updates that link in place, and opening it later restores the same build. IDs the catalog does not know are left out. A graphics card, cooler, case, power supply, or drive that was left empty stays empty. The Copy link button copies the current address.
 
+## Parts list
+
+Copy parts list writes the selected parts as plain text. Each line is the category, the part name, and the price, as in `CPU: AMD Ryzen 5 7600 — $199`. A selected part that does not carry a price is shown as — and left out of the total. A graphics card, cooler, case, power supply, or drive that was left empty is left off the list. The total of the priced parts is the next line, and the build status line follows it: "All checks pass", "1 compatibility issue", "2 compatibility issues", or "Pick a CPU and motherboard to start". The button copies that text and shows Copied. If the clipboard is unavailable, or the copy is rejected, the planner says the list could not be copied.
+
+The starter build copies as:
+
+```
+CPU: AMD Ryzen 5 7600 — $199
+Motherboard: ASUS TUF Gaming B650-PLUS — $179
+Memory: Corsair Vengeance 32GB DDR5-6000 — $109
+Graphics card: NVIDIA GeForce RTX 4060 — $299
+CPU cooler: Noctua NH-L12S — $70
+Case: Fractal Design North — $140
+Power supply: Corsair CX550 — $65
+Storage: WD Black SN770 1TB — $70
+Total: $1,131
+All checks pass
+```
+
 ## Roadmap
 
 - [x] Vite + React + TypeScript app, with Vitest
@@ -74,6 +93,7 @@ The address bar stores the selected part IDs in a short query string. Changing a
 - [x] Liquid cooler radiator size against the case
 - [x] CPU cooler rated TDP against the processor
 - [x] Display output when the processor has no integrated graphics
+- [x] Copy the build as a plain-text parts list
 
 ## Note
 
