@@ -328,6 +328,19 @@ describe('checkPartOption', () => {
       )
     })
 
+    it('leaves a kit faster than the supported speed unmarked', () => {
+      const memory = { ...kit('DDR5', 'Fast kit'), speedMt: 7200 }
+      const motherboard = { ...board('AM5', 'Board'), maxMemorySpeedMt: 6000 }
+      const processor = { ...cpu('AM5', 'CPU'), maxMemorySpeedMt: 5200 }
+      const build = selected({ cpu: processor, motherboard, memory })
+
+      expect(checkPartOption('memory', memory, build)).toEqual(compatible)
+      expect(checkPartOption('motherboard', motherboard, build)).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('cpu', processor, build)).toEqual(compatible)
+    })
+
     it('leaves a tight supply unmarked when it still covers the draw', () => {
       const build = selected({
         cpu: ryzen(),

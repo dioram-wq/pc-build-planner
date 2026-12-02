@@ -7,6 +7,7 @@ import {
   checkDisplayOutput,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
+  checkMemorySpeed,
   checkMemoryType,
   checkMotherboardFormFactor,
   checkPowerSupply,
@@ -1037,6 +1038,275 @@ describe('checkMemoryCapacity', () => {
       expect(result.capacity).toBe('skipped')
       expect(result.issues[0]?.message).toBe(
         'Odd board does not list a maximum memory size.',
+      )
+    }
+  })
+})
+
+describe('checkMemorySpeed', () => {
+  const vengeance = () => ({
+    ...kit('DDR5', 'Corsair Vengeance 32GB DDR5-6000', 2, 32),
+    speedMt: 6000,
+  })
+  const b650 = () => ({
+    ...board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 3, 4, 'ATX', 4, 192),
+    maxMemorySpeedMt: 7600,
+  })
+  const ryzen = () => ({
+    ...cpu('AM5', 'AMD Ryzen 5 7600', 65),
+    maxMemorySpeedMt: 5200,
+  })
+
+  it('accepts a kit slower than the motherboard and the processor', () => {
+    expect(
+      checkMemorySpeed(
+        { ...kit('DDR5', 'G.Skill Flare X5 32GB DDR5-5600'), speedMt: 5600 },
+        { ...board('LGA1851', 'ASUS ROG Strix Z890-F'), maxMemorySpeedMt: 9066 },
+        {
+          ...cpu('LGA1851', 'Intel Core Ultra 7 265K'),
+          maxMemorySpeedMt: 6400,
+        },
+      ),
+    ).toEqual({ status: 'ok', supportedMt: 6400, issues: [] })
+  })
+
+  it('accepts a kit that matches the lower limit exactly', () => {
+    expect(
+      checkMemorySpeed(
+        { ...kit('DDR4', 'G.Skill Ripjaws V 32GB DDR4-3200'), speedMt: 3200 },
+        {
+          ...board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4'),
+          maxMemorySpeedMt: 5100,
+        },
+        {
+          ...cpu('AM4', 'AMD Ryzen 7 5800X', 105, false),
+          maxMemorySpeedMt: 3200,
+        },
+      ),
+    ).toEqual({ status: 'ok', supportedMt: 3200, issues: [] })
+  })
+
+  it('accepts a kit slower than the motherboard when the processor lists no speed', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Slow kit', speedMt: 5200 },
+        { name: 'Fast board', maxMemorySpeedMt: 6400 },
+        { name: 'Unlisted CPU' },
+      ),
+    ).toEqual({ status: 'ok', supportedMt: 6400, issues: [] })
+  })
+
+  it('accepts a kit that matches the motherboard when no processor is selected', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Exact kit', speedMt: 6000 },
+        { name: 'Exact board', maxMemorySpeedMt: 6000 },
+        null,
+      ),
+    ).toEqual({ status: 'ok', supportedMt: 6000, issues: [] })
+  })
+
+  it('warns when the kit is faster than the processor and the board allows it', () => {
+    expect(checkMemorySpeed(vengeance(), b650(), ryzen())).toEqual({
+      status: 'faster',
+      supportedMt: 5200,
+      issues: [
+        {
+          code: 'memory-faster-than-supported',
+          message:
+            'Corsair Vengeance 32GB DDR5-6000 (6000 MT/s) is faster than AMD Ryzen 5 7600 supports (5200 MT/s). ASUS TUF Gaming B650-PLUS supports 7600 MT/s. It will run at 5200 MT/s.',
+        },
+      ],
+    })
+  })
+
+  it('warns when the kit is faster than the motherboard and the processor allows it', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Fast kit', speedMt: 6400 },
+        { name: 'Modest board', maxMemorySpeedMt: 5600 },
+        { name: 'Fast CPU', maxMemorySpeedMt: 7200 },
+      ),
+    ).toEqual({
+      status: 'faster',
+      supportedMt: 5600,
+      issues: [
+        {
+          code: 'memory-faster-than-supported',
+          message:
+            'Fast kit (6400 MT/s) is faster than Modest board supports (5600 MT/s). Fast CPU supports 7200 MT/s. It will run at 5600 MT/s.',
+        },
+      ],
+    })
+  })
+
+  it('warns when the kit is faster than a limit both parts share', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Fast kit', speedMt: 6000 },
+        { name: 'Matched board', maxMemorySpeedMt: 5200 },
+        { name: 'Matched CPU', maxMemorySpeedMt: 5200 },
+      ),
+    ).toEqual({
+      status: 'faster',
+      supportedMt: 5200,
+      issues: [
+        {
+          code: 'memory-faster-than-supported',
+          message:
+            'Fast kit (6000 MT/s) is faster than Matched board and Matched CPU support (5200 MT/s). It will run at 5200 MT/s.',
+        },
+      ],
+    })
+  })
+
+  it('warns against the motherboard alone when the processor lists no speed', () => {
+    const expected = {
+      status: 'faster',
+      supportedMt: 5600,
+      issues: [
+        {
+          code: 'memory-faster-than-supported',
+          message:
+            'Fast kit (6400 MT/s) is faster than Modest board supports (5600 MT/s). It will run at 5600 MT/s.',
+        },
+      ],
+    }
+
+    expect(
+      checkMemorySpeed(
+        { name: 'Fast kit', speedMt: 6400 },
+        { name: 'Modest board', maxMemorySpeedMt: 5600 },
+        null,
+      ),
+    ).toEqual(expected)
+    expect(
+      checkMemorySpeed(
+        { name: 'Fast kit', speedMt: 6400 },
+        { name: 'Modest board', maxMemorySpeedMt: 5600 },
+        { name: 'Unlisted CPU' },
+      ),
+    ).toEqual(expected)
+  })
+
+  it('warns against the processor alone when the motherboard lists no speed', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Fast kit', speedMt: 6000 },
+        { name: 'Mystery board' },
+        { name: 'AMD Ryzen 5 7600', maxMemorySpeedMt: 5200 },
+      ),
+    ).toEqual({
+      status: 'faster',
+      supportedMt: 5200,
+      issues: [
+        {
+          code: 'memory-faster-than-supported',
+          message:
+            'Fast kit (6000 MT/s) is faster than AMD Ryzen 5 7600 supports (5200 MT/s). It will run at 5200 MT/s.',
+        },
+      ],
+    })
+  })
+
+  it('treats one transfer over the supported speed as faster', () => {
+    const result = checkMemorySpeed(
+      { name: 'Fast kit', speedMt: 5201 },
+      { name: 'Board', maxMemorySpeedMt: 7600 },
+      { name: 'CPU', maxMemorySpeedMt: 5200 },
+    )
+
+    expect(result.status).toBe('faster')
+    expect(result.supportedMt).toBe(5200)
+    expect(result.issues.map((issue) => issue.code)).toEqual([
+      'memory-faster-than-supported',
+    ])
+  })
+
+  it('reports a kit that does not list a rated speed', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Unlisted kit' },
+        { name: 'ASUS TUF Gaming B650-PLUS', maxMemorySpeedMt: 7600 },
+        { name: 'AMD Ryzen 5 7600', maxMemorySpeedMt: 5200 },
+      ),
+    ).toEqual({
+      status: 'missing',
+      supportedMt: null,
+      issues: [
+        {
+          code: 'memory-speed-missing',
+          message: 'Unlisted kit does not list a rated speed.',
+        },
+      ],
+    })
+  })
+
+  it('reports a board that does not list a maximum when the processor does not either', () => {
+    expect(
+      checkMemorySpeed(
+        { name: 'Corsair Vengeance 32GB DDR5-6000', speedMt: 6000 },
+        { name: 'Mystery board' },
+        { name: 'Unlisted CPU' },
+      ),
+    ).toEqual({
+      status: 'missing',
+      supportedMt: null,
+      issues: [
+        {
+          code: 'memory-speed-missing',
+          message: 'Mystery board does not list a maximum memory speed.',
+        },
+      ],
+    })
+
+    expect(
+      checkMemorySpeed(
+        { name: 'Corsair Vengeance 32GB DDR5-6000', speedMt: 6000 },
+        { name: 'Mystery board' },
+        null,
+      ).issues[0]?.message,
+    ).toBe('Mystery board does not list a maximum memory speed.')
+  })
+
+  it('reports both parts when neither the kit nor the platform lists a speed', () => {
+    expect(
+      checkMemorySpeed({ name: 'Unlisted kit' }, { name: 'Mystery board' }, null),
+    ).toEqual({
+      status: 'missing',
+      supportedMt: null,
+      issues: [
+        {
+          code: 'memory-speed-missing',
+          message:
+            'Unlisted kit does not list a rated speed, and Mystery board does not list a maximum memory speed.',
+        },
+      ],
+    })
+  })
+
+  it('treats an unusable speed as missing data', () => {
+    for (const speedMt of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkMemorySpeed(
+        { name: 'Odd kit', speedMt },
+        { name: 'Board', maxMemorySpeedMt: 5200 },
+        null,
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd kit does not list a rated speed.',
+      )
+    }
+
+    for (const maxMemorySpeedMt of [0, -5200, 5200.5, Number.NaN]) {
+      const result = checkMemorySpeed(
+        { name: 'Kit', speedMt: 6000 },
+        { name: 'Odd board', maxMemorySpeedMt },
+        { name: 'Odd CPU', maxMemorySpeedMt },
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd board does not list a maximum memory speed.',
       )
     }
   })
@@ -3067,5 +3337,70 @@ describe('sample catalog', () => {
     expect(checkDisplayOutput(zen3, gpu)).toEqual({ status: 'ok', issues: [] })
     expect(checkDisplayOutput(intelF, gpu).status).toBe('ok')
     expect(checkDisplayOutput(ryzen, gpu).status).toBe('ok')
+  })
+
+  it('records a rated speed on every kit and a maximum on every board and processor', () => {
+    for (const part of memory) {
+      expect(Number.isInteger(part.speedMt)).toBe(true)
+      expect(part.speedMt).toBeGreaterThan(0)
+    }
+    for (const part of motherboards) {
+      expect(Number.isInteger(part.maxMemorySpeedMt)).toBe(true)
+      expect(part.maxMemorySpeedMt).toBeGreaterThan(0)
+    }
+    for (const part of cpus) {
+      expect(Number.isInteger(part.maxMemorySpeedMt)).toBe(true)
+      expect(part.maxMemorySpeedMt).toBeGreaterThan(0)
+    }
+  })
+
+  it('includes a kit faster than supported, one that matches, and one that is slower', () => {
+    const kit6000 = memory.find((part) => part.id === 'mem-ddr5-6000')
+    const kit5600 = memory.find((part) => part.id === 'mem-ddr5-5600')
+    const kit3200 = memory.find((part) => part.id === 'mem-ddr4-3200')
+    const ryzen = cpus.find((part) => part.id === 'cpu-7600')
+    const zen3 = cpus.find((part) => part.id === 'cpu-5800x')
+    const intel = cpus.find((part) => part.id === 'cpu-14600k')
+    const ultra = cpus.find((part) => part.id === 'cpu-265k')
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    const b550 = motherboards.find((part) => part.id === 'board-b550')
+    const z790 = motherboards.find((part) => part.id === 'board-z790')
+    const z890 = motherboards.find((part) => part.id === 'board-z890')
+    if (
+      !kit6000 ||
+      !kit5600 ||
+      !kit3200 ||
+      !ryzen ||
+      !zen3 ||
+      !intel ||
+      !ultra ||
+      !b650 ||
+      !b550 ||
+      !z790 ||
+      !z890
+    ) {
+      throw new Error('expected the memory speed sample parts')
+    }
+
+    const faster = checkMemorySpeed(kit6000, b650, ryzen)
+    expect(faster.status).toBe('faster')
+    expect(faster.supportedMt).toBe(5200)
+    expect(faster.issues.map((issue) => issue.code)).toEqual([
+      'memory-faster-than-supported',
+    ])
+
+    expect(checkMemorySpeed(kit5600, z790, intel)).toEqual({
+      status: 'ok',
+      supportedMt: 5600,
+      issues: [],
+    })
+    expect(checkMemorySpeed(kit3200, b550, zen3)).toEqual({
+      status: 'ok',
+      supportedMt: 3200,
+      issues: [],
+    })
+
+    const slower = checkMemorySpeed(kit5600, z890, ultra)
+    expect(slower).toEqual({ status: 'ok', supportedMt: 6400, issues: [] })
   })
 })

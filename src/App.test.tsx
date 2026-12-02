@@ -79,6 +79,75 @@ describe('App', () => {
     ).toBeTruthy()
   })
 
+  it('warns when the memory kit is faster than the processor supports', () => {
+    render(<App />)
+
+    expect(screen.getByText('Faster than supported.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Corsair Vengeance 32GB DDR5-6000 (6000 MT/s) is faster than AMD Ryzen 5 7600 supports (5200 MT/s). ASUS TUF Gaming B650-PLUS supports 7600 MT/s. It will run at 5200 MT/s.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Faster than supported.').closest('.status')?.className,
+    ).toContain('warn')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · $109',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'G.Skill Flare X5 32GB DDR5-5600 · DDR5 · 5600 MT/s · 2 modules · 32GB · $99',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-265k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z890' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr5-5600' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. G.Skill Flare X5 32GB DDR5-5600 (5600 MT/s) fits ASUS ROG Strix Z890-F (9066 MT/s) and Intel Core Ultra 7 265K (6400 MT/s).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Faster than supported.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. G.Skill Ripjaws V 32GB DDR4-3200 (3200 MT/s) fits MSI MAG B550 Tomahawk (5100 MT/s) and AMD Ryzen 7 5800X (3200 MT/s).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
   it('accepts a cooler that supports the processor socket', () => {
     render(<App />)
 

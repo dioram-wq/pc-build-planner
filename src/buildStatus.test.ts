@@ -453,6 +453,68 @@ describe('buildStatusSummary', () => {
     ).toEqual({ level: 'issue', text: '1 compatibility issue' })
   })
 
+  it('ignores a kit that is faster than the platform supports', () => {
+    const ryzen = {
+      ...cpu('AM5', 'AMD Ryzen 5 7600', 65),
+      maxMemorySpeedMt: 5200,
+    }
+    const b650 = {
+      ...board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4),
+      maxMemorySpeedMt: 7600,
+    }
+    const checks = passing()
+    checks.memorySpeed = checkMemorySpeed(
+      { ...kit('DDR5', 'Corsair Vengeance 32GB DDR5-6000'), speedMt: 6000 },
+      b650,
+      ryzen,
+    )
+
+    expect(checks.memorySpeed.status).toBe('faster')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+  })
+
+  it('ignores memory speed the parts do not list', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.memorySpeed = checkMemorySpeed(
+      { name: 'Unlisted kit' },
+      { name: 'Mystery board' },
+      null,
+    )
+
+    expect(checks.memorySpeed.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+  })
+
+  it('still counts a hard conflict when the memory is also faster than supported', () => {
+    const ryzen = {
+      ...cpu('AM5', 'AMD Ryzen 5 7600', 65),
+      maxMemorySpeedMt: 5200,
+    }
+    const b550 = {
+      ...board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6),
+      maxMemorySpeedMt: 5100,
+    }
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.memorySpeed = checkMemorySpeed(
+      { name: 'Fast kit', speedMt: 6000 },
+      b550,
+      ryzen,
+    )
+
+    expect(checks.memorySpeed.status).toBe('faster')
+    expect(checks.socket.compatible).toBe(false)
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks),
+    ).toEqual({ level: 'issue', text: '1 compatibility issue' })
+  })
+
   it('counts a motherboard the case cannot take', () => {
     const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
     const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4, 'ATX')
