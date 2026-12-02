@@ -10,6 +10,7 @@ import type {
   RadiatorCheck,
   MemoryCapacityCheck,
   MemoryCheck,
+  MemorySpeedCheck,
   Motherboard,
   PowerCheck,
   SocketCheck,
@@ -32,6 +33,7 @@ export type BuildStatusChecks = {
   socket: SocketCheck | null
   memory: MemoryCheck | null
   memoryCapacity: MemoryCapacityCheck | null
+  memorySpeed: MemorySpeedCheck | null
   power: PowerCheck | null
   clearance: ClearanceCheck | null
   storage: StorageCheck | null
@@ -44,16 +46,17 @@ export type BuildStatusChecks = {
   displayOutput: DisplayOutputCheck | null
 }
 
-// Hard conflicts only. A tight supply, a part that is not selected yet, a
+// Hard conflicts only. A tight supply, a memory kit faster than the
+// motherboard or processor supports, a part that is not selected yet, a
 // form factor the parts do not list, memory size the parts do not list,
-// cooler sockets the parts do not list, power connectors the parts do
-// not list, a power supply size the parts do not list, a radiator size
-// the parts do not list, a cooler rating or processor TDP the parts
-// do not list, and a processor that does not list integrated graphics
-// stay on the detail lines and do not count as compatibility
-// issues. An air cooler skips the radiator check. A build with no cooler
-// selected skips the thermal check. A selected graphics card covers
-// display output.
+// a memory speed the parts do not list, cooler sockets the parts do not
+// list, power connectors the parts do not list, a power supply size the
+// parts do not list, a radiator size the parts do not list, a cooler
+// rating or processor TDP the parts do not list, and a processor that
+// does not list integrated graphics stay on the detail lines and do not
+// count as compatibility issues. An air cooler skips the radiator check.
+// A build with no cooler selected skips the thermal check. A selected
+// graphics card covers display output.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',
@@ -97,6 +100,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.socket?.issues,
     checks.memory?.issues,
     checks.memoryCapacity?.issues,
+    checks.memorySpeed?.issues,
     checks.power?.issues,
     checks.clearance?.issues,
     checks.storage?.issues,

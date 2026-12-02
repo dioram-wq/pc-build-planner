@@ -18,6 +18,7 @@ const cpuCatalog = [
     socket: 'AM5',
     tdpWatts: 65,
     integratedGraphics: true,
+    maxMemorySpeedMt: 5200,
   },
   {
     id: 'cpu-5800x',
@@ -25,6 +26,7 @@ const cpuCatalog = [
     socket: 'AM4',
     tdpWatts: 105,
     integratedGraphics: false,
+    maxMemorySpeedMt: 3200,
   },
   {
     id: 'cpu-14600k',
@@ -32,6 +34,7 @@ const cpuCatalog = [
     socket: 'LGA1700',
     tdpWatts: 125,
     integratedGraphics: true,
+    maxMemorySpeedMt: 5600,
   },
   {
     id: 'cpu-14600kf',
@@ -39,6 +42,7 @@ const cpuCatalog = [
     socket: 'LGA1700',
     tdpWatts: 125,
     integratedGraphics: false,
+    maxMemorySpeedMt: 5600,
   },
   {
     id: 'cpu-265k',
@@ -46,6 +50,7 @@ const cpuCatalog = [
     socket: 'LGA1851',
     tdpWatts: 125,
     integratedGraphics: true,
+    maxMemorySpeedMt: 6400,
   },
 ] as const satisfies readonly Cpu[]
 
@@ -62,6 +67,7 @@ const motherboardCatalog = [
     formFactor: 'ATX',
     dimmSlots: 4,
     maxMemoryGb: 192,
+    maxMemorySpeedMt: 7600,
   },
   {
     id: 'board-b550',
@@ -73,6 +79,7 @@ const motherboardCatalog = [
     formFactor: 'ATX',
     dimmSlots: 4,
     maxMemoryGb: 128,
+    maxMemorySpeedMt: 5100,
   },
   {
     id: 'board-z790',
@@ -84,6 +91,7 @@ const motherboardCatalog = [
     formFactor: 'ATX',
     dimmSlots: 4,
     maxMemoryGb: 192,
+    maxMemorySpeedMt: 7600,
   },
   {
     id: 'board-z890',
@@ -95,6 +103,7 @@ const motherboardCatalog = [
     formFactor: 'ATX',
     dimmSlots: 4,
     maxMemoryGb: 192,
+    maxMemorySpeedMt: 9066,
   },
   {
     id: 'board-b650m',
@@ -106,6 +115,7 @@ const motherboardCatalog = [
     formFactor: 'Micro-ATX',
     dimmSlots: 2,
     maxMemoryGb: 96,
+    maxMemorySpeedMt: 7200,
   },
 ] as const satisfies readonly Motherboard[]
 
@@ -118,6 +128,7 @@ const memoryCatalog = [
     memoryType: 'DDR5',
     modules: 2,
     capacityGb: 32,
+    speedMt: 6000,
   },
   {
     id: 'mem-ddr5-5600',
@@ -125,6 +136,7 @@ const memoryCatalog = [
     memoryType: 'DDR5',
     modules: 2,
     capacityGb: 32,
+    speedMt: 5600,
   },
   {
     id: 'mem-ddr4-3600',
@@ -132,6 +144,7 @@ const memoryCatalog = [
     memoryType: 'DDR4',
     modules: 2,
     capacityGb: 32,
+    speedMt: 3600,
   },
   {
     id: 'mem-ddr4-3200',
@@ -139,6 +152,7 @@ const memoryCatalog = [
     memoryType: 'DDR4',
     modules: 2,
     capacityGb: 32,
+    speedMt: 3200,
   },
   {
     id: 'mem-ddr5-64',
@@ -146,6 +160,7 @@ const memoryCatalog = [
     memoryType: 'DDR5',
     modules: 4,
     capacityGb: 64,
+    speedMt: 5600,
   },
   {
     id: 'mem-ddr5-128',
@@ -153,6 +168,7 @@ const memoryCatalog = [
     memoryType: 'DDR5',
     modules: 2,
     capacityGb: 128,
+    speedMt: 5600,
   },
 ] as const satisfies readonly Memory[]
 

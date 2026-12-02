@@ -131,7 +131,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
       }),
     ).toBeTruthy()
     expect(
@@ -153,7 +153,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -183,7 +183,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 3 M.2 · 4 SATA · $179 — incompatible: case supports Mini-ITX',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · $179 — incompatible: case supports Mini-ITX',
       }),
     ).toBeTruthy()
     expect(
@@ -204,7 +204,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 3 M.2 · 4 SATA · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · $179',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -271,17 +271,17 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 4 modules · 64GB · $169 — incompatible: 2 DIMM slots',
+        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 5600 MT/s · 4 modules · 64GB · $169 — incompatible: 2 DIMM slots',
       }),
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 1 M.2 · 4 SATA · $99 — incompatible: 4 modules',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · 4 SATA · $99 — incompatible: 4 modules',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 2 modules · 32GB · $109',
+        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · $109',
       }).className,
     ).not.toContain('incompatible')
 
@@ -299,7 +299,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 4 modules · 64GB · $169',
+        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 5600 MT/s · 4 modules · 64GB · $169',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -328,12 +328,12 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Kingston Fury Beast 128GB DDR5-5600 · DDR5 · 2 modules · 128GB · $429 — incompatible: 96GB memory limit',
+        name: 'Kingston Fury Beast 128GB DDR5-5600 · DDR5 · 5600 MT/s · 2 modules · 128GB · $429 — incompatible: 96GB memory limit',
       }),
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 1 M.2 · 4 SATA · $99 — incompatible: 128GB memory',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · 4 SATA · $99 — incompatible: 128GB memory',
       }),
     ).toBeTruthy()
 
@@ -786,7 +786,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199',
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
       }),
     ).toBeTruthy()
     expect(screen.getByText('Total $1,131')).toBeTruthy()
@@ -1232,16 +1232,16 @@ describe('App', () => {
     render(<App />)
 
     const compatibleCpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199',
+      name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
     })
     const am4Cpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 7 5800X · AM4 · no integrated graphics · $189 — incompatible: socket AM5, cooler rated 95W',
+      name: 'AMD Ryzen 7 5800X · AM4 · no integrated graphics · 3200 MT/s · $189 — incompatible: socket AM5, cooler rated 95W',
     })
     const ddr4 = screen.getByRole('option', {
-      name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 2 modules · 32GB · $69 — incompatible: memory DDR5',
+      name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
-      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · 4 DIMM slots · 128GB · 2 M.2 · 6 SATA · $149 — incompatible: socket AM5, memory DDR5',
+      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · 6 SATA · $149 — incompatible: socket AM5, memory DDR5',
     })
 
     expect(compatibleCpu.className).not.toContain('incompatible')
@@ -1272,7 +1272,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 3 M.2 · 4 SATA · $179 — incompatible: socket AM4',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · $179 — incompatible: socket AM4',
       }),
     ).toBeTruthy()
   })
@@ -1586,7 +1586,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229 — incompatible: cooler rated 95W',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229 — incompatible: cooler rated 95W',
       }),
     ).toBeTruthy()
     expect(
@@ -1629,7 +1629,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199',
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1664,7 +1664,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · $209 — incompatible: no graphics card',
+        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · 5600 MT/s · $209 — incompatible: no graphics card',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1674,7 +1674,7 @@ describe('App', () => {
     ).toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · $199 — incompatible: socket LGA1700',
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199 — incompatible: socket LGA1700',
       }).className,
     ).not.toContain('no graphics card')
 
@@ -1692,7 +1692,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · $209',
+        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · 5600 MT/s · $209',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1771,7 +1771,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · $229',
+        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229',
       }).className,
     ).not.toContain('incompatible')
   })

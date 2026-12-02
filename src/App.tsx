@@ -11,6 +11,7 @@ import {
   checkDisplayOutput,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
+  checkMemorySpeed,
   checkMemoryType,
   checkMotherboardFormFactor,
   checkPowerSupply,
@@ -19,6 +20,7 @@ import {
   checkStorageInterface,
   formatDimmSlots,
   formatFormFactorList,
+  formatMemorySpeed,
   formatModuleCount,
   formatPsuFormFactorList,
   formatRadiatorList,
@@ -63,6 +65,38 @@ import {
   type BuildCatalog,
   type BuildSelection,
 } from './share/buildUrl.ts'
+
+function listedMemorySpeed(speedMt: number | null | undefined): number | null {
+  if (typeof speedMt !== 'number' || !Number.isInteger(speedMt) || speedMt < 1) {
+    return null
+  }
+  return speedMt
+}
+
+function memorySpeedLabel(speedMt: number | null | undefined): string {
+  const listed = listedMemorySpeed(speedMt)
+  if (listed == null) return ''
+  return ` · ${formatMemorySpeed(listed)}`
+}
+
+function memorySpeedFitMessage(
+  memoryKit: Memory,
+  motherboard: Motherboard,
+  cpu: Cpu,
+): string {
+  const limits: string[] = []
+  const boardMt = listedMemorySpeed(motherboard.maxMemorySpeedMt)
+  const cpuMt = listedMemorySpeed(cpu.maxMemorySpeedMt)
+  if (boardMt != null) {
+    limits.push(`${motherboard.name} (${formatMemorySpeed(boardMt)})`)
+  }
+  if (cpuMt != null) {
+    limits.push(`${cpu.name} (${formatMemorySpeed(cpuMt)})`)
+  }
+  const kitMt = listedMemorySpeed(memoryKit.speedMt)
+  const rated = kitMt == null ? '' : ` (${formatMemorySpeed(kitMt)})`
+  return `Compatible. ${memoryKit.name}${rated} fits ${limits.join(' and ')}.`
+}
 
 function storageSlotSummary(
   drive: StorageDrive,
@@ -329,6 +363,44 @@ function MemoryCapacityStatus({
   } else if (result.capacity === 'over') {
     heading = 'Over the memory limit.'
     tone = 'bad'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function MemorySpeedStatus({
+  memory,
+  motherboard,
+  cpu,
+}: {
+  memory: Memory
+  motherboard: Motherboard
+  cpu: Cpu
+}) {
+  const result = checkMemorySpeed(memory, motherboard, cpu)
+
+  if (result.status === 'ok') {
+    return (
+      <p className="status ok" role="status">
+        {memorySpeedFitMessage(memory, motherboard, cpu)}
+      </p>
+    )
+  }
+
+  let heading = 'Memory speed unknown.'
+  let tone = 'missing'
+  if (result.status === 'faster') {
+    heading = 'Faster than supported.'
+    tone = 'warn'
   }
 
   return (
@@ -779,6 +851,7 @@ export default function App() {
       socket: checkCpuSocket(cpu, motherboard),
       memory: checkMemoryType(selectedMemory, motherboard),
       memoryCapacity: checkMemoryCapacity(selectedMemory, motherboard),
+      memorySpeed: checkMemorySpeed(selectedMemory, motherboard, cpu),
       power: checkPowerSupply(cpu, gpu, psu),
       clearance: checkCaseClearance(pcCase, gpu, cooler),
       storage: checkStorageInterface(drive, motherboard),
@@ -873,8 +946,10 @@ export default function App() {
           Choose a processor, a motherboard, memory, a graphics card, a CPU
           cooler, a case, a power supply, and storage. The planner checks that
           the CPU socket and the memory type match the board, that the memory
-          kit fits the board's slots and capacity, that the cooler supports
-          the processor socket and is rated for its TDP, that the supply
+          kit fits the board's slots and capacity, that a kit faster than
+          the motherboard or the processor supports will run at the lower
+          speed, that the cooler supports the processor socket and is rated
+          for its TDP, that the supply
           covers the estimated draw
           and the graphics card's power connectors, that the case supports
           the motherboard and the power supply form factor, that the cooler
@@ -882,7 +957,8 @@ export default function App() {
           fits the case, that the motherboard supports the drive
           interface, and that the processor or a graphics card can drive a
           display. A line at the top of the build counts any
-          compatibility issues. Options that conflict with the parts already
+          compatibility issues. A kit that is only faster than the supported
+          memory speed stays a warning. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. Copy
           parts list copies those parts, the total, and the build status as
@@ -922,7 +998,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.integratedGraphics ? 'integrated graphics' : 'no integrated graphics'} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.integratedGraphics ? 'integrated graphics' : 'no integrated graphics'}${memorySpeedLabel(part.maxMemorySpeedMt)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('cpu', part, selected).conflicts}
                 />
               ))}
@@ -941,7 +1017,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB · ${part.m2Slots} M.2 · ${part.sataPorts} SATA · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2 · ${part.sataPorts} SATA · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -962,7 +1038,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.memoryType} · ${formatModuleCount(part.modules)} · ${part.capacityGb}GB · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.memoryType}${memorySpeedLabel(part.speedMt)} · ${formatModuleCount(part.modules)} · ${part.capacityGb}GB · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('memory', part, selected).conflicts}
                 />
               ))}
@@ -1089,6 +1165,11 @@ export default function App() {
         <MemoryCapacityStatus
           memory={selectedMemory}
           motherboard={motherboard}
+        />
+        <MemorySpeedStatus
+          memory={selectedMemory}
+          motherboard={motherboard}
+          cpu={cpu}
         />
         <PowerSupplyStatus cpu={cpu} gpu={gpu} psu={psu} />
         <GpuConnectorStatus gpu={gpu} psu={psu} />

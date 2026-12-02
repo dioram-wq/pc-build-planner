@@ -198,7 +198,8 @@ option.incompatible {
   color: #9f1239;
 }
 
-.status.tight {
+.status.tight,
+.status.warn {
   background: #fef3c7;
   color: #92400e;
 }

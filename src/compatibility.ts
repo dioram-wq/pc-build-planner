@@ -12,6 +12,7 @@ export type Cpu = {
   socket: CpuSocket
   tdpWatts: number
   integratedGraphics: boolean
+  maxMemorySpeedMt?: number | null
 }
 
 export type Motherboard = {
@@ -24,6 +25,7 @@ export type Motherboard = {
   formFactor: BoardFormFactor
   dimmSlots: number
   maxMemoryGb: number
+  maxMemorySpeedMt?: number | null
 }
 
 export type Memory = {
@@ -32,6 +34,7 @@ export type Memory = {
   memoryType: MemoryType
   modules: number
   capacityGb: number
+  speedMt?: number | null
 }
 
 export type SocketMismatch = {
@@ -251,6 +254,147 @@ function missingCapacityMessage(
   }
 
   return `${boardName} does not list a maximum memory size.`
+}
+
+export type MemorySpeedStatus = 'ok' | 'faster' | 'missing'
+
+export type MemorySpeedIssue = {
+  code: 'memory-faster-than-supported' | 'memory-speed-missing'
+  message: string
+}
+
+export type MemorySpeedCheck = {
+  status: MemorySpeedStatus
+  supportedMt: number | null
+  issues: MemorySpeedIssue[]
+}
+
+export type MemorySpeedKit = {
+  name: string
+  speedMt?: number | null
+}
+
+export type MemorySpeedBoard = {
+  name: string
+  maxMemorySpeedMt?: number | null
+}
+
+export type MemorySpeedCpu = {
+  name: string
+  maxMemorySpeedMt?: number | null
+}
+
+export function formatMemorySpeed(speedMt: number): string {
+  return `${speedMt} MT/s`
+}
+
+function listedSpeedMt(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    return null
+  }
+  return value
+}
+
+function missingMemorySpeedCheck(message: string): MemorySpeedCheck {
+  return {
+    status: 'missing',
+    supportedMt: null,
+    issues: [{ code: 'memory-speed-missing', message }],
+  }
+}
+
+export function checkMemorySpeed(
+  memory: MemorySpeedKit,
+  motherboard: MemorySpeedBoard,
+  cpu: MemorySpeedCpu | null,
+): MemorySpeedCheck {
+  const kitMt = listedSpeedMt(memory.speedMt)
+  const boardMt = listedSpeedMt(motherboard.maxMemorySpeedMt)
+  const cpuMt = cpu ? listedSpeedMt(cpu.maxMemorySpeedMt) : null
+  const limits = [boardMt, cpuMt].filter((speed) => speed != null)
+
+  if (kitMt == null || limits.length === 0) {
+    return missingMemorySpeedCheck(
+      missingMemorySpeedMessage(
+        memory.name,
+        motherboard.name,
+        kitMt != null,
+        limits.length > 0,
+      ),
+    )
+  }
+
+  const supportedMt = Math.min(...limits)
+  if (kitMt > supportedMt) {
+    return {
+      status: 'faster',
+      supportedMt,
+      issues: [
+        {
+          code: 'memory-faster-than-supported',
+          message: fasterMemoryMessage(
+            memory.name,
+            kitMt,
+            motherboard.name,
+            boardMt,
+            cpu?.name ?? null,
+            cpuMt,
+            supportedMt,
+          ),
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', supportedMt, issues: [] }
+}
+
+function fasterMemoryMessage(
+  kitName: string,
+  kitMt: number,
+  boardName: string,
+  boardMt: number | null,
+  cpuName: string | null,
+  cpuMt: number | null,
+  supportedMt: number,
+): string {
+  const kit = `${kitName} (${formatMemorySpeed(kitMt)})`
+  const run = `It will run at ${formatMemorySpeed(supportedMt)}.`
+
+  if (boardMt != null && cpuMt != null && cpuName) {
+    if (boardMt === cpuMt) {
+      return `${kit} is faster than ${boardName} and ${cpuName} support (${formatMemorySpeed(supportedMt)}). ${run}`
+    }
+
+    if (cpuMt < boardMt) {
+      return `${kit} is faster than ${cpuName} supports (${formatMemorySpeed(cpuMt)}). ${boardName} supports ${formatMemorySpeed(boardMt)}. ${run}`
+    }
+
+    return `${kit} is faster than ${boardName} supports (${formatMemorySpeed(boardMt)}). ${cpuName} supports ${formatMemorySpeed(cpuMt)}. ${run}`
+  }
+
+  if (boardMt != null) {
+    return `${kit} is faster than ${boardName} supports (${formatMemorySpeed(boardMt)}). ${run}`
+  }
+
+  return `${kit} is faster than ${cpuName} supports (${formatMemorySpeed(supportedMt)}). ${run}`
+}
+
+function missingMemorySpeedMessage(
+  kitName: string,
+  boardName: string,
+  kitListed: boolean,
+  platformListed: boolean,
+): string {
+  if (!kitListed && !platformListed) {
+    return `${kitName} does not list a rated speed, and ${boardName} does not list a maximum memory speed.`
+  }
+
+  if (!kitListed) {
+    return `${kitName} does not list a rated speed.`
+  }
+
+  return `${boardName} does not list a maximum memory speed.`
 }
 
 export type PowerConnectorCount = {
