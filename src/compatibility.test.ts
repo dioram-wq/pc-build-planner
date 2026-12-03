@@ -12,6 +12,8 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  PSU_HIGH_LOAD_PERCENT,
+  psuLoadIndicator,
   checkRadiatorSize,
   checkStorageInterface,
   type Case,
@@ -1435,6 +1437,138 @@ describe('checkPowerSupply', () => {
         },
       ],
     })
+  })
+})
+
+describe('psuLoadIndicator', () => {
+  it('shows a comfortable load as a percentage of the supply', () => {
+    expect(PSU_HIGH_LOAD_PERCENT).toBe(80)
+    expect(psuLoadIndicator(465, 750)).toEqual({
+      status: 'ok',
+      loadPercent: 62,
+      message: 'Estimated load: 62% of 750 W.',
+    })
+    expect(psuLoadIndicator(280, 550)).toEqual({
+      status: 'ok',
+      loadPercent: 51,
+      message: 'Estimated load: 51% of 550 W.',
+    })
+    expect(psuLoadIndicator(0, 550)).toEqual({
+      status: 'ok',
+      loadPercent: 0,
+      message: 'Estimated load: 0% of 550 W.',
+    })
+  })
+
+  it('warns when the rounded load is above 80%', () => {
+    expect(psuLoadIndicator(615, 750)).toEqual({
+      status: 'high',
+      loadPercent: 82,
+      message:
+        'Estimated load: 82% of 750 W. That is above 80%, so more headroom is recommended.',
+    })
+    expect(psuLoadIndicator(615, 550)).toEqual({
+      status: 'high',
+      loadPercent: 112,
+      message:
+        'Estimated load: 112% of 550 W. That is above 80%, so more headroom is recommended.',
+    })
+  })
+
+  it('treats 80% as enough headroom and warns once rounding reaches 81%', () => {
+    expect(psuLoadIndicator(400, 500)).toEqual({
+      status: 'ok',
+      loadPercent: 80,
+      message: 'Estimated load: 80% of 500 W.',
+    })
+    expect(psuLoadIndicator(402, 500)).toEqual({
+      status: 'ok',
+      loadPercent: 80,
+      message: 'Estimated load: 80% of 500 W.',
+    })
+    expect(psuLoadIndicator(161, 200)).toEqual({
+      status: 'high',
+      loadPercent: 81,
+      message:
+        'Estimated load: 81% of 200 W. That is above 80%, so more headroom is recommended.',
+    })
+  })
+
+  it('leaves the wattage check alone when the rounded load is still 80%', () => {
+    const power = checkPowerSupply(
+      cpu('AM5', 'AMD Ryzen 5 7600', 65),
+      card(115, 'NVIDIA GeForce RTX 4060'),
+      supply(349),
+    )
+
+    expect(power).toMatchObject({
+      status: 'tight',
+      estimatedDrawWatts: 280,
+      recommendedWatts: 350,
+    })
+    expect(psuLoadIndicator(power.estimatedDrawWatts, 349)).toEqual({
+      status: 'ok',
+      loadPercent: 80,
+      message: 'Estimated load: 80% of 349 W.',
+    })
+  })
+
+  it('asks for a supply or a draw when either is missing', () => {
+    expect(psuLoadIndicator(null, null)).toEqual({
+      status: 'missing',
+      loadPercent: null,
+      message:
+        'Select a power supply and a system draw to see the estimated load.',
+    })
+    expect(psuLoadIndicator(undefined, undefined)).toEqual({
+      status: 'missing',
+      loadPercent: null,
+      message:
+        'Select a power supply and a system draw to see the estimated load.',
+    })
+    expect(psuLoadIndicator(280, null)).toEqual({
+      status: 'missing',
+      loadPercent: null,
+      message: 'Select a power supply to see the estimated load.',
+    })
+    expect(psuLoadIndicator(null, 550)).toEqual({
+      status: 'missing',
+      loadPercent: null,
+      message:
+        'The estimated system draw is unavailable, so the load cannot be shown.',
+    })
+  })
+
+  it('treats unusable draw and wattage figures as missing data', () => {
+    const unavailableDraw = {
+      status: 'missing',
+      loadPercent: null,
+      message:
+        'The estimated system draw is unavailable, so the load cannot be shown.',
+    }
+    const unavailableWattage = {
+      status: 'missing',
+      loadPercent: null,
+      message:
+        'The power supply wattage is unavailable, so the load cannot be shown.',
+    }
+    const bothUnavailable = {
+      status: 'missing',
+      loadPercent: null,
+      message:
+        'The estimated system draw and the power supply wattage are unavailable.',
+    }
+
+    for (const draw of [Number.NaN, Number.POSITIVE_INFINITY, -1, -0.1]) {
+      expect(psuLoadIndicator(draw, 550)).toEqual(unavailableDraw)
+    }
+
+    for (const watts of [0, -550, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(psuLoadIndicator(280, watts)).toEqual(unavailableWattage)
+    }
+
+    expect(psuLoadIndicator(Number.NaN, 0)).toEqual(bothUnavailable)
+    expect(psuLoadIndicator(null, Number.NaN)).toEqual(bothUnavailable)
   })
 })
 

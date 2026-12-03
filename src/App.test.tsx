@@ -699,8 +699,120 @@ describe('App', () => {
       ),
     ).toBeTruthy()
     expect(
+      screen.getByText('Select a power supply to see the estimated load.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Select a power supply to see the estimated load.')
+        .className,
+    ).toContain('missing')
+    expect(
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
+  })
+
+  it('shows the estimated load as a percentage of the selected supply', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Estimated draw is 280W. Corsair CX550 (550W) meets the 350W recommendation.',
+      ),
+    ).toBeTruthy()
+    const load = screen.getByText('Estimated load: 51% of 550 W.')
+    expect(load.className).toContain('ok')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-1000' },
+    })
+
+    expect(
+      screen.getByText(
+        'Estimated draw is 615W. be quiet! Straight Power 12 (1000W) meets the 769W recommendation.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('Estimated load: 62% of 1000 W.').className).toContain(
+      'ok',
+    )
+    expect(
+      screen.getByRole('option', {
+        name: 'be quiet! Straight Power 12 · 1000W · ATX · 4x 8-pin, 1x 12VHPWR · $180',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('warns above 80% load without changing the wattage check', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-750' },
+    })
+
+    expect(screen.getByText('Tight.').parentElement?.className).toContain('tight')
+    expect(
+      screen.getByText(
+        'Seasonic Focus GX-750 (750W) covers the 615W estimate but is below the 769W recommendation.',
+      ),
+    ).toBeTruthy()
+    const warning = screen.getByText(
+      'Estimated load: 82% of 750 W. That is above 80%, so more headroom is recommended.',
+    )
+    expect(warning.className).toContain('warn')
+    expect(warning.className).not.toContain('bad')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Seasonic Focus GX-750 · 750W · ATX · 4x 8-pin · $120',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-550' },
+    })
+
+    expect(screen.getByText('Insufficient.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Corsair CX550 (550W) is below the 615W estimated draw.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Estimated load: 112% of 550 W. That is above 80%, so more headroom is recommended.',
+      ).className,
+    ).toContain('warn')
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 2 compatibility issues',
+      }),
+    ).toBeTruthy()
+  })
+
+  it('recalculates the load when the graphics card is cleared', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText(
+        'Estimated draw is 165W. Corsair CX550 (550W) meets the 207W recommendation.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('Estimated load: 30% of 550 W.').className).toContain(
+      'ok',
+    )
   })
 
   it('drops graphics card power when the build uses integrated graphics', () => {
