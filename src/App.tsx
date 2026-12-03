@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   buildStatusSummary,
   type BuildStatusSummary,
@@ -16,6 +16,7 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  psuLoadIndicator,
   checkRadiatorSize,
   checkStorageInterface,
   formatDimmSlots,
@@ -425,34 +426,51 @@ function PowerSupplyStatus({
   psu: Psu | null
 }) {
   const result = checkPowerSupply(cpu, gpu, psu)
+  const load = psuLoadIndicator(
+    result.estimatedDrawWatts,
+    psu ? psu.wattage : null,
+  )
+  let loadTone = 'missing'
+  if (load.status === 'high') loadTone = 'warn'
+  if (load.status === 'ok') loadTone = 'ok'
 
+  let wattageStatus: ReactNode
   if (result.status === 'ok' && psu) {
-    return (
+    wattageStatus = (
       <p className="status ok" role="status">
         {`Estimated draw is ${result.estimatedDrawWatts}W. ${psu.name} (${psu.wattage}W) meets the ${result.recommendedWatts}W recommendation.`}
       </p>
     )
-  }
+  } else {
+    let heading = 'No power supply selected.'
+    let tone = 'missing'
+    if (result.status === 'tight') {
+      heading = 'Tight.'
+      tone = 'tight'
+    } else if (result.status === 'insufficient') {
+      heading = 'Insufficient.'
+      tone = 'bad'
+    }
 
-  let heading = 'No power supply selected.'
-  let tone = 'missing'
-  if (result.status === 'tight') {
-    heading = 'Tight.'
-    tone = 'tight'
-  } else if (result.status === 'insufficient') {
-    heading = 'Insufficient.'
-    tone = 'bad'
+    wattageStatus = (
+      <div className={`status ${tone}`} role="status">
+        <p>{heading}</p>
+        <ul>
+          {result.issues.map((issue) => (
+            <li key={issue.code}>{issue.message}</li>
+          ))}
+        </ul>
+      </div>
+    )
   }
 
   return (
-    <div className={`status ${tone}`} role="status">
-      <p>{heading}</p>
-      <ul>
-        {result.issues.map((issue) => (
-          <li key={issue.code}>{issue.message}</li>
-        ))}
-      </ul>
-    </div>
+    <>
+      {wattageStatus}
+      <p className={`status ${loadTone}`} role="status">
+        {load.message}
+      </p>
+    </>
   )
 }
 
@@ -950,15 +968,17 @@ export default function App() {
           the motherboard or the processor supports will run at the lower
           speed, that the cooler supports the processor socket and is rated
           for its TDP, that the supply
-          covers the estimated draw
-          and the graphics card's power connectors, that the case supports
+          covers the estimated draw, shows that estimate as a percentage of
+          the supply, and covers the graphics card's power connectors, that
+          the case supports
           the motherboard and the power supply form factor, that the cooler
           and graphics card fit the case, that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
           interface, and that the processor or a graphics card can drive a
           display. A line at the top of the build counts any
           compatibility issues. A kit that is only faster than the supported
-          memory speed stays a warning. Options that conflict with the parts already
+          memory speed stays a warning, and so does a load above 80% of the
+          supply. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. Copy
           parts list copies those parts, the total, and the build status as

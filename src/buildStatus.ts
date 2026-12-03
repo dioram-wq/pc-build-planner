@@ -54,9 +54,10 @@ export type BuildStatusChecks = {
 // parts do not list, a radiator size the parts do not list, a cooler
 // rating or processor TDP the parts do not list, and a processor that
 // does not list integrated graphics stay on the detail lines and do not
-// count as compatibility issues. An air cooler skips the radiator check.
-// A build with no cooler selected skips the thermal check. A selected
-// graphics card covers display output.
+// count as compatibility issues. The load percentage beside the wattage
+// check is a separate line and is not one of these issues. An air cooler
+// skips the radiator check. A build with no cooler selected skips the
+// thermal check. A selected graphics card covers display output.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',

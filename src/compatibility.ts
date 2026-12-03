@@ -809,6 +809,99 @@ export function checkPowerSupply(
   }
 }
 
+/** A share of the supply above this rounded percentage asks for more headroom. */
+export const PSU_HIGH_LOAD_PERCENT = 80
+
+export type PsuLoadStatus = 'ok' | 'high' | 'missing'
+
+export type PsuLoadIndicator = {
+  status: PsuLoadStatus
+  loadPercent: number | null
+  message: string
+}
+
+type PsuWattState = 'missing' | 'unusable' | 'listed'
+
+function listedDrawWatts(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+function psuWattState(value: number | null | undefined): PsuWattState {
+  if (value == null) return 'missing'
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return 'unusable'
+  }
+  return 'listed'
+}
+
+function missingPsuLoadMessage(drawListed: boolean, psu: PsuWattState): string {
+  if (!drawListed && psu === 'missing') {
+    return 'Select a power supply and a system draw to see the estimated load.'
+  }
+
+  if (!drawListed && psu === 'unusable') {
+    return 'The estimated system draw and the power supply wattage are unavailable.'
+  }
+
+  if (!drawListed) {
+    return 'The estimated system draw is unavailable, so the load cannot be shown.'
+  }
+
+  if (psu === 'missing') {
+    return 'Select a power supply to see the estimated load.'
+  }
+
+  return 'The power supply wattage is unavailable, so the load cannot be shown.'
+}
+
+function missingPsuLoad(drawListed: boolean, psu: PsuWattState): PsuLoadIndicator {
+  return {
+    status: 'missing',
+    loadPercent: null,
+    message: missingPsuLoadMessage(drawListed, psu),
+  }
+}
+
+/**
+ * Share of the selected supply the estimated draw uses.
+ * The wattage check in `checkPowerSupply` is unchanged: this only describes
+ * the percentage and warns, without counting a conflict, when it is above 80%.
+ */
+export function psuLoadIndicator(
+  estimatedDrawWatts: number | null | undefined,
+  psuWatts: number | null | undefined,
+): PsuLoadIndicator {
+  const draw = listedDrawWatts(estimatedDrawWatts)
+  const psu = psuWattState(psuWatts)
+  if (draw == null || psu !== 'listed' || typeof psuWatts !== 'number') {
+    return missingPsuLoad(draw != null, psu)
+  }
+
+  const ratio = draw / psuWatts
+  const loadPercent = Math.round(ratio * 100)
+  if (!Number.isFinite(ratio) || !Number.isFinite(loadPercent)) {
+    return missingPsuLoad(true, 'unusable')
+  }
+
+  const summary = `Estimated load: ${loadPercent}% of ${psuWatts} W`
+  if (loadPercent > PSU_HIGH_LOAD_PERCENT) {
+    return {
+      status: 'high',
+      loadPercent,
+      message: `${summary}. That is above ${PSU_HIGH_LOAD_PERCENT}%, so more headroom is recommended.`,
+    }
+  }
+
+  return {
+    status: 'ok',
+    loadPercent,
+    message: `${summary}.`,
+  }
+}
+
 export type GpuConnectorStatus = 'ok' | 'unsupported' | 'missing'
 
 export type GpuConnectorIssue = {
