@@ -9,6 +9,7 @@ import {
   checkCoolerTdp,
   checkCpuSocket,
   checkDisplayOutput,
+  checkDriveBays,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemorySpeed,
@@ -20,6 +21,7 @@ import {
   checkRadiatorSize,
   checkStorageInterface,
   formatDimmSlots,
+  formatDriveBayCount,
   formatFormFactorList,
   formatMemorySpeed,
   formatModuleCount,
@@ -758,6 +760,74 @@ function ClearanceStatus({
   )
 }
 
+function DriveBayStatus({
+  drive,
+  pcCase,
+}: {
+  drive: StorageDrive | null
+  pcCase: Case | null
+}) {
+  const result = checkDriveBays(drive ? [drive] : [], pcCase)
+  const baySize =
+    drive?.formFactor === '2.5"' || drive?.formFactor === '3.5"'
+      ? drive.formFactor
+      : null
+
+  if (result.status === 'ok' && drive?.formFactor === 'M.2') {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${drive.name} (M.2) does not use a 2.5" or 3.5" bay.`}
+      </p>
+    )
+  }
+
+  if (result.status === 'ok' && drive && pcCase && baySize) {
+    const bays = baySize === '2.5"' ? pcCase.bays25 : pcCase.bays35
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${drive.name} (${baySize}) fits ${pcCase.name} (${formatDriveBayCount(bays, baySize)}).`}
+      </p>
+    )
+  }
+
+  if (result.status === 'skipped') {
+    return (
+      <div className="status missing" role="status">
+        <p>No 2.5" or 3.5" drive selected.</p>
+        <ul>
+          <li>Select a 2.5" or 3.5" drive to check the case's drive bays.</li>
+        </ul>
+      </div>
+    )
+  }
+
+  let heading = 'Drive bays unknown.'
+  let tone = 'missing'
+  if (result.bays25 === 'too-many' && result.bays35 === 'too-many') {
+    heading = 'Too many drives.'
+    tone = 'bad'
+  } else if (result.bays25 === 'too-many') {
+    heading = 'Too many 2.5" drives.'
+    tone = 'bad'
+  } else if (result.bays35 === 'too-many') {
+    heading = 'Too many 3.5" drives.'
+    tone = 'bad'
+  } else if (!pcCase && baySize) {
+    heading = 'No case selected.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function StorageStatus({
   drive,
   motherboard,
@@ -873,6 +943,7 @@ export default function App() {
       power: checkPowerSupply(cpu, gpu, psu),
       clearance: checkCaseClearance(pcCase, gpu, cooler),
       storage: checkStorageInterface(drive, motherboard),
+      driveBays: checkDriveBays(drive ? [drive] : [], pcCase),
       formFactor: checkMotherboardFormFactor(motherboard, pcCase),
       coolerSocket: checkCoolerSocket(cooler, cpu),
       coolerTdp: checkCoolerTdp(cooler, cpu),
@@ -974,7 +1045,8 @@ export default function App() {
           the motherboard and the power supply form factor, that the cooler
           and graphics card fit the case, that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
-          interface, and that the processor or a graphics card can drive a
+          interface, that 2.5" and 3.5" drives fit the case's drive bays,
+          and that the processor or a graphics card can drive a
           display. A line at the top of the build counts any
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
@@ -1130,7 +1202,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -1170,7 +1242,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.interface} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.interface}${part.formFactor === 'M.2' ? '' : ` · ${part.formFactor}`} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('storage', part, selected).conflicts}
                 />
               ))}
@@ -1199,6 +1271,7 @@ export default function App() {
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
         <RadiatorStatus cooler={cooler} pcCase={pcCase} />
         <StorageStatus drive={drive} motherboard={motherboard} />
+        <DriveBayStatus drive={drive} pcCase={pcCase} />
       </section>
     </main>
   )

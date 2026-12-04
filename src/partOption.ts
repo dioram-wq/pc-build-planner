@@ -4,6 +4,7 @@ import {
   checkCoolerTdp,
   checkCpuSocket,
   checkDisplayOutput,
+  checkDriveBays,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemoryType,
@@ -13,6 +14,7 @@ import {
   checkRadiatorSize,
   checkStorageInterface,
   formatDimmSlots,
+  formatDriveBayCount,
   formatFormFactorList,
   formatModuleCount,
   formatPsuFormFactorList,
@@ -288,6 +290,11 @@ function caseConflicts(candidate: Case, build: SelectedBuild): PartOptionCheck {
     if (radiator) conflicts.push(radiator)
   }
 
+  if (build.storage) {
+    const bays = caseBayConflict(candidate, build.storage)
+    if (bays) conflicts.push(bays)
+  }
+
   return optionResult(conflicts)
 }
 
@@ -318,10 +325,19 @@ function storageConflicts(
   candidate: StorageDrive,
   build: SelectedBuild,
 ): PartOptionCheck {
-  if (!build.motherboard) return optionResult([])
+  const conflicts: string[] = []
 
-  const storage = storageSlotConflict(candidate, build.motherboard)
-  return optionResult(storage ? [storage] : [])
+  if (build.motherboard) {
+    const storage = storageSlotConflict(candidate, build.motherboard)
+    if (storage) conflicts.push(storage)
+  }
+
+  if (build.case) {
+    const bays = storageBayConflict(candidate, build.case)
+    if (bays) conflicts.push(bays)
+  }
+
+  return optionResult(conflicts)
 }
 
 function kitCapacityConflicts(kit: Memory, board: Motherboard): string[] {
@@ -463,4 +479,22 @@ function storageSlotConflict(
   if (storage.status !== 'unsupported') return null
 
   return drive.interface === 'M.2 NVMe' ? 'no M.2 slots' : 'no SATA ports'
+}
+
+function storageBayConflict(drive: StorageDrive, pcCase: Case): string | null {
+  const result = checkDriveBays([drive], pcCase)
+  if (result.bays25 === 'too-many') {
+    return formatDriveBayCount(pcCase.bays25, '2.5"')
+  }
+  if (result.bays35 === 'too-many') {
+    return formatDriveBayCount(pcCase.bays35, '3.5"')
+  }
+  return null
+}
+
+function caseBayConflict(pcCase: Case, drive: StorageDrive): string | null {
+  const result = checkDriveBays([drive], pcCase)
+  if (result.bays25 === 'too-many') return '2.5" drive'
+  if (result.bays35 === 'too-many') return '3.5" drive'
+  return null
 }

@@ -286,6 +286,8 @@ const caseCatalog = [
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
     supportedRadiatorsMm: [120, 140, 240, 280, 360],
+    bays25: 4,
+    bays35: 2,
   },
   {
     id: 'case-lancool',
@@ -295,6 +297,8 @@ const caseCatalog = [
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
     supportedRadiatorsMm: [120, 140, 240, 280, 360],
+    bays25: 6,
+    bays35: 2,
   },
   {
     id: 'case-h510',
@@ -304,6 +308,8 @@ const caseCatalog = [
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
     supportedRadiatorsMm: [120, 140, 240, 280],
+    bays25: 3,
+    bays35: 3,
   },
   {
     id: 'case-nr200',
@@ -313,6 +319,8 @@ const caseCatalog = [
     supportedFormFactors: ['Mini-ITX'],
     supportedPsuFormFactors: ['SFX', 'SFX-L'],
     supportedRadiatorsMm: [120, 140, 240, 280],
+    bays25: 2,
+    bays35: 1,
   },
   {
     id: 'case-sg13',
@@ -322,6 +330,8 @@ const caseCatalog = [
     supportedFormFactors: ['Mini-ITX'],
     supportedPsuFormFactors: ['ATX', 'SFX'],
     supportedRadiatorsMm: [120, 140],
+    bays25: 3,
+    bays35: 1,
   },
 ] as const satisfies readonly Case[]
 
@@ -375,10 +385,36 @@ const psuCatalog = [
 export const psus = applyPrices(psuCatalog, samplePricesUsd)
 
 const storageCatalog = [
-  { id: 'drive-sn770', name: 'WD Black SN770 1TB', interface: 'M.2 NVMe' },
-  { id: 'drive-990pro', name: 'Samsung 990 Pro 2TB', interface: 'M.2 NVMe' },
-  { id: 'drive-870evo', name: 'Samsung 870 EVO 1TB', interface: 'SATA' },
-  { id: 'drive-mx500', name: 'Crucial MX500 1TB', interface: 'SATA' },
+  {
+    id: 'drive-sn770',
+    name: 'WD Black SN770 1TB',
+    interface: 'M.2 NVMe',
+    formFactor: 'M.2',
+  },
+  {
+    id: 'drive-990pro',
+    name: 'Samsung 990 Pro 2TB',
+    interface: 'M.2 NVMe',
+    formFactor: 'M.2',
+  },
+  {
+    id: 'drive-870evo',
+    name: 'Samsung 870 EVO 1TB',
+    interface: 'SATA',
+    formFactor: '2.5"',
+  },
+  {
+    id: 'drive-mx500',
+    name: 'Crucial MX500 1TB',
+    interface: 'SATA',
+    formFactor: '2.5"',
+  },
+  {
+    id: 'drive-barracuda',
+    name: 'Seagate BarraCuda 2TB',
+    interface: 'SATA',
+    formFactor: '3.5"',
+  },
 ] as const satisfies readonly StorageDrive[]
 
 export const storage = applyPrices(storageCatalog, samplePricesUsd)

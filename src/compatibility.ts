@@ -718,6 +718,8 @@ export type Case = {
   supportedFormFactors: readonly BoardFormFactor[]
   supportedPsuFormFactors: readonly PsuFormFactor[]
   supportedRadiatorsMm: readonly RadiatorSize[]
+  bays25: number
+  bays35: number
 }
 
 export type Psu = {
@@ -1122,10 +1124,13 @@ export function checkCaseClearance(
 
 export type StorageInterface = 'M.2 NVMe' | 'SATA'
 
+export type DriveFormFactor = 'M.2' | '2.5"' | '3.5"'
+
 export type StorageDrive = {
   id: string
   name: string
   interface: StorageInterface
+  formFactor: DriveFormFactor
 }
 
 export type StorageStatus = 'ok' | 'unsupported' | 'missing'
@@ -1515,4 +1520,184 @@ function missingRadiatorMessage(
   }
 
   return `${caseName} does not list the radiator sizes it supports.`
+}
+
+export type DriveBaySize = '2.5"' | '3.5"'
+
+export type DriveBayStatus = 'ok' | 'unsupported' | 'missing' | 'skipped'
+
+export type DriveBayFit = 'ok' | 'too-many' | 'skipped'
+
+export type DriveBayIssue = {
+  code:
+    | 'drive-bays-too-many-25'
+    | 'drive-bays-too-many-35'
+    | 'drive-bays-form-factor-missing'
+    | 'drive-bays-case-missing'
+    | 'drive-bays-missing-25'
+    | 'drive-bays-missing-35'
+  message: string
+}
+
+export type DriveBayCheck = {
+  status: DriveBayStatus
+  bays25: DriveBayFit
+  bays35: DriveBayFit
+  issues: DriveBayIssue[]
+}
+
+export type DriveBayDrive = {
+  name: string
+  formFactor?: DriveFormFactor | null
+}
+
+export type DriveBayCase = {
+  name: string
+  bays25?: number | null
+  bays35?: number | null
+}
+
+const driveFormFactors: readonly DriveFormFactor[] = ['M.2', '2.5"', '3.5"']
+
+export function formatDriveBayCount(count: number, size: DriveBaySize): string {
+  return `${count} ${size} ${count === 1 ? 'bay' : 'bays'}`
+}
+
+function formatDriveCount(count: number, size: DriveBaySize): string {
+  return `${count} ${size} ${count === 1 ? 'drive' : 'drives'}`
+}
+
+function isDriveFormFactor(value: unknown): value is DriveFormFactor {
+  return driveFormFactors.some((formFactor) => formFactor === value)
+}
+
+function listedBayCount(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
+}
+
+function missingDriveFormFactorMessage(drives: readonly DriveBayDrive[]): string {
+  const names = joinNames(drives.map((drive) => drive.name))
+  if (drives.length === 1) {
+    return `${names} does not list a 2.5" or 3.5" form factor.`
+  }
+  return `${names} do not list a 2.5" or 3.5" form factor.`
+}
+
+function tooManyDrivesMessage(
+  drives: readonly DriveBayDrive[],
+  size: DriveBaySize,
+  caseName: string,
+  bays: number,
+): string {
+  const bayLabel = formatDriveBayCount(bays, size)
+  if (drives.length === 1) {
+    return `${drives[0].name} (${size}) does not fit ${caseName} (${bayLabel}).`
+  }
+
+  const names = joinNames(drives.map((drive) => drive.name))
+  return `${names} (${formatDriveCount(drives.length, size)}) do not fit ${caseName} (${bayLabel}).`
+}
+
+function compareDriveBays(
+  drives: readonly DriveBayDrive[],
+  size: DriveBaySize,
+  bays: number | null,
+  pcCase: DriveBayCase,
+): { fit: DriveBayFit; issue: DriveBayIssue | null } {
+  if (drives.length === 0) return { fit: 'skipped', issue: null }
+
+  if (bays == null) {
+    return {
+      fit: 'skipped',
+      issue: {
+        code: size === '2.5"' ? 'drive-bays-missing-25' : 'drive-bays-missing-35',
+        message: `${pcCase.name} does not list ${size} drive bays.`,
+      },
+    }
+  }
+
+  if (drives.length > bays) {
+    return {
+      fit: 'too-many',
+      issue: {
+        code: size === '2.5"' ? 'drive-bays-too-many-25' : 'drive-bays-too-many-35',
+        message: tooManyDrivesMessage(drives, size, pcCase.name, bays),
+      },
+    }
+  }
+
+  return { fit: 'ok', issue: null }
+}
+
+export function checkDriveBays(
+  drives: readonly DriveBayDrive[] | null,
+  pcCase: DriveBayCase | null,
+): DriveBayCheck {
+  const listed = drives ?? []
+  const unknown = listed.filter((drive) => !isDriveFormFactor(drive.formFactor))
+  const drives25 = listed.filter((drive) => drive.formFactor === '2.5"')
+  const drives35 = listed.filter((drive) => drive.formFactor === '3.5"')
+
+  if (drives25.length === 0 && drives35.length === 0 && unknown.length === 0) {
+    if (listed.some((drive) => drive.formFactor === 'M.2')) {
+      return { status: 'ok', bays25: 'skipped', bays35: 'skipped', issues: [] }
+    }
+    return { status: 'skipped', bays25: 'skipped', bays35: 'skipped', issues: [] }
+  }
+
+  const issues: DriveBayIssue[] = []
+  if (unknown.length > 0) {
+    issues.push({
+      code: 'drive-bays-form-factor-missing',
+      message: missingDriveFormFactorMessage(unknown),
+    })
+  }
+
+  if ((drives25.length > 0 || drives35.length > 0) && !pcCase) {
+    issues.push({
+      code: 'drive-bays-case-missing',
+      message: 'Select a case to check drive bays.',
+    })
+    return { status: 'missing', bays25: 'skipped', bays35: 'skipped', issues }
+  }
+
+  let bays25: DriveBayFit = 'skipped'
+  let bays35: DriveBayFit = 'skipped'
+  if (pcCase) {
+    const compared25 = compareDriveBays(
+      drives25,
+      '2.5"',
+      listedBayCount(pcCase.bays25),
+      pcCase,
+    )
+    const compared35 = compareDriveBays(
+      drives35,
+      '3.5"',
+      listedBayCount(pcCase.bays35),
+      pcCase,
+    )
+    bays25 = compared25.fit
+    bays35 = compared35.fit
+    if (compared25.issue) issues.push(compared25.issue)
+    if (compared35.issue) issues.push(compared35.issue)
+  }
+
+  if (bays25 === 'too-many' || bays35 === 'too-many') {
+    return { status: 'unsupported', bays25, bays35, issues }
+  }
+
+  if (issues.length > 0) {
+    return { status: 'missing', bays25, bays35, issues }
+  }
+
+  return { status: 'ok', bays25, bays35, issues }
 }

@@ -13,6 +13,7 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkDriveBays,
   checkRadiatorSize,
   checkStorageInterface,
   type BoardFormFactor,
@@ -104,6 +105,8 @@ function chassis(
   ],
   supportedPsuFormFactors: Case['supportedPsuFormFactors'] = ['ATX'],
   supportedRadiatorsMm: Case['supportedRadiatorsMm'] = [120, 240, 360],
+  bays25 = 4,
+  bays35 = 2,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -113,6 +116,8 @@ function chassis(
     supportedFormFactors,
     supportedPsuFormFactors,
     supportedRadiatorsMm,
+    bays25,
+    bays35,
   }
 }
 
@@ -129,7 +134,12 @@ function drive(
   storageInterface: StorageInterface,
   name = 'Sample drive',
 ): StorageDrive {
-  return { id: `drive-${storageInterface}`, name, interface: storageInterface }
+  return {
+    id: `drive-${storageInterface}`,
+    name,
+    interface: storageInterface,
+    formFactor: storageInterface === 'M.2 NVMe' ? 'M.2' : '2.5"',
+  }
 }
 
 function checksFor(parts: {
@@ -157,6 +167,10 @@ function checksFor(parts: {
     psuFormFactor: checkPsuFormFactor(parts.psu, parts.pcCase),
     radiator: checkRadiatorSize(parts.cooler, parts.pcCase),
     displayOutput: checkDisplayOutput(parts.cpu, parts.gpu),
+    driveBays: checkDriveBays(
+      parts.storage ? [parts.storage] : [],
+      parts.pcCase,
+    ),
   }
 }
 
@@ -192,6 +206,7 @@ describe('buildStatusSummary', () => {
           psuFormFactor: null,
           radiator: null,
           displayOutput: null,
+          driveBays: null,
         },
       ),
     ).toEqual({
@@ -217,6 +232,7 @@ describe('buildStatusSummary', () => {
       psuFormFactor: null,
       radiator: null,
       displayOutput: null,
+      driveBays: null,
     }
 
     expect(
@@ -258,6 +274,7 @@ describe('buildStatusSummary', () => {
         psuFormFactor: null,
         radiator: null,
         displayOutput: null,
+        driveBays: null,
       },
     )
 

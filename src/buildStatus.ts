@@ -15,6 +15,7 @@ import type {
   PowerCheck,
   SocketCheck,
   StorageCheck,
+  DriveBayCheck,
 } from './compatibility.ts'
 
 export type BuildStatusLevel = 'start' | 'ok' | 'issue'
@@ -37,6 +38,7 @@ export type BuildStatusChecks = {
   power: PowerCheck | null
   clearance: ClearanceCheck | null
   storage: StorageCheck | null
+  driveBays: DriveBayCheck | null
   formFactor: FormFactorCheck | null
   coolerSocket: CoolerSocketCheck | null
   coolerTdp: CoolerTdpCheck | null
@@ -52,12 +54,14 @@ export type BuildStatusChecks = {
 // a memory speed the parts do not list, cooler sockets the parts do not
 // list, power connectors the parts do not list, a power supply size the
 // parts do not list, a radiator size the parts do not list, a cooler
-// rating or processor TDP the parts do not list, and a processor that
-// does not list integrated graphics stay on the detail lines and do not
-// count as compatibility issues. The load percentage beside the wattage
-// check is a separate line and is not one of these issues. An air cooler
-// skips the radiator check. A build with no cooler selected skips the
-// thermal check. A selected graphics card covers display output.
+// rating or processor TDP the parts do not list, a processor that
+// does not list integrated graphics, an M.2 drive, a build with no
+// 2.5" or 3.5" drive, and drive bays the parts do not list stay on the
+// detail lines and do not count as compatibility issues. The load
+// percentage beside the wattage check is a separate line and is not one
+// of these issues. An air cooler skips the radiator check. A build with
+// no cooler selected skips the thermal check. A selected graphics card
+// covers display output.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',
@@ -67,6 +71,8 @@ const compatibilityIssueCodes = new Set<string>([
   'gpu-too-long',
   'cooler-too-tall',
   'storage-unsupported',
+  'drive-bays-too-many-25',
+  'drive-bays-too-many-35',
   'form-factor-unsupported',
   'cooler-socket-unsupported',
   'cooler-tdp-insufficient',
@@ -105,6 +111,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.power?.issues,
     checks.clearance?.issues,
     checks.storage?.issues,
+    checks.driveBays?.issues,
     checks.formFactor?.issues,
     checks.coolerSocket?.issues,
     checks.coolerTdp?.issues,
