@@ -5,6 +5,7 @@ import {
   checkCoolerTdp,
   checkCpuSocket,
   checkDisplayOutput,
+  checkDriveBays,
   checkGpuPowerConnectors,
   checkMemoryCapacity,
   checkMemorySpeed,
@@ -3545,5 +3546,358 @@ describe('sample catalog', () => {
 
     const slower = checkMemorySpeed(kit5600, z890, ultra)
     expect(slower).toEqual({ status: 'ok', supportedMt: 6400, issues: [] })
+  })
+})
+
+describe('checkDriveBays', () => {
+  function ssd(name = 'Samsung 870 EVO 1TB') {
+    return { name, formFactor: '2.5"' as const }
+  }
+
+  function hdd(name = 'Seagate BarraCuda 2TB') {
+    return { name, formFactor: '3.5"' as const }
+  }
+
+  function nvme(name = 'WD Black SN770 1TB') {
+    return { name, formFactor: 'M.2' as const }
+  }
+
+  function enclosure(
+    bays25: number | null = 2,
+    bays35: number | null = 2,
+    name = 'Sample case',
+  ) {
+    return { name, bays25, bays35 }
+  }
+
+  it('accepts a 2.5" drive when the case has a 2.5" bay', () => {
+    expect(
+      checkDriveBays([ssd()], enclosure(4, 2, 'Fractal Design North')),
+    ).toEqual({
+      status: 'ok',
+      bays25: 'ok',
+      bays35: 'skipped',
+      issues: [],
+    })
+  })
+
+  it('accepts a 3.5" drive when the case has a 3.5" bay', () => {
+    expect(
+      checkDriveBays([hdd()], enclosure(2, 1, 'Cooler Master NR200P')),
+    ).toEqual({
+      status: 'ok',
+      bays25: 'skipped',
+      bays35: 'ok',
+      issues: [],
+    })
+  })
+
+  it('accepts an M.2 drive without a bay, including when no case is selected', () => {
+    expect(checkDriveBays([nvme()], null)).toEqual({
+      status: 'ok',
+      bays25: 'skipped',
+      bays35: 'skipped',
+      issues: [],
+    })
+    expect(
+      checkDriveBays(
+        [nvme(), nvme('Samsung 990 Pro 2TB')],
+        enclosure(0, 0, 'Empty cage'),
+      ),
+    ).toEqual({
+      status: 'ok',
+      bays25: 'skipped',
+      bays35: 'skipped',
+      issues: [],
+    })
+  })
+
+  it('skips the check when no drive is selected', () => {
+    expect(checkDriveBays([], enclosure())).toEqual({
+      status: 'skipped',
+      bays25: 'skipped',
+      bays35: 'skipped',
+      issues: [],
+    })
+    expect(checkDriveBays(null, null)).toEqual({
+      status: 'skipped',
+      bays25: 'skipped',
+      bays35: 'skipped',
+      issues: [],
+    })
+  })
+
+  it('rejects more 2.5" drives than the case has bays', () => {
+    expect(
+      checkDriveBays(
+        [
+          ssd('Samsung 870 EVO 1TB'),
+          ssd('Crucial MX500 1TB'),
+          ssd('WD Blue 1TB'),
+        ],
+        enclosure(2, 1, 'Cooler Master NR200P'),
+      ),
+    ).toEqual({
+      status: 'unsupported',
+      bays25: 'too-many',
+      bays35: 'skipped',
+      issues: [
+        {
+          code: 'drive-bays-too-many-25',
+          message:
+            'Samsung 870 EVO 1TB, Crucial MX500 1TB, and WD Blue 1TB (3 2.5" drives) do not fit Cooler Master NR200P (2 2.5" bays).',
+        },
+      ],
+    })
+  })
+
+  it('rejects more 3.5" drives than the case has bays', () => {
+    expect(
+      checkDriveBays(
+        [hdd('Seagate BarraCuda 2TB'), hdd('WD Blue 2TB')],
+        enclosure(2, 1, 'Cooler Master NR200P'),
+      ),
+    ).toEqual({
+      status: 'unsupported',
+      bays25: 'skipped',
+      bays35: 'too-many',
+      issues: [
+        {
+          code: 'drive-bays-too-many-35',
+          message:
+            'Seagate BarraCuda 2TB and WD Blue 2TB (2 3.5" drives) do not fit Cooler Master NR200P (1 3.5" bay).',
+        },
+      ],
+    })
+  })
+
+  it('counts a 2.5" overflow and a 3.5" overflow as separate conflicts', () => {
+    const result = checkDriveBays(
+      [ssd(), ssd('Crucial MX500 1TB'), hdd(), hdd('WD Blue 2TB')],
+      enclosure(1, 1, 'SilverStone SUGO SG13'),
+    )
+
+    expect(result.status).toBe('unsupported')
+    expect(result.bays25).toBe('too-many')
+    expect(result.bays35).toBe('too-many')
+    expect(result.issues.map((issue) => issue.code)).toEqual([
+      'drive-bays-too-many-25',
+      'drive-bays-too-many-35',
+    ])
+  })
+
+  it('accepts a drive count that matches the bay count exactly', () => {
+    expect(
+      checkDriveBays(
+        [ssd(), ssd('Crucial MX500 1TB')],
+        enclosure(2, 0, 'Cooler Master NR200P'),
+      ),
+    ).toEqual({
+      status: 'ok',
+      bays25: 'ok',
+      bays35: 'skipped',
+      issues: [],
+    })
+    expect(
+      checkDriveBays([hdd()], enclosure(0, 1, 'SilverStone SUGO SG13')),
+    ).toEqual({
+      status: 'ok',
+      bays25: 'skipped',
+      bays35: 'ok',
+      issues: [],
+    })
+  })
+
+  it('rejects one drive when the case lists zero bays of that size', () => {
+    expect(checkDriveBays([hdd()], enclosure(2, 0, 'Slim case'))).toEqual({
+      status: 'unsupported',
+      bays25: 'skipped',
+      bays35: 'too-many',
+      issues: [
+        {
+          code: 'drive-bays-too-many-35',
+          message:
+            'Seagate BarraCuda 2TB (3.5") does not fit Slim case (0 3.5" bays).',
+        },
+      ],
+    })
+  })
+
+  it('does not let a 2.5" drive use a 3.5" bay, or the reverse', () => {
+    const onlyHddBays = checkDriveBays([ssd()], enclosure(0, 4, 'HDD cage'))
+    expect(onlyHddBays.status).toBe('unsupported')
+    expect(onlyHddBays.bays25).toBe('too-many')
+    expect(onlyHddBays.bays35).toBe('skipped')
+
+    const onlySsdBays = checkDriveBays([hdd()], enclosure(4, 0, 'SSD cage'))
+    expect(onlySsdBays.status).toBe('unsupported')
+    expect(onlySsdBays.bays25).toBe('skipped')
+    expect(onlySsdBays.bays35).toBe('too-many')
+  })
+
+  it('asks for a case without calling the drives incompatible', () => {
+    expect(checkDriveBays([ssd(), hdd()], null)).toEqual({
+      status: 'missing',
+      bays25: 'skipped',
+      bays35: 'skipped',
+      issues: [
+        {
+          code: 'drive-bays-case-missing',
+          message: 'Select a case to check drive bays.',
+        },
+      ],
+    })
+  })
+
+  it('skips a drive that does not list a form factor', () => {
+    const result = checkDriveBays(
+      [{ name: 'Bare drive' }, ssd()],
+      enclosure(2, 2, 'Fractal Design North'),
+    )
+
+    expect(result.status).toBe('missing')
+    expect(result.bays25).toBe('ok')
+    expect(result.bays35).toBe('skipped')
+    expect(result.issues).toEqual([
+      {
+        code: 'drive-bays-form-factor-missing',
+        message: 'Bare drive does not list a 2.5" or 3.5" form factor.',
+      },
+    ])
+  })
+
+  it('skips a bay count the case does not list', () => {
+    const result = checkDriveBays([ssd(), hdd()], {
+      name: 'Mystery case',
+      bays25: 2,
+    })
+
+    expect(result.status).toBe('missing')
+    expect(result.bays25).toBe('ok')
+    expect(result.bays35).toBe('skipped')
+    expect(result.issues).toEqual([
+      {
+        code: 'drive-bays-missing-35',
+        message: 'Mystery case does not list 3.5" drive bays.',
+      },
+    ])
+  })
+
+  it('does not treat a missing or unusable bay count as zero bays', () => {
+    for (const bays25 of [null, undefined, -1, 1.5, Number.NaN]) {
+      const result = checkDriveBays([ssd()], { name: 'Mystery case', bays25 })
+      expect(result.status).toBe('missing')
+      expect(result.bays25).toBe('skipped')
+      expect(result.issues.map((issue) => issue.code)).toEqual([
+        'drive-bays-missing-25',
+      ])
+    }
+  })
+
+  it('names every drive that is missing a form factor', () => {
+    expect(
+      checkDriveBays(
+        [
+          { name: 'Bare SSD' },
+          { name: 'Bare HDD', formFactor: null },
+        ],
+        enclosure(),
+      ).issues,
+    ).toEqual([
+      {
+        code: 'drive-bays-form-factor-missing',
+        message:
+          'Bare SSD and Bare HDD do not list a 2.5" or 3.5" form factor.',
+      },
+    ])
+  })
+
+  it('keeps a real conflict when another drive does not list a form factor', () => {
+    const result = checkDriveBays(
+      [{ name: 'Bare drive' }, hdd(), hdd('WD Blue 2TB')],
+      enclosure(4, 1, 'Cooler Master NR200P'),
+    )
+
+    expect(result.status).toBe('unsupported')
+    expect(result.bays35).toBe('too-many')
+    expect(result.issues.map((issue) => issue.code)).toEqual([
+      'drive-bays-form-factor-missing',
+      'drive-bays-too-many-35',
+    ])
+  })
+})
+
+describe('sample drive bays', () => {
+  it('records a form factor on every drive and bay counts on every case', () => {
+    const sizes = ['M.2', '2.5"', '3.5"'] as const
+
+    expect(storage.some((part) => part.formFactor === 'M.2')).toBe(true)
+    expect(storage.some((part) => part.formFactor === '2.5"')).toBe(true)
+    expect(storage.some((part) => part.formFactor === '3.5"')).toBe(true)
+    for (const part of storage) {
+      expect(sizes).toContain(part.formFactor)
+    }
+
+    expect(cases.length).toBeGreaterThan(0)
+    for (const part of cases) {
+      expect(Number.isInteger(part.bays25)).toBe(true)
+      expect(part.bays25).toBeGreaterThanOrEqual(0)
+      expect(Number.isInteger(part.bays35)).toBe(true)
+      expect(part.bays35).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('fits one drive of either size in every case, and the NR200P holds two 2.5" drives but not two 3.5" drives', () => {
+    const ssdPart = storage.find((part) => part.id === 'drive-870evo')
+    const hddPart = storage.find((part) => part.id === 'drive-barracuda')
+    const nvmePart = storage.find((part) => part.id === 'drive-sn770')
+    const nr200 = cases.find((part) => part.id === 'case-nr200')
+    const north = cases.find((part) => part.id === 'case-north')
+    if (!ssdPart || !hddPart || !nvmePart || !nr200 || !north) {
+      throw new Error('expected the sample drives and cases')
+    }
+
+    for (const pcCase of cases) {
+      expect(checkDriveBays([ssdPart], pcCase).status).toBe('ok')
+      expect(checkDriveBays([hddPart], pcCase).status).toBe('ok')
+      expect(checkDriveBays([nvmePart], pcCase).status).toBe('ok')
+    }
+
+    expect(checkDriveBays([hddPart], nr200)).toEqual({
+      status: 'ok',
+      bays25: 'skipped',
+      bays35: 'ok',
+      issues: [],
+    })
+    expect(
+      checkDriveBays([hddPart, { ...hddPart, name: 'Second HDD' }], nr200)
+        .status,
+    ).toBe('unsupported')
+    expect(checkDriveBays([ssdPart, { ...ssdPart, name: 'Second SSD' }], nr200).status).toBe(
+      'ok',
+    )
+
+    const third = checkDriveBays(
+      [
+        ssdPart,
+        { ...ssdPart, name: 'Second SSD' },
+        { ...ssdPart, name: 'Third SSD' },
+      ],
+      nr200,
+    )
+    expect(third.bays25).toBe('too-many')
+    expect(third.bays35).toBe('skipped')
+
+    expect(
+      checkDriveBays(
+        [
+          ssdPart,
+          { ...ssdPart, name: 'Second SSD' },
+          { ...ssdPart, name: 'Third SSD' },
+          { ...ssdPart, name: 'Fourth SSD' },
+        ],
+        north,
+      ).status,
+    ).toBe('ok')
   })
 })

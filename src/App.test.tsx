@@ -1965,6 +1965,94 @@ describe('App', () => {
       screen.queryByText('Cooler height and graphics card length'),
     ).toBeNull()
   })
+
+  it('says an M.2 drive does not use a drive bay', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Compatible. WD Black SN770 1TB (M.2) does not use a 2.5" or 3.5" bay.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Seagate BarraCuda 2TB · SATA · 3.5" · $55',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('fits a 2.5" drive and a 3.5" drive in the bays the case lists', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-870evo' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Samsung 870 EVO 1TB (2.5") fits Fractal Design North (4 2.5" bays).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Samsung 870 EVO 1TB · SATA · 2.5" · $90',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-barracuda' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Seagate BarraCuda 2TB (3.5") fits Fractal Design North (2 3.5" bays).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-nr200' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Seagate BarraCuda 2TB (3.5") fits Cooler Master NR200P (1 3.5" bay).',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('asks for a case for a drive bay without counting a conflict', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-barracuda' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getAllByText('No case selected.')).toHaveLength(3)
+    expect(screen.getByText('Select a case to check drive bays.')).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No 2.5" or 3.5" drive selected.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        "Select a 2.5\" or 3.5\" drive to check the case's drive bays.",
+      ),
+    ).toBeTruthy()
+  })
 })
 
 describe('PriceBreakdown', () => {

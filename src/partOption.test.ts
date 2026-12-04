@@ -1504,5 +1504,124 @@ describe('checkPartOption', () => {
         compatible,
       )
     })
+
+    it('marks a drive the case has no bay for, and the case for that drive', () => {
+      const hdd: StorageDrive = {
+        id: 'drive-hdd',
+        name: 'Seagate BarraCuda 2TB',
+        interface: 'SATA',
+        formFactor: '3.5"',
+      }
+      const pcCase = chassis(
+        330,
+        155,
+        'Slim case',
+        ['Mini-ITX'],
+        ['SFX'],
+        [120],
+        2,
+        0,
+      )
+
+      expect(checkPartOption('storage', hdd, selected({ case: pcCase }))).toEqual(
+        { compatible: false, conflicts: ['0 3.5" bays'] },
+      )
+      expect(checkPartOption('case', pcCase, selected({ storage: hdd }))).toEqual(
+        { compatible: false, conflicts: ['3.5" drive'] },
+      )
+    })
+
+    it('leaves a drive unmarked when it matches the bay count exactly', () => {
+      const hdd: StorageDrive = {
+        id: 'drive-hdd',
+        name: 'Seagate BarraCuda 2TB',
+        interface: 'SATA',
+        formFactor: '3.5"',
+      }
+      const ssd: StorageDrive = {
+        id: 'drive-ssd',
+        name: 'Samsung 870 EVO 1TB',
+        interface: 'SATA',
+        formFactor: '2.5"',
+      }
+      const pcCase = chassis(
+        330,
+        155,
+        'Cooler Master NR200P',
+        ['Mini-ITX'],
+        ['SFX'],
+        [120],
+        1,
+        1,
+      )
+
+      expect(checkPartOption('storage', hdd, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('storage', ssd, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', pcCase, selected({ storage: hdd }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', pcCase, selected({ storage: ssd }))).toEqual(
+        compatible,
+      )
+    })
+
+    it('does not mark an M.2 drive or parts that do not list a size', () => {
+      const nvme = drive('M.2 NVMe', 'WD Black SN770 1TB')
+      const pcCase = chassis(
+        100,
+        20,
+        'Tiny case',
+        ['Mini-ITX'],
+        ['SFX'],
+        [120],
+        0,
+        0,
+      )
+
+      expect(checkPartOption('storage', nvme, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', pcCase, selected({ storage: nvme }))).toEqual(
+        compatible,
+      )
+
+      const bare = {
+        ...drive('SATA', 'Bare drive'),
+        formFactor: undefined,
+      } as unknown as StorageDrive
+      expect(checkPartOption('storage', bare, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+
+      const mystery = {
+        ...pcCase,
+        bays25: undefined,
+        bays35: undefined,
+      } as unknown as Case
+      const ssd = drive('SATA', 'Samsung 870 EVO 1TB')
+      expect(checkPartOption('storage', ssd, selected({ case: mystery }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', mystery, selected({ storage: ssd }))).toEqual(
+        compatible,
+      )
+    })
+
+    it('lists a missing drive bay after a missing SATA port', () => {
+      const ssd = drive('SATA', 'Samsung 870 EVO 1TB')
+      const motherboard = board('AM5', 'No SATA', 'DDR5', 2, 0)
+      const pcCase = chassis(100, 20, 'Tiny', ['ATX'], ['ATX'], [120], 0, 2)
+
+      expect(
+        checkPartOption('storage', ssd, selected({ motherboard, case: pcCase })),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['no SATA ports', '0 2.5" bays'],
+      })
+    })
   })
 })

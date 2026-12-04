@@ -948,4 +948,83 @@ describe('buildStatusSummary', () => {
       buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
     ).toEqual({ level: 'ok', text: 'All checks pass' })
   })
+
+  it('counts a drive the case does not have a bay for', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.driveBays = checkDriveBays(
+      [
+        { name: 'Seagate BarraCuda 2TB', formFactor: '3.5"' },
+        { name: 'WD Blue 2TB', formFactor: '3.5"' },
+      ],
+      chassis(330, 155, 'Cooler Master NR200P', ['Mini-ITX'], ['SFX'], [120], 2, 1),
+    )
+
+    expect(checks.driveBays.status).toBe('unsupported')
+    expect(checks.driveBays.issues.map((issue) => issue.code)).toEqual([
+      'drive-bays-too-many-35',
+    ])
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'issue', text: '1 compatibility issue' })
+  })
+
+  it('counts a 2.5" overflow and a 3.5" overflow separately', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.driveBays = checkDriveBays(
+      [
+        { name: 'Samsung 870 EVO 1TB', formFactor: '2.5"' },
+        { name: 'Crucial MX500 1TB', formFactor: '2.5"' },
+        { name: 'Seagate BarraCuda 2TB', formFactor: '3.5"' },
+        { name: 'WD Blue 2TB', formFactor: '3.5"' },
+      ],
+      chassis(270, 61, 'SilverStone SUGO SG13', ['Mini-ITX'], ['ATX', 'SFX'], [120], 1, 1),
+    )
+
+    expect(checks.driveBays.bays25).toBe('too-many')
+    expect(checks.driveBays.bays35).toBe('too-many')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'issue', text: '2 compatibility issues' })
+  })
+
+  it('ignores a missing case, a missing form factor, an M.2 drive, and no drive', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    const pcCase = chassis(355, 170, 'Fractal Design North')
+
+    checks.driveBays = checkDriveBays(
+      [{ name: 'Samsung 870 EVO 1TB', formFactor: '2.5"' }],
+      null,
+    )
+    expect(checks.driveBays.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.driveBays = checkDriveBays([{ name: 'Bare drive' }], pcCase)
+    expect(checks.driveBays.status).toBe('missing')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.driveBays = checkDriveBays(
+      [{ name: 'WD Black SN770 1TB', formFactor: 'M.2' }],
+      null,
+    )
+    expect(checks.driveBays.status).toBe('ok')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+
+    checks.driveBays = checkDriveBays([], pcCase)
+    expect(checks.driveBays.status).toBe('skipped')
+    expect(
+      buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
+    ).toEqual({ level: 'ok', text: 'All checks pass' })
+  })
 })
