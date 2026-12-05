@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, checking that they fit, totaling sample prices, sharing the build with a link, and copying the parts as plain text.
+A small web app for picking desktop parts, checking that they fit, totaling sample prices, comparing them with an optional budget, sharing the build with a link, and copying the parts as plain text.
 
 ## Scripts
 
@@ -49,9 +49,11 @@ A processor is marked when its socket differs from the selected motherboard, and
 
 Every part in the sample catalog has a price in whole US dollars. The planner adds the prices of the parts that are selected, and lists each selected part under that total with its name and price. Leaving the graphics card, cooler, case, power supply, or storage empty removes that part from the list and from the total. A selected part that does not carry a price is shown as — and left out of the total. Edit `src/data/prices.json` to change a sample price; a part left out of that file counts as $0.
 
+An optional budget, in whole US dollars, sits with that total. Leave it blank and the planner ignores it. Zero is a budget of $0. The line shows how much of the budget the priced parts use and what is left, as in `$1,131 of $1,500 · $369 left`. Matching the budget exactly reads `on budget`. Going over reads `$1,131 of $1,000 · $131 over budget` and is marked as a warning. A selected part with no price stays out of the total and out of that comparison, and the line says how many unpriced parts were left out. A budget that is not a whole dollar amount is ignored, and the field asks for a whole-dollar amount or a blank.
+
 ## Sharing
 
-The address bar stores the selected part IDs in a short query string. Changing a part updates that link in place, and opening it later restores the same build. IDs the catalog does not know are left out. A graphics card, cooler, case, power supply, or drive that was left empty stays empty. The Copy link button copies the current address.
+The address bar stores the selected part IDs in a short query string. A budget, when one is set, is stored on that same link as `budget` and restored with the build. A blank budget is left out. A value that is not a whole dollar amount is left out. Changing a part or the budget updates that link in place, and opening it later restores the same build. IDs the catalog does not know are left out. A graphics card, cooler, case, power supply, or drive that was left empty stays empty. The Copy link button copies the current address.
 
 ## Parts list
 
@@ -99,6 +101,7 @@ All checks pass
 - [x] Copy the build as a plain-text parts list
 - [x] Power supply load as a percentage of the selected wattage
 - [x] Drive bays for 2.5" and 3.5" drives against the case
+- [x] Optional budget target against the running total
 
 ## Note
 
