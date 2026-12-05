@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  decodeBudgetUsd,
   decodeBuild,
   emptyBuild,
   encodeBuild,
+  encodeSharedBuild,
   isEmptyBuild,
   type BuildCatalog,
   type BuildSelection,
@@ -118,6 +120,43 @@ describe('encodeBuild and decodeBuild', () => {
       cpu: 'cpu-7600',
       motherboard: 'board-b650',
     })
+  })
+
+  it('round-trips an optional budget without changing the part query', () => {
+    expect(encodeSharedBuild(fullBuild, 1500)).toBe(`${encodedFull}&budget=1500`)
+    expect(decodeBudgetUsd(`${encodedFull}&budget=1500`)).toBe(1500)
+    expect(decodeBudgetUsd(`?${encodedFull}&budget=1500`)).toBe(1500)
+    expect(
+      decodeBudgetUsd(
+        `https://planner.example/build?${encodedFull}&budget=1500`,
+      ),
+    ).toBe(1500)
+    expect(decodeBudgetUsd(`#${encodedFull}&budget=900`)).toBe(900)
+    expect(decodeBuild(`${encodedFull}&budget=1500`, catalog)).toEqual(fullBuild)
+  })
+
+  it('omits a blank budget', () => {
+    expect(encodeSharedBuild(fullBuild, null)).toBe(encodedFull)
+    expect(encodeSharedBuild(emptyBuild(), null)).toBe('')
+    expect(decodeBudgetUsd(encodedFull)).toBeNull()
+    expect(decodeBudgetUsd('')).toBeNull()
+    expect(decodeBudgetUsd('budget=')).toBeNull()
+  })
+
+  it('keeps a budget of zero', () => {
+    expect(encodeSharedBuild(emptyBuild(), 0)).toBe('budget=0')
+    expect(decodeBudgetUsd('budget=0')).toBe(0)
+    expect(decodeBudgetUsd('c=cpu-7600&budget=0')).toBe(0)
+  })
+
+  it('ignores an invalid budget and still reads the parts', () => {
+    expect(decodeBudgetUsd('c=cpu-7600&budget=abc')).toBeNull()
+    expect(decodeBudgetUsd('budget=-5')).toBeNull()
+    expect(decodeBudgetUsd('budget=12.5')).toBeNull()
+    expect(decodeBudgetUsd('budget=nope&budget=2000')).toBe(2000)
+    expect(decodeBuild('c=cpu-7600&budget=1500', catalog).cpu).toBe('cpu-7600')
+    expect(encodeSharedBuild(fullBuild, -5)).toBe(encodedFull)
+    expect(encodeSharedBuild(fullBuild, 12.5)).toBe(encodedFull)
   })
 
   it('skips ids that are not safe tokens', () => {

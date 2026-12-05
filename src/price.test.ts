@@ -13,7 +13,11 @@ import { samplePricesUsd } from './data/prices.ts'
 import {
   applyPrices,
   buildPriceBreakdown,
+  compareBudget,
+  countUnpricedParts,
+  formatBudgetComparison,
   formatUsd,
+  parseBudgetUsd,
   totalPriceUsd,
 } from './price.ts'
 
@@ -201,6 +205,129 @@ describe('buildPriceBreakdown', () => {
         0,
       ),
     ).toBe(totalPriceUsd(slots.map((slot) => slot.part)))
+  })
+})
+
+describe('parseBudgetUsd', () => {
+  it('reads a whole-dollar budget', () => {
+    expect(parseBudgetUsd('1500')).toEqual({ state: 'set', budgetUsd: 1500 })
+    expect(parseBudgetUsd(' 1500 ')).toEqual({ state: 'set', budgetUsd: 1500 })
+    expect(parseBudgetUsd('$1,500')).toEqual({ state: 'set', budgetUsd: 1500 })
+    expect(parseBudgetUsd(1500)).toEqual({ state: 'set', budgetUsd: 1500 })
+    expect(parseBudgetUsd('0')).toEqual({ state: 'set', budgetUsd: 0 })
+    expect(parseBudgetUsd(0)).toEqual({ state: 'set', budgetUsd: 0 })
+  })
+
+  it('treats a blank budget as unset', () => {
+    expect(parseBudgetUsd('')).toEqual({ state: 'empty' })
+    expect(parseBudgetUsd('   ')).toEqual({ state: 'empty' })
+    expect(parseBudgetUsd(null)).toEqual({ state: 'empty' })
+    expect(parseBudgetUsd(undefined)).toEqual({ state: 'empty' })
+  })
+
+  it('rejects a budget that is not a whole-dollar amount', () => {
+    expect(parseBudgetUsd('abc')).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd('-20')).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd(-1)).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd('12.5')).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd(12.5)).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd('1e3')).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd('$')).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd('1,500.50')).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd(Number.NaN)).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd(Number.POSITIVE_INFINITY)).toEqual({
+      state: 'invalid',
+    })
+    expect(parseBudgetUsd({})).toEqual({ state: 'invalid' })
+    expect(parseBudgetUsd(Number.MAX_SAFE_INTEGER + 1)).toEqual({
+      state: 'invalid',
+    })
+  })
+})
+
+describe('compareBudget', () => {
+  it('reports what is left when the build is under budget', () => {
+    const comparison = compareBudget(800, 1500)
+
+    expect(comparison).toEqual({
+      state: 'under',
+      budgetUsd: 1500,
+      spentUsd: 800,
+      remainingUsd: 700,
+      overUsd: 0,
+      unpricedCount: 0,
+    })
+    expect(formatBudgetComparison(comparison)).toBe('$800 of $1,500 · $700 left')
+  })
+
+  it('reports an exact match as on budget', () => {
+    const comparison = compareBudget(1131, 1131)
+
+    expect(comparison.state).toBe('exact')
+    expect(comparison.remainingUsd).toBe(0)
+    expect(comparison.overUsd).toBe(0)
+    expect(formatBudgetComparison(comparison)).toBe(
+      '$1,131 of $1,131 · on budget',
+    )
+  })
+
+  it('reports how far over budget the build is', () => {
+    const comparison = compareBudget(1131, 1000)
+
+    expect(comparison).toEqual({
+      state: 'over',
+      budgetUsd: 1000,
+      spentUsd: 1131,
+      remainingUsd: 0,
+      overUsd: 131,
+      unpricedCount: 0,
+    })
+    expect(formatBudgetComparison(comparison)).toBe(
+      '$1,131 of $1,000 · $131 over budget',
+    )
+  })
+
+  it('treats zero as a budget of $0', () => {
+    expect(formatBudgetComparison(compareBudget(1131, 0))).toBe(
+      '$1,131 of $0 · $1,131 over budget',
+    )
+    expect(compareBudget(0, 0).state).toBe('exact')
+    expect(formatBudgetComparison(compareBudget(0, 0))).toBe(
+      '$0 of $0 · on budget',
+    )
+  })
+
+  it('ignores a spend that is not a usable amount', () => {
+    expect(compareBudget(Number.NaN, 100)).toMatchObject({
+      state: 'under',
+      spentUsd: 0,
+      remainingUsd: 100,
+    })
+    expect(compareBudget(-5, 100).spentUsd).toBe(0)
+    expect(compareBudget(Number.POSITIVE_INFINITY, 100).spentUsd).toBe(0)
+  })
+
+  it('leaves unpriced parts out of the spend and says so', () => {
+    const parts = [{ priceUsd: 199 }, { priceUsd: null }, {}, { priceUsd: 0 }]
+
+    expect(countUnpricedParts(parts)).toBe(2)
+    expect(countUnpricedParts([{ priceUsd: 0 }, null, undefined])).toBe(0)
+    expect(totalPriceUsd(parts)).toBe(199)
+
+    expect(
+      formatBudgetComparison(
+        compareBudget(totalPriceUsd(parts), 500, countUnpricedParts(parts)),
+      ),
+    ).toBe('$199 of $500 · $301 left. 2 unpriced parts are left out')
+    expect(formatBudgetComparison(compareBudget(199, 100, 1))).toBe(
+      '$199 of $100 · $99 over budget. 1 unpriced part is left out',
+    )
+  })
+
+  it('rejects a budget that is not a non-negative whole-dollar amount', () => {
+    expect(() => compareBudget(10, -1)).toThrow(RangeError)
+    expect(() => compareBudget(10, 1.5)).toThrow(RangeError)
+    expect(() => compareBudget(10, Number.NaN)).toThrow(RangeError)
   })
 })
 

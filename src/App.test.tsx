@@ -2053,6 +2053,151 @@ describe('App', () => {
       ),
     ).toBeTruthy()
   })
+
+  it('shows what is left of an optional budget, or how far over it is', () => {
+    render(<App />)
+
+    const budget = screen.getByLabelText('Budget')
+    expect(budget).toHaveProperty('value', '')
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+    expect(window.location.search).not.toContain('budget=')
+
+    fireEvent.change(budget, { target: { value: '2000' } })
+
+    const under = screen.getByText('$1,131 of $2,000 · $869 left')
+    expect(under.className).toContain('ok')
+    expect(under.className).not.toContain('over')
+    expect(window.location.search).toContain('budget=2000')
+    expect(window.location.search).toContain('c=cpu-7600')
+
+    fireEvent.change(budget, { target: { value: '1131' } })
+
+    const exact = screen.getByText('$1,131 of $1,131 · on budget')
+    expect(exact.className).not.toContain('over')
+    expect(window.location.search).toContain('budget=1131')
+
+    fireEvent.change(budget, { target: { value: '1000' } })
+
+    const over = screen.getByText('$1,131 of $1,000 · $131 over budget')
+    expect(over.className).toContain('over')
+    expect(window.location.search).toContain('budget=1000')
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('$832 of $1,000 · $168 left')).toBeTruthy()
+    expect(screen.queryByText(/over budget/)).toBeNull()
+  })
+
+  it('treats zero as a budget and ignores an empty or invalid one', () => {
+    render(<App />)
+
+    const budget = screen.getByLabelText('Budget')
+
+    fireEvent.change(budget, { target: { value: '0' } })
+
+    const zero = screen.getByText('$1,131 of $0 · $1,131 over budget')
+    expect(zero.className).toContain('over')
+    expect(window.location.search).toContain('budget=0')
+
+    fireEvent.change(budget, { target: { value: '' } })
+
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+    expect(screen.queryByText(/over budget/)).toBeNull()
+    expect(window.location.search).not.toContain('budget=')
+
+    fireEvent.change(budget, { target: { value: '   ' } })
+
+    expect(
+      screen.queryByText('Enter a whole-dollar budget, or leave it blank.'),
+    ).toBeNull()
+    expect(window.location.search).not.toContain('budget=')
+
+    fireEvent.change(budget, { target: { value: 'abc' } })
+
+    expect(
+      screen.getByText('Enter a whole-dollar budget, or leave it blank.'),
+    ).toBeTruthy()
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+    expect(window.location.search).not.toContain('budget=')
+
+    fireEvent.change(budget, { target: { value: '-20' } })
+    fireEvent.change(budget, { target: { value: '12.5' } })
+
+    expect(
+      screen.getByText('Enter a whole-dollar budget, or leave it blank.'),
+    ).toBeTruthy()
+    expect(window.location.search).not.toContain('budget=')
+
+    fireEvent.change(budget, { target: { value: '$1,500' } })
+
+    expect(screen.getByText('$1,131 of $1,500 · $369 left')).toBeTruthy()
+    expect(window.location.search).toContain('budget=1500')
+  })
+
+  it('restores a budget from the shared link', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?c=cpu-7600&b=board-b650&m=mem-ddr5-6000&g=gpu-4060&h=cooler-l12s&e=case-north&p=psu-550&d=drive-sn770&budget=2000',
+    )
+
+    render(<App />)
+
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '2000')
+    expect(screen.getByText('$1,131 of $2,000 · $869 left')).toBeTruthy()
+    expect(window.location.search).toContain('budget=2000')
+    expect(window.location.search).toContain('c=cpu-7600')
+  })
+
+  it('drops an invalid budget from a shared link', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?c=cpu-7600&b=board-b650&m=mem-ddr5-6000&budget=nope',
+    )
+
+    render(<App />)
+
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+    expect(window.location.search).toContain('c=cpu-7600')
+    expect(window.location.search).not.toContain('budget=')
+  })
+
+  it('copies a link that includes the budget', async () => {
+    const writeText = vi.fn<(href: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      fireEvent.change(screen.getByLabelText('Budget'), {
+        target: { value: '2000' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+
+      expect(await screen.findByText('Link copied')).toBeTruthy()
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining('budget=2000'),
+      )
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining('c=cpu-7600'),
+      )
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
 })
 
 describe('PriceBreakdown', () => {
@@ -2152,5 +2297,85 @@ describe('PriceBreakdown', () => {
     expect(within(list).getByText('—')).toBeTruthy()
     expect(within(list).queryByText('$0')).toBeNull()
     expect(screen.getByText('Total $199')).toBeTruthy()
+  })
+
+  it('shows what is left when the priced parts are under budget', () => {
+    render(
+      <PriceBreakdown
+        slots={[
+          {
+            category: 'CPU',
+            part: { name: 'AMD Ryzen 5 7600', priceUsd: 199 },
+          },
+          { category: 'Graphics card', part: null },
+        ]}
+        budgetInput="500"
+        onBudgetChange={() => {}}
+      />,
+    )
+
+    const note = screen.getByText('$199 of $500 · $301 left')
+    expect(note.className).toContain('ok')
+    expect(note.className).not.toContain('over')
+    expect(screen.queryByText(/unpriced/)).toBeNull()
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '500')
+  })
+
+  it('warns when the build is over budget and notes an unpriced part', () => {
+    render(
+      <PriceBreakdown
+        slots={[
+          {
+            category: 'CPU',
+            part: { name: 'AMD Ryzen 5 7600', priceUsd: 199 },
+          },
+          { category: 'Graphics card', part: { name: 'Unlisted GPU' } },
+        ]}
+        budgetInput="100"
+        onBudgetChange={() => {}}
+      />,
+    )
+
+    const note = screen.getByText(
+      '$199 of $100 · $99 over budget. 1 unpriced part is left out',
+    )
+    expect(note.className).toContain('over')
+    expect(screen.getByText('Total $199')).toBeTruthy()
+    expect(screen.getByText('—')).toBeTruthy()
+  })
+
+  it('asks for a whole-dollar budget when the input is invalid', () => {
+    render(
+      <PriceBreakdown
+        slots={[{ category: 'CPU', part: { name: 'AMD Ryzen 5 7600', priceUsd: 199 } }]}
+        budgetInput="12.5"
+        onBudgetChange={() => {}}
+      />,
+    )
+
+    const note = screen.getByText(
+      'Enter a whole-dollar budget, or leave it blank.',
+    )
+    expect(note.className).toContain('warn')
+    expect(screen.getByLabelText('Budget').getAttribute('aria-invalid')).toBe(
+      'true',
+    )
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+  })
+
+  it('leaves the budget line off when the field is blank', () => {
+    render(
+      <PriceBreakdown
+        slots={[{ category: 'CPU', part: { name: 'AMD Ryzen 5 7600', priceUsd: 199 } }]}
+        budgetInput=""
+        onBudgetChange={() => {}}
+      />,
+    )
+
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+    expect(
+      screen.queryByText('Enter a whole-dollar budget, or leave it blank.'),
+    ).toBeNull()
   })
 })
