@@ -57,13 +57,18 @@ import {
 import { formatBuildAsText } from './partsList.ts'
 import {
   buildPriceBreakdown,
+  compareBudget,
+  countUnpricedParts,
+  formatBudgetComparison,
   formatUsd,
+  parseBudgetUsd,
   totalPriceUsd,
   type PriceBreakdownSlot,
 } from './price.ts'
 import {
+  decodeBudgetUsd,
   decodeBuild,
-  encodeBuild,
+  encodeSharedBuild,
   isEmptyBuild,
   type BuildCatalog,
   type BuildSelection,
@@ -146,6 +151,16 @@ function locationSource(): string {
   if (window.location.search.length > 1) return window.location.search
   if (window.location.hash.length > 1) return window.location.hash
   return ''
+}
+
+function budgetFromLocation(): string {
+  const decoded = decodeBudgetUsd(locationSource())
+  return decoded == null ? '' : String(decoded)
+}
+
+function sharedBudgetUsd(input: string): number | null {
+  const parsed = parseBudgetUsd(input)
+  return parsed.state === 'set' ? parsed.budgetUsd : null
 }
 
 function selectionFromLocation(): BuildSelection {
@@ -866,15 +881,72 @@ function StorageStatus({
 
 export function PriceBreakdown({
   slots,
+  budgetInput = '',
+  onBudgetChange,
 }: {
   slots: readonly PriceBreakdownSlot[]
+  budgetInput?: string
+  onBudgetChange?: (value: string) => void
 }) {
   const lines = buildPriceBreakdown(slots)
-  const totalUsd = totalPriceUsd(slots.map((slot) => slot.part ?? null))
+  const parts = slots.map((slot) => slot.part ?? null)
+  const totalUsd = totalPriceUsd(parts)
+  const parsedBudget = parseBudgetUsd(budgetInput)
+  const comparison =
+    parsedBudget.state === 'set'
+      ? compareBudget(
+          totalUsd,
+          parsedBudget.budgetUsd,
+          countUnpricedParts(parts),
+        )
+      : null
+  const budgetMessage =
+    parsedBudget.state === 'invalid'
+      ? 'Enter a whole-dollar budget, or leave it blank.'
+      : comparison
+        ? formatBudgetComparison(comparison)
+        : null
+  const budgetTone =
+    parsedBudget.state === 'invalid'
+      ? 'warn'
+      : comparison?.state === 'over'
+        ? 'over'
+        : 'ok'
 
   return (
     <div className="price-summary">
       <p className="total" role="status">{`Total ${formatUsd(totalUsd)}`}</p>
+      {onBudgetChange ? (
+        <div className="budget-field">
+          <label htmlFor="budget">Budget</label>
+          <div
+            className={`budget-input${parsedBudget.state === 'invalid' ? ' invalid' : ''}`}
+          >
+            <span aria-hidden="true">$</span>
+            <input
+              id="budget"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="Optional"
+              value={budgetInput}
+              aria-invalid={parsedBudget.state === 'invalid'}
+              aria-describedby={budgetMessage ? 'budget-note' : undefined}
+              onChange={(event) => {
+                onBudgetChange(event.target.value)
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+      {budgetMessage ? (
+        <p
+          id="budget-note"
+          className={`budget-note ${budgetTone}`}
+          role="status"
+        >
+          {budgetMessage}
+        </p>
+      ) : null}
       {lines.length > 0 ? (
         <ul className="breakdown" aria-label="Price breakdown">
           {lines.map((line) => (
@@ -912,6 +984,7 @@ function CatalogOption({
 
 export default function App() {
   const [build, setBuild] = useState(selectionFromLocation)
+  const [budgetInput, setBudgetInput] = useState(budgetFromLocation)
   const [copyNote, setCopyNote] = useState('')
   const cpu = findPart(cpus, build.cpu)
   const motherboard = findPart(motherboards, build.motherboard)
@@ -965,7 +1038,7 @@ export default function App() {
   ]
 
   useEffect(() => {
-    const encoded = encodeBuild(build)
+    const encoded = encodeSharedBuild(build, sharedBudgetUsd(budgetInput))
     const nextSearch = encoded ? `?${encoded}` : ''
     if (window.location.search === nextSearch && window.location.hash === '') {
       return
@@ -975,7 +1048,7 @@ export default function App() {
       '',
       `${window.location.pathname}${nextSearch}`,
     )
-  }, [build])
+  }, [build, budgetInput])
 
   function update(slot: keyof BuildSelection, value: string) {
     setCopyNote('')
@@ -1003,8 +1076,13 @@ export default function App() {
     )
   }
 
+  function updateBudget(value: string) {
+    setCopyNote('')
+    setBudgetInput(value)
+  }
+
   function copyLink() {
-    const encoded = encodeBuild(build)
+    const encoded = encodeSharedBuild(build, sharedBudgetUsd(budgetInput))
     const url = new URL(window.location.href)
     url.search = encoded
     url.hash = ''
@@ -1052,7 +1130,9 @@ export default function App() {
           memory speed stays a warning, and so does a load above 80% of the
           supply. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
-          prices for the selected parts are listed and totaled below. Copy
+          prices for the selected parts are listed and totaled below. An
+          optional budget shows how much of it the build uses, what is left,
+          or how far over it is. Copy
           parts list copies those parts, the total, and the build status as
           plain text. The address bar keeps a link to this build.
         </p>
@@ -1249,7 +1329,11 @@ export default function App() {
             </select>
           </div>
         </div>
-        <PriceBreakdown slots={priceSlots} />
+        <PriceBreakdown
+          slots={priceSlots}
+          budgetInput={budgetInput}
+          onBudgetChange={updateBudget}
+        />
         <SocketStatus cpu={cpu} motherboard={motherboard} />
         <CoolerSocketStatus cooler={cooler} cpu={cpu} />
         <CoolerTdpStatus cooler={cooler} cpu={cpu} />

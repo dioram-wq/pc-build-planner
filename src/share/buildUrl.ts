@@ -1,3 +1,5 @@
+import { parseBudgetUsd } from '../price.ts'
+
 export const buildSlots = [
   'cpu',
   'motherboard',
@@ -56,6 +58,34 @@ export function encodeBuild(selection: BuildSelection): string {
   }
 
   return params.toString()
+}
+
+const budgetQueryKey = 'budget'
+
+export function encodeSharedBuild(
+  selection: BuildSelection,
+  budgetUsd: number | null,
+): string {
+  const params = new URLSearchParams(encodeBuild(selection))
+  if (budgetUsd != null) {
+    const parsed = parseBudgetUsd(budgetUsd)
+    if (parsed.state === 'set') {
+      params.set(budgetQueryKey, String(parsed.budgetUsd))
+    }
+  }
+  return params.toString()
+}
+
+export function decodeBudgetUsd(input: unknown): number | null {
+  const query = queryText(input)
+  if (query === null) return null
+
+  const params = new URLSearchParams(query)
+  for (const raw of params.getAll(budgetQueryKey)) {
+    const parsed = parseBudgetUsd(raw)
+    if (parsed.state === 'set') return parsed.budgetUsd
+  }
+  return null
 }
 
 export function decodeBuild(input: unknown, catalog: BuildCatalog): BuildSelection {

@@ -145,6 +145,79 @@ option.incompatible {
   font-weight: 600;
 }
 
+.budget-field {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+}
+
+.budget-field label {
+  font-weight: 600;
+}
+
+.budget-input {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #fff;
+  color: #1c1915;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
+  padding: 0.25rem 0.55rem;
+}
+
+.budget-input span {
+  font-weight: 600;
+}
+
+.budget-input input {
+  width: 6.5rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0.15rem 0;
+  outline: none;
+}
+
+.budget-input:focus-within {
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+
+.budget-input.invalid {
+  border-color: #b45309;
+  background: #fffbeb;
+}
+
+.budget-input input::placeholder {
+  color: #a8a29e;
+}
+
+.budget-note {
+  margin: 0.55rem 0 0;
+  font-weight: 600;
+}
+
+.budget-note.ok {
+  color: #145c32;
+}
+
+.budget-note.warn {
+  padding: 0.45rem 0.6rem;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 6px;
+}
+
+.budget-note.over {
+  padding: 0.45rem 0.6rem;
+  background: #fde8ee;
+  color: #9f1239;
+  border-radius: 6px;
+}
+
 .breakdown {
   list-style: none;
   margin: 0.65rem 0 0;
