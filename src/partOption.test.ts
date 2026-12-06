@@ -1628,4 +1628,128 @@ describe('checkPartOption', () => {
       })
     })
   })
+
+  describe('graphics card slot width', () => {
+    const dualConnectors = [{ eightPin: 2, twelveVhpwr: 0 }] as const
+    const tripleOrCable = [
+      { eightPin: 3, twelveVhpwr: 0 },
+      { eightPin: 0, twelveVhpwr: 1 },
+    ] as const
+
+    it('marks a card wider than the case, and the case for that card', () => {
+      const gpu = card(
+        263,
+        'AMD Radeon RX 7800 XT',
+        267,
+        dualConnectors,
+        2.5,
+      )
+      const pcCase = {
+        ...chassis(270, 61, 'SilverStone SUGO SG13'),
+        expansionSlots: 2,
+      }
+
+      expect(checkPartOption('gpu', gpu, selected({ case: pcCase }))).toEqual({
+        compatible: false,
+        conflicts: ['2 expansion slots'],
+      })
+      expect(checkPartOption('case', pcCase, selected({ gpu }))).toEqual({
+        compatible: false,
+        conflicts: ['2.5 slots GPU'],
+      })
+    })
+
+    it('leaves an exact fit and a narrower card unmarked', () => {
+      const dual = card(115, 'NVIDIA GeForce RTX 4060', 240, dualConnectors, 2)
+      const triple = card(
+        450,
+        'NVIDIA GeForce RTX 4090',
+        304,
+        tripleOrCable,
+        3,
+      )
+      const sg13 = {
+        ...chassis(270, 170, 'SilverStone SUGO SG13'),
+        expansionSlots: 2,
+      }
+      const nr200 = {
+        ...chassis(330, 155, 'Cooler Master NR200P'),
+        expansionSlots: 3,
+      }
+      const north = chassis(355, 170, 'Fractal Design North')
+
+      expect(checkPartOption('gpu', dual, selected({ case: sg13 }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', sg13, selected({ gpu: dual }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('gpu', triple, selected({ case: nr200 }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', nr200, selected({ gpu: triple }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('gpu', triple, selected({ case: north }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', north, selected({ gpu: dual }))).toEqual(
+        compatible,
+      )
+    })
+
+    it('lists the slot width after the length limit and before the power connectors', () => {
+      const gpu = card(
+        450,
+        'NVIDIA GeForce RTX 4090',
+        304,
+        tripleOrCable,
+        3,
+      )
+      const pcCase = {
+        ...chassis(270, 170, 'SilverStone SUGO SG13'),
+        expansionSlots: 2,
+      }
+      const psu = supply(550, 'Corsair CX550', { eightPin: 2, twelveVhpwr: 0 })
+
+      expect(
+        checkPartOption('gpu', gpu, selected({ case: pcCase, psu })),
+      ).toEqual({
+        compatible: false,
+        conflicts: [
+          '270mm GPU limit',
+          '2 expansion slots',
+          'supply has 2x 8-pin',
+        ],
+      })
+      expect(checkPartOption('case', pcCase, selected({ gpu }))).toEqual({
+        compatible: false,
+        conflicts: ['304mm GPU', '3 slots GPU'],
+      })
+    })
+
+    it('leaves the options unmarked when the slot width or expansion slots are missing', () => {
+      const gpu = card(115, 'Bare card', 240)
+      const bareGpu = { ...gpu, slotWidth: undefined } as unknown as Gpu
+      const pcCase = chassis(270, 61, 'SilverStone SUGO SG13')
+      const mystery = {
+        ...pcCase,
+        expansionSlots: undefined,
+      } as unknown as Case
+
+      expect(
+        checkPartOption('gpu', bareGpu, selected({ case: pcCase })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', pcCase, selected({ gpu: bareGpu })),
+      ).toEqual(compatible)
+      expect(checkPartOption('gpu', gpu, selected({ case: mystery }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', mystery, selected({ gpu }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('gpu', gpu, selected())).toEqual(compatible)
+    })
+  })
 })

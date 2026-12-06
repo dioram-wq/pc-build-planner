@@ -7,6 +7,7 @@ import {
   checkDisplayOutput,
   checkDriveBays,
   checkGpuPowerConnectors,
+  checkGpuSlotWidth,
   checkMemoryCapacity,
   checkMemorySpeed,
   checkMemoryType,
@@ -3903,5 +3904,264 @@ describe('sample drive bays', () => {
         north,
       ).status,
     ).toBe('ok')
+  })
+})
+
+describe('checkGpuSlotWidth', () => {
+  function graphicsCard(slotWidth: number | null = 2, name = 'Sample GPU') {
+    return { name, slotWidth }
+  }
+
+  function enclosure(
+    expansionSlots: number | null = 7,
+    name = 'Sample case',
+  ) {
+    return { name, expansionSlots }
+  }
+
+  it('accepts a card that occupies fewer slots than the case provides', () => {
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(2, 'NVIDIA GeForce RTX 4060'),
+        enclosure(7, 'Fractal Design North'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(2.5, 'AMD Radeon RX 7800 XT'),
+        enclosure(3, 'Cooler Master NR200P'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts a card that matches the expansion slot count exactly', () => {
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(2, 'NVIDIA GeForce RTX 4060'),
+        enclosure(2, 'SilverStone SUGO SG13'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(3, 'NVIDIA GeForce RTX 4090'),
+        enclosure(3, 'Cooler Master NR200P'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('rejects a card wider than the case, including by half a slot', () => {
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(2.5, 'AMD Radeon RX 7800 XT'),
+        enclosure(2, 'SilverStone SUGO SG13'),
+      ),
+    ).toEqual({
+      status: 'too-wide',
+      issues: [
+        {
+          code: 'gpu-too-wide',
+          message:
+            'AMD Radeon RX 7800 XT (2.5 slots) is wider than SilverStone SUGO SG13 allows (2 expansion slots).',
+        },
+      ],
+    })
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(3, 'NVIDIA GeForce RTX 4090'),
+        enclosure(2, 'SilverStone SUGO SG13'),
+      ).status,
+    ).toBe('too-wide')
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(2, 'Dual slot'),
+        enclosure(1, 'One slot case'),
+      ),
+    ).toEqual({
+      status: 'too-wide',
+      issues: [
+        {
+          code: 'gpu-too-wide',
+          message:
+            'Dual slot (2 slots) is wider than One slot case allows (1 expansion slot).',
+        },
+      ],
+    })
+  })
+
+  it('treats zero expansion slots as a listed count', () => {
+    expect(
+      checkGpuSlotWidth(graphicsCard(2), enclosure(0, 'No slots')),
+    ).toEqual({
+      status: 'too-wide',
+      issues: [
+        {
+          code: 'gpu-too-wide',
+          message:
+            'Sample GPU (2 slots) is wider than No slots allows (0 expansion slots).',
+        },
+      ],
+    })
+  })
+
+  it('skips the check when no graphics card is selected', () => {
+    expect(checkGpuSlotWidth(null, enclosure())).toEqual({
+      status: 'skipped',
+      issues: [],
+    })
+    expect(checkGpuSlotWidth(null, null)).toEqual({
+      status: 'skipped',
+      issues: [],
+    })
+  })
+
+  it('asks for a case and does not call that a width conflict', () => {
+    expect(
+      checkGpuSlotWidth(graphicsCard(3, 'NVIDIA GeForce RTX 4090'), null),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'gpu-slot-width-case-missing',
+          message: 'Select a case to check the graphics card slot width.',
+        },
+      ],
+    })
+  })
+
+  it('leaves the comparison unchecked when the slot width or the slot count is missing', () => {
+    expect(
+      checkGpuSlotWidth(
+        { name: 'Bare card', slotWidth: null },
+        enclosure(7, 'Fractal Design North'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'gpu-slot-width-missing',
+          message: 'Bare card does not list a slot width.',
+        },
+      ],
+    })
+    expect(
+      checkGpuSlotWidth(
+        graphicsCard(2.5, 'AMD Radeon RX 7800 XT'),
+        { name: 'Mystery case', expansionSlots: null },
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'gpu-slot-width-missing',
+          message: 'Mystery case does not list expansion slots.',
+        },
+      ],
+    })
+    expect(
+      checkGpuSlotWidth(
+        { name: 'Bare card' },
+        { name: 'Mystery case' },
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'gpu-slot-width-missing',
+          message:
+            'Bare card does not list a slot width, and Mystery case does not list expansion slots.',
+        },
+      ],
+    })
+
+    for (const slotWidth of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        checkGpuSlotWidth(
+          { name: 'Bare card', slotWidth },
+          enclosure(7, 'Fractal Design North'),
+        ).status,
+      ).toBe('missing')
+    }
+
+    for (const expansionSlots of [-1, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkGpuSlotWidth(
+        graphicsCard(2.5, 'AMD Radeon RX 7800 XT'),
+        { name: 'Mystery case', expansionSlots },
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues.map((issue) => issue.code)).toEqual([
+        'gpu-slot-width-missing',
+      ])
+    }
+  })
+})
+
+describe('sample graphics card slot widths', () => {
+  it('records a slot width on every graphics card and expansion slots on every case', () => {
+    expect(gpus.length).toBeGreaterThan(0)
+    for (const part of gpus) {
+      expect(part.slotWidth).toBeGreaterThan(0)
+      expect(Number.isFinite(part.slotWidth)).toBe(true)
+    }
+
+    expect(cases.length).toBeGreaterThan(0)
+    for (const part of cases) {
+      expect(Number.isInteger(part.expansionSlots)).toBe(true)
+      expect(part.expansionSlots).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('fits the sample cards that are no wider than the case, including an exact fit', () => {
+    const card4060 = gpus.find((part) => part.id === 'gpu-4060')
+    const card4070 = gpus.find((part) => part.id === 'gpu-4070')
+    const card7800 = gpus.find((part) => part.id === 'gpu-7800xt')
+    const card4090 = gpus.find((part) => part.id === 'gpu-4090')
+    const north = cases.find((part) => part.id === 'case-north')
+    const lancool = cases.find((part) => part.id === 'case-lancool')
+    const h510 = cases.find((part) => part.id === 'case-h510')
+    const nr200 = cases.find((part) => part.id === 'case-nr200')
+    const sg13 = cases.find((part) => part.id === 'case-sg13')
+    if (
+      !card4060 ||
+      !card4070 ||
+      !card7800 ||
+      !card4090 ||
+      !north ||
+      !lancool ||
+      !h510 ||
+      !nr200 ||
+      !sg13
+    ) {
+      throw new Error('expected the sample graphics cards and cases')
+    }
+
+    expect(card4060.slotWidth).toBe(2)
+    expect(card4070.slotWidth).toBe(2)
+    expect(card7800.slotWidth).toBe(2.5)
+    expect(card4090.slotWidth).toBe(3)
+    expect(north.expansionSlots).toBe(7)
+    expect(lancool.expansionSlots).toBe(7)
+    expect(h510.expansionSlots).toBe(7)
+    expect(nr200.expansionSlots).toBe(3)
+    expect(sg13.expansionSlots).toBe(2)
+
+    for (const pcCase of cases) {
+      expect(checkGpuSlotWidth(card4060, pcCase).status).toBe('ok')
+      expect(checkGpuSlotWidth(card4070, pcCase).status).toBe('ok')
+    }
+
+    expect(checkGpuSlotWidth(card4060, sg13)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkGpuSlotWidth(card4090, nr200)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkGpuSlotWidth(card7800, nr200).status).toBe('ok')
+    expect(checkGpuSlotWidth(card4090, north).status).toBe('ok')
+    expect(checkGpuSlotWidth(card7800, sg13).status).toBe('too-wide')
+    expect(checkGpuSlotWidth(card4090, sg13).status).toBe('too-wide')
+    expect(checkGpuSlotWidth(card4090, lancool).status).toBe('ok')
+    expect(checkGpuSlotWidth(card4090, h510).status).toBe('ok')
   })
 })

@@ -2378,4 +2378,152 @@ describe('PriceBreakdown', () => {
       screen.queryByText('Enter a whole-dollar budget, or leave it blank.'),
     ).toBeNull()
   })
+
+  it('fits a graphics card that uses fewer expansion slots than the case has', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4060 (2 slots) fits Fractal Design North (7 expansion slots).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-7800xt' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. AMD Radeon RX 7800 XT (2.5 slots) fits Fractal Design North (7 expansion slots).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Radeon RX 7800 XT · 263W · 2x 8-pin · 267mm · 2.5 slots · $479',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('marks a graphics card that is wider than the case expansion slots', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-7800xt' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    expect(screen.getByText('Too wide.')).toBeTruthy()
+    expect(screen.queryByText('Too long.')).toBeNull()
+    expect(
+      screen.getByText(
+        'AMD Radeon RX 7800 XT (2.5 slots) is wider than SilverStone SUGO SG13 allows (2 expansion slots).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 3 compatibility issues',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Radeon RX 7800 XT · 263W · 2x 8-pin · 267mm · 2.5 slots · $479 — incompatible: 2 expansion slots',
+      }),
+    ).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('option', {
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · $70 — incompatible: ATX motherboard, 2.5 slots GPU, 70mm cooler',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('accepts a graphics card that fills the expansion slots exactly', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4060 (2 slots) fits SilverStone SUGO SG13 (2 expansion slots).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Too wide.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-650' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-nr200' },
+    })
+
+    expect(
+      screen.getByRole('option', {
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4090 (3 slots) fits Cooler Master NR200P (3 expansion slots).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Too wide.')).toBeNull()
+    expect(screen.queryByText('Too long.')).toBeNull()
+  })
+
+  it('skips slot width when the card or the case is not selected', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No graphics card for slot width.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Select a graphics card to check how many expansion slots it uses.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4060' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No case for the graphics card slots.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a case to check the graphics card slot width.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
 })

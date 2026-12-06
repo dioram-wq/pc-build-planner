@@ -1036,4 +1036,115 @@ describe('buildStatusSummary', () => {
       buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks),
     ).toEqual({ level: 'ok', text: 'All checks pass' })
   })
+
+  it('counts a graphics card wider than the case', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'AMD Radeon RX 7800 XT', slotWidth: 2.5 },
+      { name: 'SilverStone SUGO SG13', expansionSlots: 2 },
+    )
+
+    expect(checks.gpuSlotWidth.status).toBe('too-wide')
+    expect(checks.gpuSlotWidth.issues.map((issue) => issue.code)).toEqual([
+      'gpu-too-wide',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
+
+  it('counts a card that is too long and too wide as two issues', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.clearance = checkCaseClearance(
+      chassis(270, 170, 'SilverStone SUGO SG13'),
+      card(450, 'NVIDIA GeForce RTX 4090', 304),
+      null,
+    )
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'NVIDIA GeForce RTX 4090', slotWidth: 3 },
+      { name: 'SilverStone SUGO SG13', expansionSlots: 2 },
+    )
+
+    expect(checks.clearance.issues.map((issue) => issue.code)).toEqual([
+      'gpu-too-long',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'issue', text: '2 compatibility issues' },
+    )
+  })
+
+  it('keeps an exact slot fit and a narrower card out of the issue count', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'NVIDIA GeForce RTX 4060', slotWidth: 2 },
+      { name: 'SilverStone SUGO SG13', expansionSlots: 2 },
+    )
+    expect(checks.gpuSlotWidth.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'NVIDIA GeForce RTX 4090', slotWidth: 3 },
+      { name: 'Cooler Master NR200P', expansionSlots: 3 },
+    )
+    expect(checks.gpuSlotWidth.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'NVIDIA GeForce RTX 4060', slotWidth: 2 },
+      { name: 'Fractal Design North', expansionSlots: 7 },
+    )
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores a missing slot width, a missing slot count, and a card or case that is not selected', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    const pcCase = { name: 'Fractal Design North', expansionSlots: 7 }
+
+    checks.gpuSlotWidth = checkGpuSlotWidth({ name: 'Bare card' }, pcCase)
+    expect(checks.gpuSlotWidth.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'NVIDIA GeForce RTX 4090', slotWidth: 3 },
+      { name: 'Mystery case' },
+    )
+    expect(checks.gpuSlotWidth.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuSlotWidth = checkGpuSlotWidth(
+      { name: 'NVIDIA GeForce RTX 4090', slotWidth: 3 },
+      null,
+    )
+    expect(checks.gpuSlotWidth.issues.map((issue) => issue.code)).toEqual([
+      'gpu-slot-width-case-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuSlotWidth = checkGpuSlotWidth(null, pcCase)
+    expect(checks.gpuSlotWidth.status).toBe('skipped')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
 })
