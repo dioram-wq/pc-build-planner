@@ -247,7 +247,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · 2 2.5" bays · 1 3.5" bay · $110 — incompatible: ATX motherboard, ATX power supply',
+        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · 2 2.5" bays · 1 3.5" bay · 3 expansion slots · $110 — incompatible: ATX motherboard, ATX power supply',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -257,7 +257,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -486,7 +486,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -516,7 +516,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · $1,599 — incompatible: supply has 2x 8-pin',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599 — incompatible: supply has 2x 8-pin',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -540,7 +540,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
       }).className,
     ).not.toContain('incompatible')
 
@@ -572,7 +572,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -602,7 +602,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · $140 — incompatible: SFX power supply',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · $140 — incompatible: SFX power supply',
       }),
     ).toBeTruthy()
     expect(
@@ -655,7 +655,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -680,7 +680,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1467,7 +1467,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
       }).className,
     ).not.toContain('incompatible')
 
@@ -1477,12 +1477,12 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · $1,599 — incompatible: 270mm GPU limit',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599 — incompatible: 270mm GPU limit, 2 expansion slots',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1497,7 +1497,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · $70 — incompatible: ATX motherboard, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · $70 — incompatible: ATX motherboard, 70mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1518,7 +1518,7 @@ describe('App', () => {
     )
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · $70 — incompatible: ATX motherboard, 304mm GPU, 165mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · $70 — incompatible: ATX motherboard, 304mm GPU, 3 slots GPU, 165mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1528,7 +1528,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1611,7 +1611,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1644,7 +1644,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · 3 2.5" bays · 3 3.5" bays · $90 — incompatible: 360mm radiator',
+        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · 3 2.5" bays · 3 3.5" bays · 7 expansion slots · $90 — incompatible: 360mm radiator',
       }),
     ).toBeTruthy()
     expect(
@@ -1654,7 +1654,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · $140',
       }).className,
     ).not.toContain('incompatible')
 

@@ -407,6 +407,7 @@ export type Gpu = {
   name: string
   boardPowerWatts: number
   lengthMm: number
+  slotWidth: number
   powerConnectors: readonly PowerConnectorCount[]
 }
 
@@ -720,6 +721,7 @@ export type Case = {
   supportedRadiatorsMm: readonly RadiatorSize[]
   bays25: number
   bays35: number
+  expansionSlots: number
 }
 
 export type Psu = {
@@ -1120,6 +1122,123 @@ export function checkCaseClearance(
   }
 
   return { gpuLength, coolerHeight, issues }
+}
+
+export type GpuSlotWidthStatus = 'ok' | 'too-wide' | 'missing' | 'skipped'
+
+export type GpuSlotWidthIssue = {
+  code: 'gpu-too-wide' | 'gpu-slot-width-missing' | 'gpu-slot-width-case-missing'
+  message: string
+}
+
+export type GpuSlotWidthCheck = {
+  status: GpuSlotWidthStatus
+  issues: GpuSlotWidthIssue[]
+}
+
+export type GpuSlotCard = {
+  name: string
+  slotWidth?: number | null
+}
+
+export type ExpansionSlotCase = {
+  name: string
+  expansionSlots?: number | null
+}
+
+export function formatSlotWidth(slots: number): string {
+  return `${slots} ${slots === 1 ? 'slot' : 'slots'}`
+}
+
+export function formatExpansionSlots(slots: number): string {
+  return `${slots} ${slots === 1 ? 'expansion slot' : 'expansion slots'}`
+}
+
+function listedSlotWidth(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return null
+  }
+  return value
+}
+
+function listedExpansionSlots(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+function missingSlotWidthCheck(message: string): GpuSlotWidthCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'gpu-slot-width-missing', message }],
+  }
+}
+
+export function checkGpuSlotWidth(
+  gpu: GpuSlotCard | null,
+  pcCase: ExpansionSlotCase | null,
+): GpuSlotWidthCheck {
+  if (!gpu) {
+    return { status: 'skipped', issues: [] }
+  }
+
+  if (!pcCase) {
+    return {
+      status: 'missing',
+      issues: [
+        {
+          code: 'gpu-slot-width-case-missing',
+          message: 'Select a case to check the graphics card slot width.',
+        },
+      ],
+    }
+  }
+
+  const slotWidth = listedSlotWidth(gpu.slotWidth)
+  const expansionSlots = listedExpansionSlots(pcCase.expansionSlots)
+
+  if (slotWidth == null || expansionSlots == null) {
+    return missingSlotWidthCheck(
+      missingSlotWidthMessage(
+        gpu.name,
+        pcCase.name,
+        slotWidth != null,
+        expansionSlots != null,
+      ),
+    )
+  }
+
+  if (slotWidth > expansionSlots) {
+    return {
+      status: 'too-wide',
+      issues: [
+        {
+          code: 'gpu-too-wide',
+          message: `${gpu.name} (${formatSlotWidth(slotWidth)}) is wider than ${pcCase.name} allows (${formatExpansionSlots(expansionSlots)}).`,
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', issues: [] }
+}
+
+function missingSlotWidthMessage(
+  gpuName: string,
+  caseName: string,
+  gpuListed: boolean,
+  caseListed: boolean,
+): string {
+  if (!gpuListed && !caseListed) {
+    return `${gpuName} does not list a slot width, and ${caseName} does not list expansion slots.`
+  }
+
+  if (!gpuListed) {
+    return `${gpuName} does not list a slot width.`
+  }
+
+  return `${caseName} does not list expansion slots.`
 }
 
 export type StorageInterface = 'M.2 NVMe' | 'SATA'

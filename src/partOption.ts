@@ -6,6 +6,7 @@ import {
   checkDisplayOutput,
   checkDriveBays,
   checkGpuPowerConnectors,
+  checkGpuSlotWidth,
   checkMemoryCapacity,
   checkMemoryType,
   checkMotherboardFormFactor,
@@ -15,11 +16,13 @@ import {
   checkStorageInterface,
   formatDimmSlots,
   formatDriveBayCount,
+  formatExpansionSlots,
   formatFormFactorList,
   formatModuleCount,
   formatPsuFormFactorList,
   formatRadiatorList,
   formatRequiredPowerConnectors,
+  formatSlotWidth,
   formatSocketList,
   formatSuppliedPowerConnectors,
   type Case,
@@ -227,6 +230,9 @@ function gpuConflicts(candidate: Gpu, build: SelectedBuild): PartOptionCheck {
     if (clearance.gpuLength === 'too-long') {
       conflicts.push(`${build.case.maxGpuLengthMm}mm GPU limit`)
     }
+
+    const slots = gpuSlotWidthConflict(candidate, build.case)
+    if (slots) conflicts.push(slots)
   }
 
   if (build.psu) {
@@ -279,6 +285,11 @@ function caseConflicts(candidate: Case, build: SelectedBuild): PartOptionCheck {
 
   if (clearance.gpuLength === 'too-long' && build.gpu) {
     conflicts.push(`${build.gpu.lengthMm}mm GPU`)
+  }
+
+  if (build.gpu) {
+    const slots = caseSlotWidthConflict(candidate, build.gpu)
+    if (slots) conflicts.push(slots)
   }
 
   if (clearance.coolerHeight === 'too-tall' && build.cooler) {
@@ -457,6 +468,18 @@ function cpuCoolerSocketConflict(cpu: Cpu, cooler: CpuCooler): string | null {
   if (result.status !== 'unsupported') return null
 
   return `cooler supports ${formatSocketList(cooler.sockets)}`
+}
+
+function gpuSlotWidthConflict(gpu: Gpu, pcCase: Case): string | null {
+  const result = checkGpuSlotWidth(gpu, pcCase)
+  if (result.status !== 'too-wide') return null
+  return formatExpansionSlots(pcCase.expansionSlots)
+}
+
+function caseSlotWidthConflict(pcCase: Case, gpu: Gpu): string | null {
+  const result = checkGpuSlotWidth(gpu, pcCase)
+  if (result.status !== 'too-wide') return null
+  return `${formatSlotWidth(gpu.slotWidth)} GPU`
 }
 
 function gpuConnectorConflict(gpu: Gpu, psu: Psu): string | null {

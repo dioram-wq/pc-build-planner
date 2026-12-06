@@ -14,6 +14,7 @@ import {
   checkPowerSupply,
   checkPsuFormFactor,
   checkDriveBays,
+  checkGpuSlotWidth,
   checkRadiatorSize,
   checkStorageInterface,
   type BoardFormFactor,
@@ -76,12 +77,14 @@ function card(
   name = 'Sample GPU',
   lengthMm = 240,
   powerConnectors: Gpu['powerConnectors'] = [{ eightPin: 1, twelveVhpwr: 0 }],
+  slotWidth = 2,
 ): Gpu {
   return {
     id: `gpu-${boardPowerWatts}`,
     name,
     boardPowerWatts,
     lengthMm,
+    slotWidth,
     powerConnectors,
   }
 }
@@ -107,6 +110,7 @@ function chassis(
   supportedRadiatorsMm: Case['supportedRadiatorsMm'] = [120, 240, 360],
   bays25 = 4,
   bays35 = 2,
+  expansionSlots = 7,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -118,6 +122,7 @@ function chassis(
     supportedRadiatorsMm,
     bays25,
     bays35,
+    expansionSlots,
   }
 }
 
@@ -167,6 +172,7 @@ function checksFor(parts: {
     psuFormFactor: checkPsuFormFactor(parts.psu, parts.pcCase),
     radiator: checkRadiatorSize(parts.cooler, parts.pcCase),
     displayOutput: checkDisplayOutput(parts.cpu, parts.gpu),
+    gpuSlotWidth: checkGpuSlotWidth(parts.gpu, parts.pcCase),
     driveBays: checkDriveBays(
       parts.storage ? [parts.storage] : [],
       parts.pcCase,
@@ -206,6 +212,7 @@ describe('buildStatusSummary', () => {
           psuFormFactor: null,
           radiator: null,
           displayOutput: null,
+          gpuSlotWidth: null,
           driveBays: null,
         },
       ),
@@ -232,6 +239,7 @@ describe('buildStatusSummary', () => {
       psuFormFactor: null,
       radiator: null,
       displayOutput: null,
+      gpuSlotWidth: null,
       driveBays: null,
     }
 
@@ -274,6 +282,7 @@ describe('buildStatusSummary', () => {
         psuFormFactor: null,
         radiator: null,
         displayOutput: null,
+        gpuSlotWidth: null,
         driveBays: null,
       },
     )

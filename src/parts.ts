@@ -180,6 +180,7 @@ const gpuCatalog = [
     name: 'NVIDIA GeForce RTX 4060',
     boardPowerWatts: 115,
     lengthMm: 240,
+    slotWidth: 2,
     powerConnectors: [{ eightPin: 1, twelveVhpwr: 0 }],
   },
   {
@@ -187,6 +188,7 @@ const gpuCatalog = [
     name: 'NVIDIA GeForce RTX 4070',
     boardPowerWatts: 200,
     lengthMm: 244,
+    slotWidth: 2,
     powerConnectors: [
       { eightPin: 2, twelveVhpwr: 0 },
       { eightPin: 0, twelveVhpwr: 1 },
@@ -197,6 +199,7 @@ const gpuCatalog = [
     name: 'AMD Radeon RX 7800 XT',
     boardPowerWatts: 263,
     lengthMm: 267,
+    slotWidth: 2.5,
     powerConnectors: [{ eightPin: 2, twelveVhpwr: 0 }],
   },
   {
@@ -204,6 +207,7 @@ const gpuCatalog = [
     name: 'NVIDIA GeForce RTX 4090',
     boardPowerWatts: 450,
     lengthMm: 304,
+    slotWidth: 3,
     powerConnectors: [
       { eightPin: 3, twelveVhpwr: 0 },
       { eightPin: 0, twelveVhpwr: 1 },
@@ -288,6 +292,7 @@ const caseCatalog = [
     supportedRadiatorsMm: [120, 140, 240, 280, 360],
     bays25: 4,
     bays35: 2,
+    expansionSlots: 7,
   },
   {
     id: 'case-lancool',
@@ -299,6 +304,7 @@ const caseCatalog = [
     supportedRadiatorsMm: [120, 140, 240, 280, 360],
     bays25: 6,
     bays35: 2,
+    expansionSlots: 7,
   },
   {
     id: 'case-h510',
@@ -310,6 +316,7 @@ const caseCatalog = [
     supportedRadiatorsMm: [120, 140, 240, 280],
     bays25: 3,
     bays35: 3,
+    expansionSlots: 7,
   },
   {
     id: 'case-nr200',
@@ -321,6 +328,7 @@ const caseCatalog = [
     supportedRadiatorsMm: [120, 140, 240, 280],
     bays25: 2,
     bays35: 1,
+    expansionSlots: 3,
   },
   {
     id: 'case-sg13',
@@ -332,6 +340,7 @@ const caseCatalog = [
     supportedRadiatorsMm: [120, 140],
     bays25: 3,
     bays35: 1,
+    expansionSlots: 2,
   },
 ] as const satisfies readonly Case[]
 

@@ -16,6 +16,7 @@ import type {
   SocketCheck,
   StorageCheck,
   DriveBayCheck,
+  GpuSlotWidthCheck,
 } from './compatibility.ts'
 
 export type BuildStatusLevel = 'start' | 'ok' | 'issue'
@@ -37,6 +38,7 @@ export type BuildStatusChecks = {
   memorySpeed: MemorySpeedCheck | null
   power: PowerCheck | null
   clearance: ClearanceCheck | null
+  gpuSlotWidth: GpuSlotWidthCheck | null
   storage: StorageCheck | null
   driveBays: DriveBayCheck | null
   formFactor: FormFactorCheck | null
@@ -56,12 +58,14 @@ export type BuildStatusChecks = {
 // parts do not list, a radiator size the parts do not list, a cooler
 // rating or processor TDP the parts do not list, a processor that
 // does not list integrated graphics, an M.2 drive, a build with no
-// 2.5" or 3.5" drive, and drive bays the parts do not list stay on the
-// detail lines and do not count as compatibility issues. The load
-// percentage beside the wattage check is a separate line and is not one
-// of these issues. An air cooler skips the radiator check. A build with
-// no cooler selected skips the thermal check. A selected graphics card
-// covers display output.
+// 2.5" or 3.5" drive, drive bays the parts do not list, and a graphics
+// card slot width or case expansion slot count the parts do not list
+// stay on the detail lines and do not count as compatibility issues.
+// The load percentage beside the wattage check is a separate line and
+// is not one of these issues. An air cooler skips the radiator check.
+// A build with no cooler selected skips the thermal check. A build
+// with no graphics card selected skips the slot-width check. A
+// selected graphics card covers display output.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',
@@ -69,6 +73,7 @@ const compatibilityIssueCodes = new Set<string>([
   'memory-over-capacity',
   'psu-insufficient',
   'gpu-too-long',
+  'gpu-too-wide',
   'cooler-too-tall',
   'storage-unsupported',
   'drive-bays-too-many-25',
@@ -110,6 +115,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.memorySpeed?.issues,
     checks.power?.issues,
     checks.clearance?.issues,
+    checks.gpuSlotWidth?.issues,
     checks.storage?.issues,
     checks.driveBays?.issues,
     checks.formFactor?.issues,

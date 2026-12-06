@@ -66,12 +66,14 @@ function card(
   name = 'Sample GPU',
   lengthMm = 240,
   powerConnectors: Gpu['powerConnectors'] = [{ eightPin: 1, twelveVhpwr: 0 }],
+  slotWidth = 2,
 ): Gpu {
   return {
     id: `gpu-${boardPowerWatts}`,
     name,
     boardPowerWatts,
     lengthMm,
+    slotWidth,
     powerConnectors,
   }
 }
@@ -112,6 +114,7 @@ function chassis(
   supportedRadiatorsMm: Case['supportedRadiatorsMm'] = [120, 240, 360],
   bays25 = 4,
   bays35 = 2,
+  expansionSlots = 7,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -123,6 +126,7 @@ function chassis(
     supportedRadiatorsMm,
     bays25,
     bays35,
+    expansionSlots,
   }
 }
 

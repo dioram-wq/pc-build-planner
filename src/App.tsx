@@ -11,6 +11,7 @@ import {
   checkDisplayOutput,
   checkDriveBays,
   checkGpuPowerConnectors,
+  checkGpuSlotWidth,
   checkMemoryCapacity,
   checkMemorySpeed,
   checkMemoryType,
@@ -22,12 +23,14 @@ import {
   checkStorageInterface,
   formatDimmSlots,
   formatDriveBayCount,
+  formatExpansionSlots,
   formatFormFactorList,
   formatMemorySpeed,
   formatModuleCount,
   formatPsuFormFactorList,
   formatRadiatorList,
   formatRequiredPowerConnectors,
+  formatSlotWidth,
   formatSocketList,
   formatSuppliedPowerConnectors,
   type Case,
@@ -703,6 +706,57 @@ function RadiatorStatus({
   )
 }
 
+function GpuSlotWidthStatus({
+  gpu,
+  pcCase,
+}: {
+  gpu: Gpu | null
+  pcCase: Case | null
+}) {
+  const result = checkGpuSlotWidth(gpu, pcCase)
+
+  if (result.status === 'skipped') {
+    return (
+      <div className="status missing" role="status">
+        <p>No graphics card for slot width.</p>
+        <ul>
+          <li>
+            Select a graphics card to check how many expansion slots it uses.
+          </li>
+        </ul>
+      </div>
+    )
+  }
+
+  if (result.status === 'ok' && gpu && pcCase) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${gpu.name} (${formatSlotWidth(gpu.slotWidth)}) fits ${pcCase.name} (${formatExpansionSlots(pcCase.expansionSlots)}).`}
+      </p>
+    )
+  }
+
+  let heading = 'Slot width unknown.'
+  let tone = 'missing'
+  if (result.status === 'too-wide') {
+    heading = 'Too wide.'
+    tone = 'bad'
+  } else if (gpu && !pcCase) {
+    heading = 'No case for the graphics card slots.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function ClearanceStatus({
   pcCase,
   gpu,
@@ -1015,6 +1069,7 @@ export default function App() {
       memorySpeed: checkMemorySpeed(selectedMemory, motherboard, cpu),
       power: checkPowerSupply(cpu, gpu, psu),
       clearance: checkCaseClearance(pcCase, gpu, cooler),
+      gpuSlotWidth: checkGpuSlotWidth(gpu, pcCase),
       storage: checkStorageInterface(drive, motherboard),
       driveBays: checkDriveBays(drive ? [drive] : [], pcCase),
       formFactor: checkMotherboardFormFactor(motherboard, pcCase),
@@ -1121,7 +1176,8 @@ export default function App() {
           the supply, and covers the graphics card's power connectors, that
           the case supports
           the motherboard and the power supply form factor, that the cooler
-          and graphics card fit the case, that a liquid cooler's radiator
+          and graphics card fit the case, that the graphics card is no wider
+          than the case's expansion slots, that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
           interface, that 2.5" and 3.5" drives fit the case's drive bays,
           and that the processor or a graphics card can drive a
@@ -1242,7 +1298,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.boardPowerWatts}W · ${formatRequiredPowerConnectors(part.powerConnectors)} · ${part.lengthMm}mm · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.boardPowerWatts}W · ${formatRequiredPowerConnectors(part.powerConnectors)} · ${part.lengthMm}mm · ${formatSlotWidth(part.slotWidth)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('gpu', part, selected).conflicts}
                 />
               ))}
@@ -1282,7 +1338,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -1353,6 +1409,7 @@ export default function App() {
         <FormFactorStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
+        <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
         <RadiatorStatus cooler={cooler} pcCase={pcCase} />
         <StorageStatus drive={drive} motherboard={motherboard} />
         <DriveBayStatus drive={drive} pcCase={pcCase} />
