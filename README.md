@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, checking that they fit, totaling sample prices, comparing them with an optional budget, sharing the build with a link, and copying the parts as plain text.
+A small web app for picking desktop parts, checking that they fit, totaling sample prices, comparing them with an optional budget, sharing the build with a link, resetting it to an empty selection, and copying the parts as plain text.
 
 ## Scripts
 
@@ -54,7 +54,7 @@ An optional budget, in whole US dollars, sits with that total. Leave it blank an
 
 ## Sharing
 
-The address bar stores the selected part IDs in a short query string. A budget, when one is set, is stored on that same link as `budget` and restored with the build. A blank budget is left out. A value that is not a whole dollar amount is left out. Changing a part or the budget updates that link in place, and opening it later restores the same build. IDs the catalog does not know are left out. A graphics card, cooler, case, power supply, or drive that was left empty stays empty. The Copy link button copies the current address.
+The address bar stores the selected part IDs in a short query string. A budget, when one is set, is stored on that same link as `budget` and restored with the build. A blank budget is left out. A value that is not a whole dollar amount is left out. Changing a part or the budget updates that link in place, and opening it later restores the same build. IDs the catalog does not know are left out. A graphics card, cooler, case, power supply, or drive that was left empty stays empty. An empty build stays empty on that link. A link that omits the processor, motherboard, or memory without marking the build empty still fills those from the starter build. The Copy link button copies the current address.
 
 ## Parts list
 
@@ -74,6 +74,12 @@ Storage: WD Black SN770 1TB — $70
 Total: $1,131
 All checks pass
 ```
+
+## Reset
+
+Reset build clears every selected part and the optional budget. The planner asks for confirmation first. Cancel, or Escape, leaves the build as it was. Changing a part or the budget dismisses the confirmation without clearing anything. The address bar then points at that empty build, and opening the link later stays empty instead of loading the starter build. Copy parts list then writes the total as $0 and the line "Pick a CPU and motherboard to start".
+
+CPU, motherboard, and memory each have an empty choice, so one of those can be cleared without resetting the rest. That omission is kept on the shared link. A link that simply leaves the processor, motherboard, or memory out, and does not mark the build as empty, still fills the missing part from the starter build.
 
 ## Roadmap
 
@@ -104,6 +110,7 @@ All checks pass
 - [x] Drive bays for 2.5" and 3.5" drives against the case
 - [x] Optional budget target against the running total
 - [x] Graphics card slot width against the case expansion slots
+- [x] Reset the build, including the budget, back to an empty selection
 
 ## Note
 
