@@ -2198,6 +2198,320 @@ describe('App', () => {
       }
     }
   })
+
+  it('asks before resetting and leaves the build alone until confirmed', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '2000' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+
+    expect(
+      screen.getByText(
+        'Reset this build? This clears every part and the budget.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Reset build' }).getAttribute(
+        'aria-expanded',
+      ),
+    ).toBe('true')
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '2000')
+    expect(screen.getByText('Total $1,131')).toBeTruthy()
+    expect(window.location.search).toContain('c=cpu-7600')
+    expect(window.location.search).toContain('budget=2000')
+    expect(window.location.search).not.toContain('empty=1')
+  })
+
+  it('cancels a reset and keeps the build', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '2000' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(
+      screen.queryByText(
+        'Reset this build? This clears every part and the budget.',
+      ),
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Reset build' }).getAttribute(
+        'aria-expanded',
+      ),
+    ).toBe('false')
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Storage')).toHaveProperty(
+      'value',
+      'drive-sn770',
+    )
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '2000')
+    expect(window.location.search).toContain('budget=2000')
+    expect(window.location.search).not.toContain('empty=1')
+  })
+
+  it('dismisses the reset confirmation with Escape', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), {
+      key: 'Escape',
+    })
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByText('Total $1,131')).toBeTruthy()
+  })
+
+  it('drops the reset confirmation when the build changes', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4090',
+    )
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByText('Total $2,431')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '1500' },
+    })
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4090',
+    )
+  })
+
+  it('clears every part and the budget after confirmation', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '2000' },
+    })
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }))
+
+    expect(
+      screen.queryByText(
+        'Reset this build? This clears every part and the budget.',
+      ),
+    ).toBeNull()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Memory')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('CPU cooler')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Case')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Power supply')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Storage')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+    expect(screen.queryByText(/ of \$/)).toBeNull()
+    expect(screen.getByText('Total $0')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Price breakdown' })).toBeNull()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+    expect(screen.getByText('No CPU or motherboard selected.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a CPU and a motherboard to check the socket.'),
+    ).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'No CPU' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'No motherboard' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'No memory' })).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(window.location.search).toBe('?empty=1')
+    expect(window.location.hash).toBe('')
+  })
+
+  it('restores an empty build from the share link', () => {
+    window.history.replaceState(null, '', '/?empty=1')
+
+    render(<App />)
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Memory')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('CPU cooler')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Case')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Power supply')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Storage')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+    expect(screen.getByText('Total $0')).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+    expect(window.location.search).toBe('?empty=1')
+  })
+
+  it('restores a cleared build that still has a budget', () => {
+    window.history.replaceState(null, '', '/?budget=500&empty=1')
+
+    render(<App />)
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '500')
+    expect(screen.getByText('$0 of $500 · $500 left')).toBeTruthy()
+    expect(window.location.search).toContain('empty=1')
+    expect(window.location.search).toContain('budget=500')
+    expect(window.location.search).not.toContain('c=')
+  })
+
+  it('canonicalizes an empty hash link to the query', () => {
+    window.history.replaceState(null, '', '/#empty=1')
+
+    render(<App />)
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Storage')).toHaveProperty('value', '')
+    expect(window.location.hash).toBe('')
+    expect(window.location.search).toBe('?empty=1')
+  })
+
+  it('keeps a cleared CPU empty when the link is opened again', () => {
+    const view = render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), { target: { value: '' } })
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b650',
+    )
+    expect(screen.getByLabelText('Memory')).toHaveProperty(
+      'value',
+      'mem-ddr5-6000',
+    )
+    expect(screen.getAllByText('No CPU selected.').length).toBeGreaterThan(0)
+    expect(
+      screen.getByText('Select a CPU to check the socket.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+    expect(window.location.search).toContain('empty=1')
+    expect(window.location.search).toContain('b=board-b650')
+    expect(window.location.search).toContain('m=mem-ddr5-6000')
+    expect(window.location.search).not.toContain('c=')
+
+    const search = window.location.search
+    view.unmount()
+    window.history.replaceState(null, '', `/${search}`)
+    render(<App />)
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b650',
+    )
+    expect(screen.getByLabelText('Memory')).toHaveProperty(
+      'value',
+      'mem-ddr5-6000',
+    )
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(window.location.search).toContain('empty=1')
+    expect(window.location.search).not.toContain('c=')
+  })
+
+  it('copies a link to the empty build', async () => {
+    const writeText = vi.fn<(href: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      fireEvent.change(screen.getByLabelText('Budget'), {
+        target: { value: '2000' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+      fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+
+      expect(await screen.findByText('Link copied')).toBeTruthy()
+      expect(writeText).toHaveBeenCalledOnce()
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining('empty=1'),
+      )
+      expect(writeText.mock.calls[0]?.[0]).not.toContain('c=')
+      expect(writeText.mock.calls[0]?.[0]).not.toContain('budget=')
+      expect(window.location.search).toBe('?empty=1')
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
+  it('copies an empty parts list after a reset', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+      fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copy parts list' }))
+
+      expect(await screen.findByText('Copied')).toBeTruthy()
+      expect(writeText).toHaveBeenCalledWith(
+        ['Total: $0', 'Pick a CPU and motherboard to start'].join('\n'),
+      )
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
 })
 
 describe('PriceBreakdown', () => {

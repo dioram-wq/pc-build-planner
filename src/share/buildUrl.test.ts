@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  allowsEmptyRequiredParts,
   decodeBudgetUsd,
   decodeBuild,
   emptyBuild,
   encodeBuild,
+  encodePlannerQuery,
   encodeSharedBuild,
+  hasClearedRequiredPart,
   isEmptyBuild,
   type BuildCatalog,
   type BuildSelection,
@@ -169,5 +172,53 @@ describe('encodeBuild and decodeBuild', () => {
         storage: '',
       }),
     ).toBe('c=cpu-7600')
+  })
+})
+
+describe('encodePlannerQuery', () => {
+  it('leaves a complete build unmarked', () => {
+    expect(hasClearedRequiredPart(fullBuild)).toBe(false)
+    expect(encodePlannerQuery(fullBuild, null)).toBe(encodedFull)
+    expect(encodePlannerQuery(fullBuild, 1500)).toBe(`${encodedFull}&budget=1500`)
+    expect(allowsEmptyRequiredParts(encodedFull)).toBe(false)
+    expect(allowsEmptyRequiredParts(`?${encodedFull}&budget=1500`)).toBe(false)
+  })
+
+  it('marks a cleared build so it does not reload as the starter', () => {
+    const cleared = emptyBuild()
+
+    expect(hasClearedRequiredPart(cleared)).toBe(true)
+    expect(encodePlannerQuery(cleared, null)).toBe('empty=1')
+    expect(encodePlannerQuery(cleared, 0)).toBe('budget=0&empty=1')
+    expect(encodePlannerQuery(cleared, 1500)).toBe('budget=1500&empty=1')
+    expect(allowsEmptyRequiredParts('empty=1')).toBe(true)
+    expect(allowsEmptyRequiredParts('?empty=1')).toBe(true)
+    expect(allowsEmptyRequiredParts('#empty=1')).toBe(true)
+    expect(
+      allowsEmptyRequiredParts('https://planner.example/build?budget=500&empty=1'),
+    ).toBe(true)
+    expect(allowsEmptyRequiredParts('')).toBe(false)
+    expect(allowsEmptyRequiredParts('?')).toBe(false)
+    expect(allowsEmptyRequiredParts('empty=0')).toBe(false)
+    expect(allowsEmptyRequiredParts('empty=')).toBe(false)
+    expect(allowsEmptyRequiredParts(null)).toBe(false)
+  })
+
+  it('marks a build when a required part was cleared and keeps the rest', () => {
+    const selection: BuildSelection = {
+      ...fullBuild,
+      cpu: '',
+    }
+
+    expect(hasClearedRequiredPart(selection)).toBe(true)
+    expect(encodePlannerQuery(selection, null)).toBe(
+      'b=board-b650&m=mem-ddr5-6000&g=gpu-4060&h=cooler-l12s&e=case-north&p=psu-550&d=drive-sn770&empty=1',
+    )
+    expect(encodePlannerQuery(selection, null)).not.toContain('c=')
+    expect(
+      allowsEmptyRequiredParts(
+        'b=board-b650&m=mem-ddr5-6000&empty=1&empty=0',
+      ),
+    ).toBe(true)
   })
 })
