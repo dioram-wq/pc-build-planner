@@ -62,6 +62,38 @@ export function encodeBuild(selection: BuildSelection): string {
 
 const budgetQueryKey = 'budget'
 
+// A missing CPU, motherboard, or memory kit is the starter part unless the
+// link says the omission was deliberate. `empty=1` is that marker, so a
+// cleared build reloads empty instead of coming back as the starter build.
+const emptyBuildQueryKey = 'empty'
+
+export function hasClearedRequiredPart(selection: BuildSelection): boolean {
+  return (
+    selection.cpu.trim() === '' ||
+    selection.motherboard.trim() === '' ||
+    selection.memory.trim() === ''
+  )
+}
+
+export function encodePlannerQuery(
+  selection: BuildSelection,
+  budgetUsd: number | null,
+): string {
+  const params = new URLSearchParams(encodeSharedBuild(selection, budgetUsd))
+  if (hasClearedRequiredPart(selection)) {
+    params.set(emptyBuildQueryKey, '1')
+  }
+  return params.toString()
+}
+
+export function allowsEmptyRequiredParts(input: unknown): boolean {
+  const query = queryText(input)
+  if (query === null) return false
+
+  const params = new URLSearchParams(query)
+  return params.getAll(emptyBuildQueryKey).includes('1')
+}
+
 export function encodeSharedBuild(
   selection: BuildSelection,
   budgetUsd: number | null,

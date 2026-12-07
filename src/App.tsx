@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   buildStatusSummary,
   type BuildStatusSummary,
@@ -58,6 +58,7 @@ import {
   type SelectedBuild,
 } from './partOption.ts'
 import { formatBuildAsText } from './partsList.ts'
+import { missingPartPrompt, resetBuild } from './resetBuild.ts'
 import {
   buildPriceBreakdown,
   compareBudget,
@@ -69,9 +70,10 @@ import {
   type PriceBreakdownSlot,
 } from './price.ts'
 import {
+  allowsEmptyRequiredParts,
   decodeBudgetUsd,
   decodeBuild,
-  encodeSharedBuild,
+  encodePlannerQuery,
   isEmptyBuild,
   type BuildCatalog,
   type BuildSelection,
@@ -171,12 +173,14 @@ function selectionFromLocation(): BuildSelection {
   if (!source) return defaultBuild
 
   const decoded = decodeBuild(source, buildCatalog)
-  if (isEmptyBuild(decoded)) return defaultBuild
+  const keepEmpty = allowsEmptyRequiredParts(source)
+  if (isEmptyBuild(decoded) && !keepEmpty) return defaultBuild
 
   return {
-    cpu: decoded.cpu || defaultBuild.cpu,
-    motherboard: decoded.motherboard || defaultBuild.motherboard,
-    memory: decoded.memory || defaultBuild.memory,
+    cpu: decoded.cpu || (keepEmpty ? '' : defaultBuild.cpu),
+    motherboard:
+      decoded.motherboard || (keepEmpty ? '' : defaultBuild.motherboard),
+    memory: decoded.memory || (keepEmpty ? '' : defaultBuild.memory),
     gpu: decoded.gpu,
     cooler: decoded.cooler,
     case: decoded.case,
@@ -185,12 +189,48 @@ function selectionFromLocation(): BuildSelection {
   }
 }
 
-function findPart<T extends { id: string }>(parts: readonly T[], id: string): T {
+function findPart<T extends { id: string }>(
+  parts: readonly T[],
+  id: string,
+): T | null {
+  if (!id) return null
   const part = parts.find((item) => item.id === id)
   if (!part) {
     throw new Error(`Unknown part id: ${id}`)
   }
   return part
+}
+
+function MissingStatus({
+  heading,
+  detail,
+}: {
+  heading: string
+  detail: string
+}) {
+  return (
+    <div className="status missing" role="status">
+      <p>{heading}</p>
+      <ul>
+        <li>{detail}</li>
+      </ul>
+    </div>
+  )
+}
+
+function checkedOrMissing<T>(
+  prompt: { heading: string; detail: string } | null,
+  value: T | null,
+  render: (value: T) => ReactNode,
+): ReactNode {
+  if (prompt || value == null) {
+    const message = prompt ?? {
+      heading: 'Part not selected.',
+      detail: 'Select the missing part to run this check.',
+    }
+    return <MissingStatus heading={message.heading} detail={message.detail} />
+  }
+  return render(value)
 }
 
 function BuildSummary({ summary }: { summary: BuildStatusSummary }) {
@@ -1040,6 +1080,8 @@ export default function App() {
   const [build, setBuild] = useState(selectionFromLocation)
   const [budgetInput, setBudgetInput] = useState(budgetFromLocation)
   const [copyNote, setCopyNote] = useState('')
+  const [confirmingReset, setConfirmingReset] = useState(false)
+  const resetButtonRef = useRef<HTMLButtonElement>(null)
   const cpu = findPart(cpus, build.cpu)
   const motherboard = findPart(motherboards, build.motherboard)
   const selectedMemory = findPart(memory, build.memory)
@@ -1049,7 +1091,7 @@ export default function App() {
   const psu = build.psu ? findPart(psus, build.psu) : null
   const drive = build.storage ? findPart(storage, build.storage) : null
   const processorNeedsGraphicsCard =
-    checkDisplayOutput(cpu, null).status === 'no-output'
+    cpu != null && checkDisplayOutput(cpu, null).status === 'no-output'
   const selected: SelectedBuild = {
     cpu,
     motherboard,
@@ -1063,23 +1105,92 @@ export default function App() {
   const summary = buildStatusSummary(
     { cpu, motherboard },
     {
-      socket: checkCpuSocket(cpu, motherboard),
-      memory: checkMemoryType(selectedMemory, motherboard),
-      memoryCapacity: checkMemoryCapacity(selectedMemory, motherboard),
-      memorySpeed: checkMemorySpeed(selectedMemory, motherboard, cpu),
-      power: checkPowerSupply(cpu, gpu, psu),
+      socket:
+        cpu && motherboard ? checkCpuSocket(cpu, motherboard) : null,
+      memory:
+        selectedMemory && motherboard
+          ? checkMemoryType(selectedMemory, motherboard)
+          : null,
+      memoryCapacity:
+        selectedMemory && motherboard
+          ? checkMemoryCapacity(selectedMemory, motherboard)
+          : null,
+      memorySpeed:
+        selectedMemory && motherboard && cpu
+          ? checkMemorySpeed(selectedMemory, motherboard, cpu)
+          : null,
+      power: cpu ? checkPowerSupply(cpu, gpu, psu) : null,
       clearance: checkCaseClearance(pcCase, gpu, cooler),
       gpuSlotWidth: checkGpuSlotWidth(gpu, pcCase),
-      storage: checkStorageInterface(drive, motherboard),
+      storage:
+        motherboard != null
+          ? checkStorageInterface(drive, motherboard)
+          : null,
       driveBays: checkDriveBays(drive ? [drive] : [], pcCase),
-      formFactor: checkMotherboardFormFactor(motherboard, pcCase),
-      coolerSocket: checkCoolerSocket(cooler, cpu),
-      coolerTdp: checkCoolerTdp(cooler, cpu),
+      formFactor:
+        motherboard != null
+          ? checkMotherboardFormFactor(motherboard, pcCase)
+          : null,
+      coolerSocket: cpu ? checkCoolerSocket(cooler, cpu) : null,
+      coolerTdp: cpu ? checkCoolerTdp(cooler, cpu) : null,
       gpuConnectors: checkGpuPowerConnectors(gpu, psu),
       psuFormFactor: checkPsuFormFactor(psu, pcCase),
       radiator: checkRadiatorSize(cooler, pcCase),
-      displayOutput: checkDisplayOutput(cpu, gpu),
+      displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
     },
+  )
+  const socketPrompt = missingPartPrompt(
+    [
+      { name: 'CPU', selected: cpu != null },
+      { name: 'motherboard', selected: motherboard != null },
+    ],
+    'the socket',
+  )
+  const coolerSocketPrompt = missingPartPrompt(
+    [{ name: 'CPU', selected: cpu != null }],
+    'the cooler socket',
+  )
+  const coolerTdpPrompt = missingPartPrompt(
+    [{ name: 'CPU', selected: cpu != null }],
+    'the cooler rating',
+  )
+  const memoryTypePrompt = missingPartPrompt(
+    [
+      { name: 'motherboard', selected: motherboard != null },
+      { name: 'memory kit', selected: selectedMemory != null },
+    ],
+    'the memory type',
+  )
+  const memoryCapacityPrompt = missingPartPrompt(
+    [
+      { name: 'motherboard', selected: motherboard != null },
+      { name: 'memory kit', selected: selectedMemory != null },
+    ],
+    'the memory capacity',
+  )
+  const memorySpeedPrompt = missingPartPrompt(
+    [
+      { name: 'CPU', selected: cpu != null },
+      { name: 'motherboard', selected: motherboard != null },
+      { name: 'memory kit', selected: selectedMemory != null },
+    ],
+    'the memory speed',
+  )
+  const powerPrompt = missingPartPrompt(
+    [{ name: 'CPU', selected: cpu != null }],
+    'the power supply',
+  )
+  const displayPrompt = missingPartPrompt(
+    [{ name: 'CPU', selected: cpu != null }],
+    'display output',
+  )
+  const formFactorPrompt = missingPartPrompt(
+    [{ name: 'motherboard', selected: motherboard != null }],
+    'the motherboard form factor',
+  )
+  const storagePrompt = missingPartPrompt(
+    [{ name: 'motherboard', selected: motherboard != null }],
+    'the drive interface',
   )
   const priceSlots: PriceBreakdownSlot[] = [
     { category: 'CPU', part: cpu },
@@ -1093,7 +1204,23 @@ export default function App() {
   ]
 
   useEffect(() => {
-    const encoded = encodeSharedBuild(build, sharedBudgetUsd(budgetInput))
+    if (!confirmingReset) return
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setConfirmingReset(false)
+      resetButtonRef.current?.focus()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [confirmingReset])
+
+  useEffect(() => {
+    const encoded = encodePlannerQuery(build, sharedBudgetUsd(budgetInput))
     const nextSearch = encoded ? `?${encoded}` : ''
     if (window.location.search === nextSearch && window.location.hash === '') {
       return
@@ -1107,6 +1234,7 @@ export default function App() {
 
   function update(slot: keyof BuildSelection, value: string) {
     setCopyNote('')
+    setConfirmingReset(false)
     setBuild((current) => {
       if (current[slot] === value) return current
       return { ...current, [slot]: value }
@@ -1133,11 +1261,31 @@ export default function App() {
 
   function updateBudget(value: string) {
     setCopyNote('')
+    setConfirmingReset(false)
     setBudgetInput(value)
   }
 
+  function askReset() {
+    setCopyNote('')
+    setConfirmingReset(true)
+  }
+
+  function cancelReset() {
+    setConfirmingReset(false)
+    resetButtonRef.current?.focus()
+  }
+
+  function applyReset() {
+    const cleared = resetBuild()
+    setCopyNote('')
+    setConfirmingReset(false)
+    setBuild(cleared.selection)
+    setBudgetInput(cleared.budgetInput)
+    resetButtonRef.current?.focus()
+  }
+
   function copyLink() {
-    const encoded = encodeSharedBuild(build, sharedBudgetUsd(budgetInput))
+    const encoded = encodePlannerQuery(build, sharedBudgetUsd(budgetInput))
     const url = new URL(window.location.href)
     url.search = encoded
     url.hash = ''
@@ -1190,7 +1338,9 @@ export default function App() {
           optional budget shows how much of it the build uses, what is left,
           or how far over it is. Copy
           parts list copies those parts, the total, and the build status as
-          plain text. The address bar keeps a link to this build.
+          plain text. Reset build clears every selected part and the optional
+          budget after a confirmation. The address bar keeps a link to this
+          build, and an empty build stays empty when that link is opened again.
         </p>
       </header>
 
@@ -1204,12 +1354,40 @@ export default function App() {
             <button type="button" className="copy-link" onClick={copyLink}>
               Copy link
             </button>
+            <button
+              type="button"
+              className="copy-link reset-build"
+              ref={resetButtonRef}
+              aria-expanded={confirmingReset}
+              aria-controls={confirmingReset ? 'reset-confirm' : undefined}
+              onClick={askReset}
+            >
+              Reset build
+            </button>
           </div>
         </div>
         {copyNote ? (
           <p className="copy-note" role="status">
             {copyNote}
           </p>
+        ) : null}
+        {confirmingReset ? (
+          <div
+            id="reset-confirm"
+            className="reset-confirm"
+            role="group"
+            aria-labelledby="reset-confirm-text"
+          >
+            <p id="reset-confirm-text">
+              Reset this build? This clears every part and the budget.
+            </p>
+            <button type="button" className="confirm-reset" onClick={applyReset}>
+              Reset
+            </button>
+            <button type="button" className="cancel-reset" onClick={cancelReset}>
+              Cancel
+            </button>
+          </div>
         ) : null}
         <BuildSummary summary={summary} />
         <div className="fields">
@@ -1222,6 +1400,7 @@ export default function App() {
                 update('cpu', event.target.value)
               }}
             >
+              <option value="">No CPU</option>
               {cpus.map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -1241,6 +1420,7 @@ export default function App() {
                 update('motherboard', event.target.value)
               }}
             >
+              <option value="">No motherboard</option>
               {motherboards.map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -1262,6 +1442,7 @@ export default function App() {
                 update('memory', event.target.value)
               }}
             >
+              <option value="">No memory</option>
               {memory.map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -1390,28 +1571,73 @@ export default function App() {
           budgetInput={budgetInput}
           onBudgetChange={updateBudget}
         />
-        <SocketStatus cpu={cpu} motherboard={motherboard} />
-        <CoolerSocketStatus cooler={cooler} cpu={cpu} />
-        <CoolerTdpStatus cooler={cooler} cpu={cpu} />
-        <MemoryStatus memory={selectedMemory} motherboard={motherboard} />
-        <MemoryCapacityStatus
-          memory={selectedMemory}
-          motherboard={motherboard}
-        />
-        <MemorySpeedStatus
-          memory={selectedMemory}
-          motherboard={motherboard}
-          cpu={cpu}
-        />
-        <PowerSupplyStatus cpu={cpu} gpu={gpu} psu={psu} />
+        {checkedOrMissing(
+          socketPrompt,
+          cpu && motherboard ? { cpu, motherboard } : null,
+          (parts) => (
+            <SocketStatus cpu={parts.cpu} motherboard={parts.motherboard} />
+          ),
+        )}
+        {checkedOrMissing(coolerSocketPrompt, cpu, (part) => (
+          <CoolerSocketStatus cooler={cooler} cpu={part} />
+        ))}
+        {checkedOrMissing(coolerTdpPrompt, cpu, (part) => (
+          <CoolerTdpStatus cooler={cooler} cpu={part} />
+        ))}
+        {checkedOrMissing(
+          memoryTypePrompt,
+          selectedMemory && motherboard
+            ? { memory: selectedMemory, motherboard }
+            : null,
+          (parts) => (
+            <MemoryStatus
+              memory={parts.memory}
+              motherboard={parts.motherboard}
+            />
+          ),
+        )}
+        {checkedOrMissing(
+          memoryCapacityPrompt,
+          selectedMemory && motherboard
+            ? { memory: selectedMemory, motherboard }
+            : null,
+          (parts) => (
+            <MemoryCapacityStatus
+              memory={parts.memory}
+              motherboard={parts.motherboard}
+            />
+          ),
+        )}
+        {checkedOrMissing(
+          memorySpeedPrompt,
+          selectedMemory && motherboard && cpu
+            ? { memory: selectedMemory, motherboard, cpu }
+            : null,
+          (parts) => (
+            <MemorySpeedStatus
+              memory={parts.memory}
+              motherboard={parts.motherboard}
+              cpu={parts.cpu}
+            />
+          ),
+        )}
+        {checkedOrMissing(powerPrompt, cpu, (part) => (
+          <PowerSupplyStatus cpu={part} gpu={gpu} psu={psu} />
+        ))}
         <GpuConnectorStatus gpu={gpu} psu={psu} />
-        <DisplayOutputStatus cpu={cpu} gpu={gpu} />
-        <FormFactorStatus motherboard={motherboard} pcCase={pcCase} />
+        {checkedOrMissing(displayPrompt, cpu, (part) => (
+          <DisplayOutputStatus cpu={part} gpu={gpu} />
+        ))}
+        {checkedOrMissing(formFactorPrompt, motherboard, (part) => (
+          <FormFactorStatus motherboard={part} pcCase={pcCase} />
+        ))}
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
         <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
         <RadiatorStatus cooler={cooler} pcCase={pcCase} />
-        <StorageStatus drive={drive} motherboard={motherboard} />
+        {checkedOrMissing(storagePrompt, motherboard, (part) => (
+          <StorageStatus drive={drive} motherboard={part} />
+        ))}
         <DriveBayStatus drive={drive} pcCase={pcCase} />
       </section>
     </main>
