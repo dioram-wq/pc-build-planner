@@ -26,6 +26,7 @@ export type Motherboard = {
   dimmSlots: number
   maxMemoryGb: number
   maxMemorySpeedMt?: number | null
+  frontUsbCHeader: boolean
 }
 
 export type Memory = {
@@ -722,6 +723,7 @@ export type Case = {
   bays25: number
   bays35: number
   expansionSlots: number
+  frontUsbC: boolean
 }
 
 export type Psu = {
@@ -1819,4 +1821,109 @@ export function checkDriveBays(
   }
 
   return { status: 'ok', bays25, bays35, issues }
+}
+
+export type FrontUsbCStatus = 'ok' | 'unconnected' | 'missing'
+
+export type FrontUsbCIssue = {
+  code: 'front-usb-c-unconnected' | 'front-usb-c-missing'
+  message: string
+}
+
+export type FrontUsbCCheck = {
+  status: FrontUsbCStatus
+  issues: FrontUsbCIssue[]
+}
+
+export type FrontUsbCBoard = {
+  name: string
+  frontUsbCHeader?: boolean | null
+}
+
+export type FrontUsbCCase = {
+  name: string
+  frontUsbC?: boolean | null
+}
+
+function listedFrontUsbC(value: boolean | null | undefined): boolean | null {
+  if (typeof value !== 'boolean') return null
+  return value
+}
+
+function missingFrontUsbCCheck(message: string): FrontUsbCCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'front-usb-c-missing', message }],
+  }
+}
+
+export function checkFrontUsbC(
+  motherboard: FrontUsbCBoard | null,
+  pcCase: FrontUsbCCase | null,
+): FrontUsbCCheck {
+  if (!pcCase) {
+    return missingFrontUsbCCheck(
+      'Select a case to check the front USB-C port.',
+    )
+  }
+
+  const frontUsbC = listedFrontUsbC(pcCase.frontUsbC)
+  if (frontUsbC === false) {
+    return { status: 'ok', issues: [] }
+  }
+
+  if (!motherboard) {
+    if (frontUsbC == null) {
+      return missingFrontUsbCCheck(
+        `${pcCase.name} does not list whether it has a front USB-C port.`,
+      )
+    }
+
+    return missingFrontUsbCCheck(
+      'Select a motherboard to check the front USB-C header.',
+    )
+  }
+
+  const header = listedFrontUsbC(motherboard.frontUsbCHeader)
+  if (frontUsbC == null || header == null) {
+    return missingFrontUsbCCheck(
+      missingFrontUsbCMessage(
+        motherboard.name,
+        pcCase.name,
+        header != null,
+        frontUsbC != null,
+      ),
+    )
+  }
+
+  if (header) {
+    return { status: 'ok', issues: [] }
+  }
+
+  return {
+    status: 'unconnected',
+    issues: [
+      {
+        code: 'front-usb-c-unconnected',
+        message: `${pcCase.name} has a front USB-C port, but ${motherboard.name} has no internal USB-C header. The port will not work.`,
+      },
+    ],
+  }
+}
+
+function missingFrontUsbCMessage(
+  boardName: string,
+  caseName: string,
+  boardListed: boolean,
+  caseListed: boolean,
+): string {
+  if (!caseListed && !boardListed) {
+    return `${caseName} does not list whether it has a front USB-C port, and ${boardName} does not list an internal USB-C header.`
+  }
+
+  if (!caseListed) {
+    return `${caseName} does not list whether it has a front USB-C port.`
+  }
+
+  return `${boardName} does not list an internal USB-C header.`
 }

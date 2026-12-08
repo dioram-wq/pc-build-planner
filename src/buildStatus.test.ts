@@ -14,6 +14,7 @@ import {
   checkPowerSupply,
   checkPsuFormFactor,
   checkDriveBays,
+  checkFrontUsbC,
   checkGpuSlotWidth,
   checkRadiatorSize,
   checkStorageInterface,
@@ -49,6 +50,7 @@ function board(
   formFactor: BoardFormFactor = 'ATX',
   dimmSlots = 4,
   maxMemoryGb = 192,
+  frontUsbCHeader = true,
 ): Motherboard {
   return {
     id: `board-${socket}`,
@@ -60,6 +62,7 @@ function board(
     formFactor,
     dimmSlots,
     maxMemoryGb,
+    frontUsbCHeader,
   }
 }
 
@@ -111,6 +114,7 @@ function chassis(
   bays25 = 4,
   bays35 = 2,
   expansionSlots = 7,
+  frontUsbC = true,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -123,6 +127,7 @@ function chassis(
     bays25,
     bays35,
     expansionSlots,
+    frontUsbC,
   }
 }
 
@@ -173,6 +178,7 @@ function checksFor(parts: {
     radiator: checkRadiatorSize(parts.cooler, parts.pcCase),
     displayOutput: checkDisplayOutput(parts.cpu, parts.gpu),
     gpuSlotWidth: checkGpuSlotWidth(parts.gpu, parts.pcCase),
+    frontUsbC: checkFrontUsbC(parts.motherboard, parts.pcCase),
     driveBays: checkDriveBays(
       parts.storage ? [parts.storage] : [],
       parts.pcCase,
@@ -214,6 +220,7 @@ describe('buildStatusSummary', () => {
           displayOutput: null,
           gpuSlotWidth: null,
           driveBays: null,
+          frontUsbC: null,
         },
       ),
     ).toEqual({
@@ -241,6 +248,7 @@ describe('buildStatusSummary', () => {
       displayOutput: null,
       gpuSlotWidth: null,
       driveBays: null,
+      frontUsbC: null,
     }
 
     expect(
@@ -284,6 +292,7 @@ describe('buildStatusSummary', () => {
         displayOutput: null,
         gpuSlotWidth: null,
         driveBays: null,
+        frontUsbC: null,
       },
     )
 

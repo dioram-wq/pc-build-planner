@@ -68,6 +68,7 @@ const motherboardCatalog = [
     dimmSlots: 4,
     maxMemoryGb: 192,
     maxMemorySpeedMt: 7600,
+    frontUsbCHeader: true,
   },
   {
     id: 'board-b550',
@@ -80,6 +81,20 @@ const motherboardCatalog = [
     dimmSlots: 4,
     maxMemoryGb: 128,
     maxMemorySpeedMt: 5100,
+    frontUsbCHeader: true,
+  },
+  {
+    id: 'board-b550m',
+    name: 'Gigabyte B550M DS3H',
+    socket: 'AM4',
+    memoryType: 'DDR4',
+    m2Slots: 2,
+    sataPorts: 4,
+    formFactor: 'Micro-ATX',
+    dimmSlots: 4,
+    maxMemoryGb: 128,
+    maxMemorySpeedMt: 4733,
+    frontUsbCHeader: false,
   },
   {
     id: 'board-z790',
@@ -92,6 +107,7 @@ const motherboardCatalog = [
     dimmSlots: 4,
     maxMemoryGb: 192,
     maxMemorySpeedMt: 7600,
+    frontUsbCHeader: true,
   },
   {
     id: 'board-z890',
@@ -104,6 +120,7 @@ const motherboardCatalog = [
     dimmSlots: 4,
     maxMemoryGb: 192,
     maxMemorySpeedMt: 9066,
+    frontUsbCHeader: true,
   },
   {
     id: 'board-b650m',
@@ -116,6 +133,7 @@ const motherboardCatalog = [
     dimmSlots: 2,
     maxMemoryGb: 96,
     maxMemorySpeedMt: 7200,
+    frontUsbCHeader: true,
   },
 ] as const satisfies readonly Motherboard[]
 
@@ -293,6 +311,7 @@ const caseCatalog = [
     bays25: 4,
     bays35: 2,
     expansionSlots: 7,
+    frontUsbC: true,
   },
   {
     id: 'case-lancool',
@@ -305,6 +324,7 @@ const caseCatalog = [
     bays25: 6,
     bays35: 2,
     expansionSlots: 7,
+    frontUsbC: true,
   },
   {
     id: 'case-h510',
@@ -317,6 +337,7 @@ const caseCatalog = [
     bays25: 3,
     bays35: 3,
     expansionSlots: 7,
+    frontUsbC: true,
   },
   {
     id: 'case-nr200',
@@ -329,6 +350,7 @@ const caseCatalog = [
     bays25: 2,
     bays35: 1,
     expansionSlots: 3,
+    frontUsbC: true,
   },
   {
     id: 'case-sg13',
@@ -341,6 +363,7 @@ const caseCatalog = [
     bays25: 3,
     bays35: 1,
     expansionSlots: 2,
+    frontUsbC: false,
   },
 ] as const satisfies readonly Case[]
 

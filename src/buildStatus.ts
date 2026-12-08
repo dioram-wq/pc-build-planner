@@ -17,6 +17,7 @@ import type {
   StorageCheck,
   DriveBayCheck,
   GpuSlotWidthCheck,
+  FrontUsbCCheck,
 } from './compatibility.ts'
 
 export type BuildStatusLevel = 'start' | 'ok' | 'issue'
@@ -48,6 +49,7 @@ export type BuildStatusChecks = {
   psuFormFactor: PsuFormFactorCheck | null
   radiator: RadiatorCheck | null
   displayOutput: DisplayOutputCheck | null
+  frontUsbC: FrontUsbCCheck | null
 }
 
 // Hard conflicts only. A tight supply, a memory kit faster than the
@@ -58,14 +60,17 @@ export type BuildStatusChecks = {
 // parts do not list, a radiator size the parts do not list, a cooler
 // rating or processor TDP the parts do not list, a processor that
 // does not list integrated graphics, an M.2 drive, a build with no
-// 2.5" or 3.5" drive, drive bays the parts do not list, and a graphics
-// card slot width or case expansion slot count the parts do not list
-// stay on the detail lines and do not count as compatibility issues.
+// 2.5" or 3.5" drive, drive bays the parts do not list, a graphics
+// card slot width or case expansion slot count the parts do not list,
+// a front USB-C port the motherboard cannot connect, and front USB-C
+// data the parts do not list, stay on the detail lines and do not
+// count as compatibility issues.
 // The load percentage beside the wattage check is a separate line and
 // is not one of these issues. An air cooler skips the radiator check.
 // A build with no cooler selected skips the thermal check. A build
 // with no graphics card selected skips the slot-width check. A
-// selected graphics card covers display output.
+// selected graphics card covers display output. A case with no front
+// USB-C port does not need a motherboard header.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',
@@ -125,6 +130,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.psuFormFactor?.issues,
     checks.radiator?.issues,
     checks.displayOutput?.issues,
+    checks.frontUsbC?.issues,
   ]
 
   let count = 0

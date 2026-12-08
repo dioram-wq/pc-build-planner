@@ -10,6 +10,7 @@ import {
   checkCpuSocket,
   checkDisplayOutput,
   checkDriveBays,
+  checkFrontUsbC,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
   checkMemoryCapacity,
@@ -84,6 +85,14 @@ function listedMemorySpeed(speedMt: number | null | undefined): number | null {
     return null
   }
   return speedMt
+}
+
+function frontUsbCHeaderLabel(header: boolean): string {
+  return header ? 'USB-C header' : 'no USB-C header'
+}
+
+function frontUsbCPortLabel(port: boolean): string {
+  return port ? 'front USB-C' : 'no front USB-C'
 }
 
 function memorySpeedLabel(speedMt: number | null | undefined): string {
@@ -869,6 +878,60 @@ function ClearanceStatus({
   )
 }
 
+function FrontUsbCStatus({
+  motherboard,
+  pcCase,
+}: {
+  motherboard: Motherboard | null
+  pcCase: Case | null
+}) {
+  const result = checkFrontUsbC(motherboard, pcCase)
+
+  if (result.status === 'ok' && pcCase && pcCase.frontUsbC === false) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${pcCase.name} has no front USB-C port.`}
+      </p>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    pcCase &&
+    motherboard &&
+    pcCase.frontUsbC &&
+    motherboard.frontUsbCHeader
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${pcCase.name}'s front USB-C port connects to ${motherboard.name}.`}
+      </p>
+    )
+  }
+
+  let heading = 'Front USB-C unknown.'
+  let tone = 'missing'
+  if (result.status === 'unconnected') {
+    heading = 'Front USB-C will not work.'
+    tone = 'warn'
+  } else if (!pcCase) {
+    heading = 'No case for the front USB-C port.'
+  } else if (pcCase.frontUsbC && !motherboard) {
+    heading = 'No motherboard for the front USB-C port.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function DriveBayStatus({
   drive,
   pcCase,
@@ -1137,6 +1200,7 @@ export default function App() {
       psuFormFactor: checkPsuFormFactor(psu, pcCase),
       radiator: checkRadiatorSize(cooler, pcCase),
       displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
+      frontUsbC: checkFrontUsbC(motherboard, pcCase),
     },
   )
   const socketPrompt = missingPartPrompt(
@@ -1323,7 +1387,9 @@ export default function App() {
           covers the estimated draw, shows that estimate as a percentage of
           the supply, and covers the graphics card's power connectors, that
           the case supports
-          the motherboard and the power supply form factor, that the cooler
+          the motherboard and the power supply form factor, that a front
+          USB-C port on the case connects to an internal USB-C header on the
+          motherboard, that the cooler
           and graphics card fit the case, that the graphics card is no wider
           than the case's expansion slots, that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
@@ -1332,7 +1398,8 @@ export default function App() {
           display. A line at the top of the build counts any
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
-          supply. Options that conflict with the parts already
+          supply, and a front USB-C port whose motherboard has no internal
+          header. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
@@ -1425,7 +1492,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2 · ${part.sataPorts} SATA · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2 · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -1519,7 +1586,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -1631,6 +1698,7 @@ export default function App() {
         {checkedOrMissing(formFactorPrompt, motherboard, (part) => (
           <FormFactorStatus motherboard={part} pcCase={pcCase} />
         ))}
+        <FrontUsbCStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
         <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />

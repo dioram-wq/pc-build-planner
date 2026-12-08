@@ -38,6 +38,7 @@ function board(
   formFactor: BoardFormFactor = 'ATX',
   dimmSlots = 4,
   maxMemoryGb = 192,
+  frontUsbCHeader = true,
 ): Motherboard {
   return {
     id: `board-${socket}-${memoryType}`,
@@ -49,6 +50,7 @@ function board(
     formFactor,
     dimmSlots,
     maxMemoryGb,
+    frontUsbCHeader,
   }
 }
 
@@ -115,6 +117,7 @@ function chassis(
   bays25 = 4,
   bays35 = 2,
   expansionSlots = 7,
+  frontUsbC = true,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -127,6 +130,7 @@ function chassis(
     bays25,
     bays35,
     expansionSlots,
+    frontUsbC,
   }
 }
 

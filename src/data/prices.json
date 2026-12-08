@@ -6,6 +6,7 @@
   "cpu-265k": 379,
   "board-b650": 179,
   "board-b550": 149,
+  "board-b550m": 89,
   "board-z790": 229,
   "board-z890": 399,
   "mem-ddr5-6000": 109,
