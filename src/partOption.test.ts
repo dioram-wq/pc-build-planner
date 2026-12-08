@@ -345,6 +345,40 @@ describe('checkPartOption', () => {
       )
     })
 
+    it('leaves a front USB-C mismatch unmarked', () => {
+      const motherboard = {
+        ...board('AM4', 'Gigabyte B550M DS3H', 'DDR4'),
+        frontUsbCHeader: false,
+      }
+      const withPort = {
+        ...chassis(355, 170, 'Fractal Design North'),
+        frontUsbC: true,
+      }
+      const withoutPort = {
+        ...chassis(270, 61, 'SilverStone SUGO SG13'),
+        frontUsbC: false,
+      }
+      const unlisted = {
+        ...chassis(355, 170, 'Mystery case'),
+        frontUsbC: undefined,
+      } as unknown as Case
+      const build = selected({ motherboard, case: withPort })
+
+      expect(checkPartOption('motherboard', motherboard, build)).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', withPort, build)).toEqual(compatible)
+      expect(
+        checkPartOption('case', withoutPort, selected({ motherboard })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('motherboard', motherboard, selected({ case: unlisted })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', unlisted, selected({ motherboard })),
+      ).toEqual(compatible)
+    })
+
     it('leaves a kit faster than the supported speed unmarked', () => {
       const memory = { ...kit('DDR5', 'Fast kit'), speedMt: 7200 }
       const motherboard = { ...board('AM5', 'Board'), maxMemorySpeedMt: 6000 }

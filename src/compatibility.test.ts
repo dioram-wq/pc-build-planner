@@ -6,6 +6,7 @@ import {
   checkCpuSocket,
   checkDisplayOutput,
   checkDriveBays,
+  checkFrontUsbC,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
   checkMemoryCapacity,
@@ -4167,5 +4168,251 @@ describe('sample graphics card slot widths', () => {
     expect(checkGpuSlotWidth(card4090, sg13).status).toBe('too-wide')
     expect(checkGpuSlotWidth(card4090, lancool).status).toBe('ok')
     expect(checkGpuSlotWidth(card4090, h510).status).toBe('ok')
+  })
+})
+
+describe('checkFrontUsbC', () => {
+  const north = () => ({
+    name: 'Fractal Design North',
+    frontUsbC: true,
+  })
+  const sg13 = () => ({
+    name: 'SilverStone SUGO SG13',
+    frontUsbC: false,
+  })
+  const b650 = () => ({
+    name: 'ASUS TUF Gaming B650-PLUS',
+    frontUsbCHeader: true,
+  })
+  const ds3h = () => ({
+    name: 'Gigabyte B550M DS3H',
+    frontUsbCHeader: false,
+  })
+
+  it('accepts a front USB-C port when the motherboard has the header', () => {
+    expect(checkFrontUsbC(b650(), north())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('accepts a case with no front USB-C port', () => {
+    expect(checkFrontUsbC(b650(), sg13())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkFrontUsbC(ds3h(), sg13())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkFrontUsbC(null, sg13())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkFrontUsbC({ name: 'Mystery board' }, sg13())).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('warns when the case has a front USB-C port and the motherboard has no header', () => {
+    expect(checkFrontUsbC(ds3h(), north())).toEqual({
+      status: 'unconnected',
+      issues: [
+        {
+          code: 'front-usb-c-unconnected',
+          message:
+            'Fractal Design North has a front USB-C port, but Gigabyte B550M DS3H has no internal USB-C header. The port will not work.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a case when none is selected', () => {
+    expect(checkFrontUsbC(b650(), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-c-missing',
+          message: 'Select a case to check the front USB-C port.',
+        },
+      ],
+    })
+    expect(checkFrontUsbC(null, null).issues[0]?.message).toBe(
+      'Select a case to check the front USB-C port.',
+    )
+  })
+
+  it('asks for a motherboard when the case has a front USB-C port and none is selected', () => {
+    expect(checkFrontUsbC(null, north())).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-c-missing',
+          message: 'Select a motherboard to check the front USB-C header.',
+        },
+      ],
+    })
+  })
+
+  it('reports a case that does not list whether it has a front USB-C port', () => {
+    expect(checkFrontUsbC(b650(), { name: 'Mystery case' })).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-c-missing',
+          message:
+            'Mystery case does not list whether it has a front USB-C port.',
+        },
+      ],
+    })
+    expect(
+      checkFrontUsbC(b650(), { name: 'Mystery case', frontUsbC: null })
+        .issues[0]?.message,
+    ).toBe('Mystery case does not list whether it has a front USB-C port.')
+    expect(
+      checkFrontUsbC(null, { name: 'Mystery case' }).issues[0]?.message,
+    ).toBe('Mystery case does not list whether it has a front USB-C port.')
+  })
+
+  it('reports a motherboard that does not list an internal USB-C header', () => {
+    expect(checkFrontUsbC({ name: 'Mystery board' }, north())).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-c-missing',
+          message: 'Mystery board does not list an internal USB-C header.',
+        },
+      ],
+    })
+    expect(
+      checkFrontUsbC(
+        { name: 'Mystery board', frontUsbCHeader: null },
+        north(),
+      ).issues[0]?.message,
+    ).toBe('Mystery board does not list an internal USB-C header.')
+  })
+
+  it('reports both parts when neither lists front USB-C data', () => {
+    expect(
+      checkFrontUsbC({ name: 'Mystery board' }, { name: 'Mystery case' }),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-c-missing',
+          message:
+            'Mystery case does not list whether it has a front USB-C port, and Mystery board does not list an internal USB-C header.',
+        },
+      ],
+    })
+  })
+
+  it('treats a non-boolean flag as missing data', () => {
+    for (const frontUsbC of [0, 1, 'yes'] as unknown as boolean[]) {
+      const result = checkFrontUsbC(b650(), {
+        name: 'Odd case',
+        frontUsbC,
+      })
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd case does not list whether it has a front USB-C port.',
+      )
+    }
+
+    for (const frontUsbCHeader of [0, 1, 'yes'] as unknown as boolean[]) {
+      const result = checkFrontUsbC(
+        { name: 'Odd board', frontUsbCHeader },
+        north(),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd board does not list an internal USB-C header.',
+      )
+    }
+  })
+})
+
+describe('sample front USB-C', () => {
+  it('records a header on every motherboard and a front port on every case', () => {
+    expect(motherboards.length).toBeGreaterThan(0)
+    for (const part of motherboards) {
+      expect(typeof part.frontUsbCHeader).toBe('boolean')
+    }
+
+    expect(cases.length).toBeGreaterThan(0)
+    for (const part of cases) {
+      expect(typeof part.frontUsbC).toBe('boolean')
+    }
+  })
+
+  it('connects the sample cases that have a front port to a board with a header', () => {
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    const north = cases.find((part) => part.id === 'case-north')
+    const lancool = cases.find((part) => part.id === 'case-lancool')
+    const h510 = cases.find((part) => part.id === 'case-h510')
+    const nr200 = cases.find((part) => part.id === 'case-nr200')
+    if (!b650 || !north || !lancool || !h510 || !nr200) {
+      throw new Error('expected the sample USB-C cases and the B650-PLUS')
+    }
+
+    expect(b650.frontUsbCHeader).toBe(true)
+    for (const pcCase of [north, lancool, h510, nr200]) {
+      expect(pcCase.frontUsbC).toBe(true)
+      expect(checkFrontUsbC(b650, pcCase)).toEqual({
+        status: 'ok',
+        issues: [],
+      })
+    }
+  })
+
+  it('accepts the SG13 because it has no front USB-C port', () => {
+    const sg13 = cases.find((part) => part.id === 'case-sg13')
+    if (!sg13) throw new Error('expected the SG13 in the catalog')
+
+    expect(sg13.frontUsbC).toBe(false)
+    for (const part of motherboards) {
+      expect(checkFrontUsbC(part, sg13)).toEqual({
+        status: 'ok',
+        issues: [],
+      })
+    }
+  })
+
+  it('warns when the B550M DS3H is paired with a case that has a front USB-C port', () => {
+    const ds3h = motherboards.find((part) => part.id === 'board-b550m')
+    const north = cases.find((part) => part.id === 'case-north')
+    const sg13 = cases.find((part) => part.id === 'case-sg13')
+    if (!ds3h || !north || !sg13) {
+      throw new Error('expected the B550M DS3H, the North, and the SG13')
+    }
+
+    expect(ds3h.frontUsbCHeader).toBe(false)
+    expect(checkFrontUsbC(ds3h, north)).toEqual({
+      status: 'unconnected',
+      issues: [
+        {
+          code: 'front-usb-c-unconnected',
+          message:
+            'Fractal Design North has a front USB-C port, but Gigabyte B550M DS3H has no internal USB-C header. The port will not work.',
+        },
+      ],
+    })
+    expect(checkFrontUsbC(ds3h, sg13).status).toBe('ok')
+
+    for (const part of cases) {
+      const result = checkFrontUsbC(ds3h, part)
+      if (part.frontUsbC) {
+        expect(result.status).toBe('unconnected')
+      } else {
+        expect(result.status).toBe('ok')
+      }
+    }
+
+    for (const part of motherboards) {
+      if (part.id === 'board-b550m') continue
+      expect(part.frontUsbCHeader).toBe(true)
+      expect(checkFrontUsbC(part, north).status).toBe('ok')
+    }
   })
 })

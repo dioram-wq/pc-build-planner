@@ -1156,4 +1156,70 @@ describe('buildStatusSummary', () => {
       { level: 'ok', text: 'All checks pass' },
     )
   })
+
+  it('ignores a front USB-C port the motherboard cannot connect', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.frontUsbC = checkFrontUsbC(
+      { name: 'Gigabyte B550M DS3H', frontUsbCHeader: false },
+      { name: 'Fractal Design North', frontUsbC: true },
+    )
+    expect(checks.frontUsbC.status).toBe('unconnected')
+    expect(checks.frontUsbC.issues.map((issue) => issue.code)).toEqual([
+      'front-usb-c-unconnected',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.frontUsbC = checkFrontUsbC(
+      { name: 'ASUS TUF Gaming B650-PLUS', frontUsbCHeader: true },
+      { name: 'SilverStone SUGO SG13', frontUsbC: false },
+    )
+    expect(checks.frontUsbC.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores missing front USB-C data', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.frontUsbC = checkFrontUsbC(
+      { name: 'Mystery board' },
+      { name: 'Mystery case' },
+    )
+    expect(checks.frontUsbC.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.frontUsbC = checkFrontUsbC(null, null)
+    expect(checks.frontUsbC.issues.map((issue) => issue.code)).toEqual([
+      'front-usb-c-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('still counts another conflict when the front USB-C port will not work', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.frontUsbC = checkFrontUsbC(
+      { name: 'Gigabyte B550M DS3H', frontUsbCHeader: false },
+      { name: 'Fractal Design North', frontUsbC: true },
+    )
+
+    expect(checks.frontUsbC.status).toBe('unconnected')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
 })

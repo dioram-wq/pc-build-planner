@@ -2840,4 +2840,133 @@ describe('PriceBreakdown', () => {
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
   })
+
+  it('connects a front USB-C port when the motherboard has the header', () => {
+    render(<App />)
+
+    const connected = screen.getByText(
+      "Compatible. Fractal Design North's front USB-C port connects to ASUS TUF Gaming B650-PLUS.",
+    )
+    expect(connected.className).toContain('ok')
+    expect(screen.queryByText('Front USB-C will not work.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · USB-C header · $179',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · $140',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('accepts a case with no front USB-C port', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    const note = screen.getByText(
+      'Compatible. SilverStone SUGO SG13 has no front USB-C port.',
+    )
+    expect(note.className).toContain('ok')
+    expect(screen.queryByText('Front USB-C will not work.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · $70 — incompatible: ATX motherboard, 70mm cooler',
+      }),
+    ).toBeTruthy()
+  })
+
+  it('warns when the case front USB-C port has no motherboard header', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550m' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    const warning = screen.getByText('Front USB-C will not work.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'Fractal Design North has a front USB-C port, but Gigabyte B550M DS3H has no internal USB-C header. The port will not work.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · 4 SATA · no USB-C header · $89',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · $140',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. SilverStone SUGO SG13 has no front USB-C port.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Front USB-C will not work.')).toBeNull()
+  })
+
+  it('asks for the case or the motherboard when front USB-C data is missing', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText('No case for the front USB-C port.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Select a case to check the front USB-C port.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-north' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText('No motherboard for the front USB-C port.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Select a motherboard to check the front USB-C header.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+  })
 })
