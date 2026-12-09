@@ -252,7 +252,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · USB-C header · $179 — incompatible: case supports Mini-ITX',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · $179 — incompatible: case supports Mini-ITX',
       }),
     ).toBeTruthy()
     expect(
@@ -273,7 +273,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · USB-C header · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · $179',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -345,7 +345,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · 4 SATA · USB-C header · $99 — incompatible: 4 modules',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · $99 — incompatible: 4 modules',
       }),
     ).toBeTruthy()
     expect(
@@ -402,7 +402,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · 4 SATA · USB-C header · $99 — incompatible: 128GB memory',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · $99 — incompatible: 128GB memory',
       }),
     ).toBeTruthy()
 
@@ -1422,7 +1422,7 @@ describe('App', () => {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
-      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · 6 SATA · USB-C header · $149 — incompatible: socket AM5, memory DDR5',
+      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · $149 — incompatible: socket AM5, memory DDR5',
     })
 
     expect(compatibleCpu.className).not.toContain('incompatible')
@@ -1437,7 +1437,7 @@ describe('App', () => {
     expect(screen.getByRole('option', { name: 'No storage' })).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'WD Black SN770 1TB · M.2 NVMe · $70',
+        name: 'WD Black SN770 1TB · M.2 NVMe · PCIe 4.0 · $70',
       }).className,
     ).not.toContain('incompatible')
 
@@ -1453,7 +1453,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · USB-C header · $179 — incompatible: socket AM4',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · $179 — incompatible: socket AM4',
       }),
     ).toBeTruthy()
   })
@@ -2854,7 +2854,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · 4 SATA · USB-C header · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2912,7 +2912,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · 4 SATA · no USB-C header · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(

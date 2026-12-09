@@ -17,6 +17,7 @@ import {
   checkMemorySpeed,
   checkMemoryType,
   checkMotherboardFormFactor,
+  checkNvmePcie,
   checkPowerSupply,
   checkPsuFormFactor,
   psuLoadIndicator,
@@ -26,6 +27,7 @@ import {
   formatDriveBayCount,
   formatExpansionSlots,
   formatFormFactorList,
+  formatPcieGeneration,
   formatMemorySpeed,
   formatModuleCount,
   formatPsuFormFactorList,
@@ -89,6 +91,26 @@ function listedMemorySpeed(speedMt: number | null | undefined): number | null {
 
 function frontUsbCHeaderLabel(header: boolean): string {
   return header ? 'USB-C header' : 'no USB-C header'
+}
+
+function listedPcieGeneration(
+  generation: number | null | undefined,
+): 3 | 4 | 5 | null {
+  if (generation === 3 || generation === 4 || generation === 5) return generation
+  return null
+}
+
+function m2PcieLabel(generation: number | null | undefined): string {
+  const listed = listedPcieGeneration(generation)
+  if (listed == null) return ''
+  return ` · ${formatPcieGeneration(listed)}`
+}
+
+function driveInterfaceLabel(drive: StorageDrive): string {
+  const generation =
+    drive.interface === 'M.2 NVMe' ? m2PcieLabel(drive.pcieGen) : ''
+  const size = drive.formFactor === 'M.2' ? '' : ` · ${drive.formFactor}`
+  return `${drive.interface}${generation}${size}`
 }
 
 function frontUsbCPortLabel(port: boolean): string {
@@ -1036,6 +1058,59 @@ function StorageStatus({
   )
 }
 
+function NvmePcieStatus({
+  drive,
+  motherboard,
+}: {
+  drive: StorageDrive | null
+  motherboard: Motherboard
+}) {
+  const result = checkNvmePcie(drive, motherboard)
+  const driveGen = drive ? listedPcieGeneration(drive.pcieGen) : null
+  const boardGen = listedPcieGeneration(motherboard.m2PcieGen)
+
+  if (result.status === 'ok' && drive?.interface === 'SATA') {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${drive.name} (SATA) does not use an M.2 PCIe lane.`}
+      </p>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    drive?.interface === 'M.2 NVMe' &&
+    driveGen != null &&
+    boardGen != null
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${drive.name} (${formatPcieGeneration(driveGen)}) fits ${motherboard.name} (${formatPcieGeneration(boardGen)} M.2).`}
+      </p>
+    )
+  }
+
+  let heading = 'PCIe generation unknown.'
+  let tone = 'missing'
+  if (result.status === 'newer') {
+    heading = 'Runs at a slower speed.'
+    tone = 'warn'
+  } else if (!drive) {
+    heading = 'No drive selected.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function PriceBreakdown({
   slots,
   budgetInput = '',
@@ -1201,6 +1276,8 @@ export default function App() {
       radiator: checkRadiatorSize(cooler, pcCase),
       displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
       frontUsbC: checkFrontUsbC(motherboard, pcCase),
+      nvmePcie:
+        motherboard != null ? checkNvmePcie(drive, motherboard) : null,
     },
   )
   const socketPrompt = missingPartPrompt(
@@ -1393,13 +1470,16 @@ export default function App() {
           and graphics card fit the case, that the graphics card is no wider
           than the case's expansion slots, that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
-          interface, that 2.5" and 3.5" drives fit the case's drive bays,
+          interface, that an NVMe drive newer than the motherboard's M.2
+          slots still runs at the slower speed, that 2.5" and 3.5" drives
+          fit the case's drive bays,
           and that the processor or a graphics card can drive a
           display. A line at the top of the build counts any
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
-          supply, and a front USB-C port whose motherboard has no internal
-          header. Options that conflict with the parts already
+          supply, a front USB-C port whose motherboard has no internal
+          header, and an NVMe drive newer than the motherboard's M.2
+          slots. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
@@ -1492,7 +1572,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2 · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${m2PcieLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -1626,7 +1706,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.interface}${part.formFactor === 'M.2' ? '' : ` · ${part.formFactor}`} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${driveInterfaceLabel(part)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('storage', part, selected).conflicts}
                 />
               ))}
@@ -1704,7 +1784,10 @@ export default function App() {
         <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
         <RadiatorStatus cooler={cooler} pcCase={pcCase} />
         {checkedOrMissing(storagePrompt, motherboard, (part) => (
-          <StorageStatus drive={drive} motherboard={part} />
+          <>
+            <StorageStatus drive={drive} motherboard={part} />
+            <NvmePcieStatus drive={drive} motherboard={part} />
+          </>
         ))}
         <DriveBayStatus drive={drive} pcCase={pcCase} />
       </section>

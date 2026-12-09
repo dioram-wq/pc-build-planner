@@ -2,6 +2,8 @@ export type CpuSocket = 'AM4' | 'AM5' | 'LGA1700' | 'LGA1851'
 
 export type MemoryType = 'DDR4' | 'DDR5'
 
+export type PcieGeneration = 3 | 4 | 5
+
 export type BoardFormFactor = 'ATX' | 'Micro-ATX' | 'Mini-ITX'
 
 export type PsuFormFactor = 'ATX' | 'SFX' | 'SFX-L'
@@ -21,6 +23,7 @@ export type Motherboard = {
   socket: CpuSocket
   memoryType: MemoryType
   m2Slots: number
+  m2PcieGen?: PcieGeneration | null
   sataPorts: number
   formFactor: BoardFormFactor
   dimmSlots: number
@@ -1252,6 +1255,7 @@ export type StorageDrive = {
   name: string
   interface: StorageInterface
   formFactor: DriveFormFactor
+  pcieGen?: PcieGeneration | null
 }
 
 export type StorageStatus = 'ok' | 'unsupported' | 'missing'
@@ -1926,4 +1930,122 @@ function missingFrontUsbCMessage(
   }
 
   return `${boardName} does not list an internal USB-C header.`
+}
+
+export function formatPcieGeneration(generation: number): string {
+  return `PCIe ${generation}.0`
+}
+
+function listedPcieGeneration(
+  value: number | null | undefined,
+): PcieGeneration | null {
+  if (value === 3 || value === 4 || value === 5) return value
+  return null
+}
+
+export type NvmePcieStatus = 'ok' | 'newer' | 'missing'
+
+export type NvmePcieIssue = {
+  code: 'nvme-pcie-newer' | 'nvme-pcie-missing'
+  message: string
+}
+
+export type NvmePcieCheck = {
+  status: NvmePcieStatus
+  linkGen: PcieGeneration | null
+  issues: NvmePcieIssue[]
+}
+
+export type NvmePcieDrive = {
+  name: string
+  interface: StorageInterface
+  pcieGen?: number | null
+}
+
+export type NvmePcieBoard = {
+  name: string
+  m2PcieGen?: number | null
+}
+
+function missingNvmePcieCheck(message: string): NvmePcieCheck {
+  return {
+    status: 'missing',
+    linkGen: null,
+    issues: [{ code: 'nvme-pcie-missing', message }],
+  }
+}
+
+export function checkNvmePcie(
+  drive: NvmePcieDrive | null,
+  motherboard: NvmePcieBoard | null,
+): NvmePcieCheck {
+  if (!drive) {
+    return missingNvmePcieCheck(
+      'Select a drive to check its PCIe generation against the motherboard.',
+    )
+  }
+
+  if (drive.interface !== 'M.2 NVMe') {
+    return { status: 'ok', linkGen: null, issues: [] }
+  }
+
+  const driveGen = listedPcieGeneration(drive.pcieGen)
+  const boardGen = motherboard
+    ? listedPcieGeneration(motherboard.m2PcieGen)
+    : null
+
+  if (!motherboard) {
+    if (driveGen == null) {
+      return missingNvmePcieCheck(
+        `${drive.name} does not list a PCIe generation.`,
+      )
+    }
+
+    return missingNvmePcieCheck(
+      'Select a motherboard to check the M.2 PCIe generation.',
+    )
+  }
+
+  if (driveGen == null || boardGen == null) {
+    return missingNvmePcieCheck(
+      missingNvmePcieMessage(
+        drive.name,
+        motherboard.name,
+        driveGen != null,
+        boardGen != null,
+      ),
+    )
+  }
+
+  if (driveGen > boardGen) {
+    return {
+      status: 'newer',
+      linkGen: boardGen,
+      issues: [
+        {
+          code: 'nvme-pcie-newer',
+          message: `${drive.name} (${formatPcieGeneration(driveGen)}) is newer than the M.2 slots on ${motherboard.name} support (${formatPcieGeneration(boardGen)}). It will run at ${formatPcieGeneration(boardGen)}.`,
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', linkGen: driveGen, issues: [] }
+}
+
+function missingNvmePcieMessage(
+  driveName: string,
+  boardName: string,
+  driveListed: boolean,
+  boardListed: boolean,
+): string {
+  if (!driveListed && !boardListed) {
+    return `${driveName} does not list a PCIe generation, and ${boardName} does not list an M.2 PCIe generation.`
+  }
+
+  if (!driveListed) {
+    return `${driveName} does not list a PCIe generation.`
+  }
+
+  return `${boardName} does not list an M.2 PCIe generation.`
 }

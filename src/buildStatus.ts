@@ -18,6 +18,7 @@ import type {
   DriveBayCheck,
   GpuSlotWidthCheck,
   FrontUsbCCheck,
+  NvmePcieCheck,
 } from './compatibility.ts'
 
 export type BuildStatusLevel = 'start' | 'ok' | 'issue'
@@ -50,6 +51,7 @@ export type BuildStatusChecks = {
   radiator: RadiatorCheck | null
   displayOutput: DisplayOutputCheck | null
   frontUsbC: FrontUsbCCheck | null
+  nvmePcie: NvmePcieCheck | null
 }
 
 // Hard conflicts only. A tight supply, a memory kit faster than the
@@ -62,15 +64,19 @@ export type BuildStatusChecks = {
 // does not list integrated graphics, an M.2 drive, a build with no
 // 2.5" or 3.5" drive, drive bays the parts do not list, a graphics
 // card slot width or case expansion slot count the parts do not list,
-// a front USB-C port the motherboard cannot connect, and front USB-C
-// data the parts do not list, stay on the detail lines and do not
-// count as compatibility issues.
+// a front USB-C port the motherboard cannot connect, front USB-C
+// data the parts do not list, an NVMe drive newer than the
+// motherboard's M.2 slots, and an NVMe PCIe generation the parts do
+// not list stay on the detail lines and do not count as
+// compatibility issues.
 // The load percentage beside the wattage check is a separate line and
 // is not one of these issues. An air cooler skips the radiator check.
 // A build with no cooler selected skips the thermal check. A build
 // with no graphics card selected skips the slot-width check. A
 // selected graphics card covers display output. A case with no front
-// USB-C port does not need a motherboard header.
+// USB-C port does not need a motherboard header. A SATA drive does
+// not use an M.2 PCIe lane. An NVMe drive that is no newer than the
+// motherboard's fastest M.2 slot runs at its own generation.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'memory-mismatch',
@@ -131,6 +137,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.radiator?.issues,
     checks.displayOutput?.issues,
     checks.frontUsbC?.issues,
+    checks.nvmePcie?.issues,
   ]
 
   let count = 0

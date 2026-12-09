@@ -16,6 +16,7 @@ import {
   checkDriveBays,
   checkFrontUsbC,
   checkGpuSlotWidth,
+  checkNvmePcie,
   checkRadiatorSize,
   checkStorageInterface,
   type BoardFormFactor,
@@ -179,6 +180,7 @@ function checksFor(parts: {
     displayOutput: checkDisplayOutput(parts.cpu, parts.gpu),
     gpuSlotWidth: checkGpuSlotWidth(parts.gpu, parts.pcCase),
     frontUsbC: checkFrontUsbC(parts.motherboard, parts.pcCase),
+    nvmePcie: checkNvmePcie(parts.storage, parts.motherboard),
     driveBays: checkDriveBays(
       parts.storage ? [parts.storage] : [],
       parts.pcCase,
@@ -221,6 +223,7 @@ describe('buildStatusSummary', () => {
           gpuSlotWidth: null,
           driveBays: null,
           frontUsbC: null,
+          nvmePcie: null,
         },
       ),
     ).toEqual({
@@ -249,6 +252,7 @@ describe('buildStatusSummary', () => {
       gpuSlotWidth: null,
       driveBays: null,
       frontUsbC: null,
+      nvmePcie: null,
     }
 
     expect(
@@ -293,6 +297,7 @@ describe('buildStatusSummary', () => {
         gpuSlotWidth: null,
         driveBays: null,
         frontUsbC: null,
+        nvmePcie: null,
       },
     )
 
