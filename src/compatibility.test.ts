@@ -13,6 +13,7 @@ import {
   checkMemorySpeed,
   checkMemoryType,
   checkMotherboardFormFactor,
+  checkNvmePcie,
   checkPowerSupply,
   checkPsuFormFactor,
   PSU_HIGH_LOAD_PERCENT,
@@ -4413,6 +4414,255 @@ describe('sample front USB-C', () => {
       if (part.id === 'board-b550m') continue
       expect(part.frontUsbCHeader).toBe(true)
       expect(checkFrontUsbC(part, north).status).toBe('ok')
+    }
+  })
+})
+
+describe('checkNvmePcie', () => {
+  const nvme = (pcieGen?: number | null, name = 'Sample NVMe') => ({
+    name,
+    interface: 'M.2 NVMe' as const,
+    pcieGen,
+  })
+  const board = (m2PcieGen?: number | null, name = 'Sample motherboard') => ({
+    name,
+    m2PcieGen,
+  })
+
+  it('accepts an NVMe drive that matches the motherboard M.2 generation', () => {
+    expect(checkNvmePcie(nvme(4, 'WD Black SN770 1TB'), board(4, 'Gigabyte Z790 Aorus Elite'))).toEqual({
+      status: 'ok',
+      linkGen: 4,
+      issues: [],
+    })
+  })
+
+  it('accepts an older NVMe drive and keeps the drive generation', () => {
+    expect(
+      checkNvmePcie(
+        nvme(4, 'WD Black SN770 1TB'),
+        board(5, 'ASUS TUF Gaming B650-PLUS'),
+      ),
+    ).toEqual({
+      status: 'ok',
+      linkGen: 4,
+      issues: [],
+    })
+    expect(checkNvmePcie(nvme(3), board(5)).linkGen).toBe(3)
+  })
+
+  it('accepts a SATA drive without comparing PCIe generations', () => {
+    expect(
+      checkNvmePcie(
+        { name: 'Samsung 870 EVO 1TB', interface: 'SATA', pcieGen: 5 },
+        board(3),
+      ),
+    ).toEqual({ status: 'ok', linkGen: null, issues: [] })
+    expect(
+      checkNvmePcie(
+        { name: 'Samsung 870 EVO 1TB', interface: 'SATA' },
+        null,
+      ),
+    ).toEqual({ status: 'ok', linkGen: null, issues: [] })
+  })
+
+  it('warns when the NVMe drive is newer than the M.2 slots and names the slower speed', () => {
+    expect(
+      checkNvmePcie(
+        nvme(5, 'Crucial T705 1TB'),
+        board(4, 'Gigabyte Z790 Aorus Elite'),
+      ),
+    ).toEqual({
+      status: 'newer',
+      linkGen: 4,
+      issues: [
+        {
+          code: 'nvme-pcie-newer',
+          message:
+            'Crucial T705 1TB (PCIe 5.0) is newer than the M.2 slots on Gigabyte Z790 Aorus Elite support (PCIe 4.0). It will run at PCIe 4.0.',
+        },
+      ],
+    })
+    expect(checkNvmePcie(nvme(4), board(3)).status).toBe('newer')
+    expect(checkNvmePcie(nvme(4), board(3)).linkGen).toBe(3)
+  })
+
+  it('asks for a drive when none is selected', () => {
+    expect(checkNvmePcie(null, board(5))).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'nvme-pcie-missing',
+          message:
+            'Select a drive to check its PCIe generation against the motherboard.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a motherboard when an NVMe drive lists a generation and none is selected', () => {
+    expect(checkNvmePcie(nvme(5, 'Crucial T705 1TB'), null)).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'nvme-pcie-missing',
+          message: 'Select a motherboard to check the M.2 PCIe generation.',
+        },
+      ],
+    })
+  })
+
+  it('reports a drive that does not list a PCIe generation', () => {
+    expect(checkNvmePcie(nvme(undefined, 'Bare NVMe'), board(4))).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'nvme-pcie-missing',
+          message: 'Bare NVMe does not list a PCIe generation.',
+        },
+      ],
+    })
+    expect(checkNvmePcie(nvme(null, 'Bare NVMe'), board(4)).issues[0]?.message).toBe(
+      'Bare NVMe does not list a PCIe generation.',
+    )
+    expect(checkNvmePcie(nvme(undefined, 'Bare NVMe'), null).issues[0]?.message).toBe(
+      'Bare NVMe does not list a PCIe generation.',
+    )
+  })
+
+  it('reports a motherboard that does not list an M.2 PCIe generation', () => {
+    expect(
+      checkNvmePcie(nvme(4, 'WD Black SN770 1TB'), board(undefined, 'Mystery board')),
+    ).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'nvme-pcie-missing',
+          message: 'Mystery board does not list an M.2 PCIe generation.',
+        },
+      ],
+    })
+    expect(
+      checkNvmePcie(nvme(4), board(null, 'Mystery board')).issues[0]?.message,
+    ).toBe('Mystery board does not list an M.2 PCIe generation.')
+  })
+
+  it('reports both parts when neither lists a PCIe generation', () => {
+    expect(
+      checkNvmePcie(nvme(undefined, 'Bare NVMe'), board(undefined, 'Mystery board')),
+    ).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'nvme-pcie-missing',
+          message:
+            'Bare NVMe does not list a PCIe generation, and Mystery board does not list an M.2 PCIe generation.',
+        },
+      ],
+    })
+  })
+
+  it('treats a generation other than 3, 4, or 5 as missing data', () => {
+    for (const pcieGen of [0, 2, 6, 4.5, Number.NaN]) {
+      const result = checkNvmePcie(nvme(pcieGen, 'Odd drive'), board(4))
+      expect(result.status).toBe('missing')
+      expect(result.linkGen).toBeNull()
+      expect(result.issues[0]?.message).toBe(
+        'Odd drive does not list a PCIe generation.',
+      )
+    }
+
+    for (const m2PcieGen of [0, 2, 6, 4.5, Number.NaN]) {
+      const result = checkNvmePcie(nvme(4, 'WD Black SN770 1TB'), board(m2PcieGen, 'Odd board'))
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd board does not list an M.2 PCIe generation.',
+      )
+    }
+  })
+})
+
+describe('sample NVMe PCIe generation', () => {
+  it('records a generation on every NVMe drive and every motherboard M.2 slot', () => {
+    const generations = [3, 4, 5]
+
+    const nvme = storage.filter((part) => part.interface === 'M.2 NVMe')
+    expect(nvme.length).toBeGreaterThan(0)
+    for (const part of nvme) {
+      expect(generations).toContain(part.pcieGen)
+    }
+
+    for (const part of storage) {
+      if (part.interface === 'SATA') expect('pcieGen' in part).toBe(false)
+    }
+
+    expect(motherboards.length).toBeGreaterThan(0)
+    for (const part of motherboards) {
+      expect(generations).toContain(part.m2PcieGen)
+    }
+  })
+
+  it('runs the sample Gen4 drives at their own speed on every sample board', () => {
+    const sn770 = storage.find((part) => part.id === 'drive-sn770')
+    const pro = storage.find((part) => part.id === 'drive-990pro')
+    if (!sn770 || !pro) {
+      throw new Error('expected the SN770 and the 990 Pro in the catalog')
+    }
+
+    expect(sn770.pcieGen).toBe(4)
+    expect(pro.pcieGen).toBe(4)
+    for (const part of motherboards) {
+      expect(checkNvmePcie(sn770, part)).toEqual({
+        status: 'ok',
+        linkGen: 4,
+        issues: [],
+      })
+      expect(checkNvmePcie(pro, part).status).toBe('ok')
+    }
+  })
+
+  it('warns when the Crucial T705 is paired with a board whose M.2 slots are PCIe 4.0', () => {
+    const t705 = storage.find((part) => part.id === 'drive-t705')
+    const z790 = motherboards.find((part) => part.id === 'board-z790')
+    const b550 = motherboards.find((part) => part.id === 'board-b550')
+    const ds3h = motherboards.find((part) => part.id === 'board-b550m')
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    const z890 = motherboards.find((part) => part.id === 'board-z890')
+    const b650m = motherboards.find((part) => part.id === 'board-b650m')
+    if (!t705 || !z790 || !b550 || !ds3h || !b650 || !z890 || !b650m) {
+      throw new Error('expected the T705 and the sample motherboards')
+    }
+
+    expect(t705.pcieGen).toBe(5)
+    expect(checkNvmePcie(t705, z790)).toEqual({
+      status: 'newer',
+      linkGen: 4,
+      issues: [
+        {
+          code: 'nvme-pcie-newer',
+          message:
+            'Crucial T705 1TB (PCIe 5.0) is newer than the M.2 slots on Gigabyte Z790 Aorus Elite support (PCIe 4.0). It will run at PCIe 4.0.',
+        },
+      ],
+    })
+    expect(checkNvmePcie(t705, b550).status).toBe('newer')
+    expect(checkNvmePcie(t705, ds3h).status).toBe('newer')
+    expect(b550.m2PcieGen).toBe(4)
+    expect(ds3h.m2PcieGen).toBe(4)
+    expect(z790.m2PcieGen).toBe(4)
+
+    for (const part of [b650, z890, b650m]) {
+      expect(part.m2PcieGen).toBe(5)
+      expect(checkNvmePcie(t705, part)).toEqual({
+        status: 'ok',
+        linkGen: 5,
+        issues: [],
+      })
     }
   })
 })

@@ -345,6 +345,63 @@ describe('checkPartOption', () => {
       )
     })
 
+    it('leaves an NVMe drive newer than the M.2 slots unmarked', () => {
+      const driveGen5 = {
+        ...drive('M.2 NVMe', 'Crucial T705 1TB'),
+        pcieGen: 5 as const,
+      }
+      const driveGen4 = {
+        ...drive('M.2 NVMe', 'WD Black SN770 1TB'),
+        pcieGen: 4 as const,
+      }
+      const gen4Board = {
+        ...board('LGA1700', 'Gigabyte Z790 Aorus Elite', 'DDR5'),
+        m2PcieGen: 4 as const,
+      }
+      const gen5Board = {
+        ...board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5'),
+        m2PcieGen: 5 as const,
+      }
+      const unlistedDrive = drive('M.2 NVMe', 'Bare NVMe')
+      const unlistedBoard = board('AM5', 'Mystery board')
+
+      expect(
+        checkPartOption(
+          'storage',
+          driveGen5,
+          selected({ motherboard: gen4Board, storage: driveGen5 }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          gen4Board,
+          selected({ motherboard: gen4Board, storage: driveGen5 }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'storage',
+          driveGen4,
+          selected({ motherboard: gen5Board, storage: driveGen4 }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'storage',
+          unlistedDrive,
+          selected({ motherboard: gen4Board, storage: unlistedDrive }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          unlistedBoard,
+          selected({ motherboard: unlistedBoard, storage: driveGen4 }),
+        ),
+      ).toEqual(compatible)
+    })
+
     it('leaves a front USB-C mismatch unmarked', () => {
       const motherboard = {
         ...board('AM4', 'Gigabyte B550M DS3H', 'DDR4'),

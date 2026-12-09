@@ -2969,4 +2969,121 @@ describe('PriceBreakdown', () => {
       }),
     ).toBeTruthy()
   })
+
+  it('accepts an NVMe drive that is no newer than the motherboard M.2 slots', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Compatible. WD Black SN770 1TB (PCIe 4.0) fits ASUS TUF Gaming B650-PLUS (PCIe 5.0 M.2).',
+      ).className,
+    ).toContain('ok')
+    expect(
+      screen.getByRole('option', {
+        name: 'WD Black SN770 1TB · M.2 NVMe · PCIe 4.0 · $70',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-t705' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Crucial T705 1TB (PCIe 5.0) fits ASUS TUF Gaming B650-PLUS (PCIe 5.0 M.2).',
+      ).className,
+    ).toContain('ok')
+    expect(screen.queryByText('Runs at a slower speed.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'Crucial T705 1TB · M.2 NVMe · PCIe 5.0 · $169',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('warns when an NVMe drive is newer than the motherboard M.2 slots', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-14600k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z790' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-t705' },
+    })
+
+    const warning = screen.getByText('Runs at a slower speed.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'Crucial T705 1TB (PCIe 5.0) is newer than the M.2 slots on Gigabyte Z790 Aorus Elite support (PCIe 4.0). It will run at PCIe 4.0.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Crucial T705 1TB · M.2 NVMe · PCIe 5.0 · $169',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · $229',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-sn770' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. WD Black SN770 1TB (PCIe 4.0) fits Gigabyte Z790 Aorus Elite (PCIe 4.0 M.2).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Runs at a slower speed.')).toBeNull()
+  })
+
+  it('asks for the drive when PCIe generation cannot be checked yet', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No drive selected.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Select a drive to check its PCIe generation against the motherboard.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('says a SATA drive does not use an M.2 PCIe lane', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: 'drive-870evo' },
+    })
+
+    const note = screen.getByText(
+      'Compatible. Samsung 870 EVO 1TB (SATA) does not use an M.2 PCIe lane.',
+    )
+    expect(note.className).toContain('ok')
+    expect(screen.queryByText('Runs at a slower speed.')).toBeNull()
+    expect(screen.queryByText('PCIe generation unknown.')).toBeNull()
+  })
 })

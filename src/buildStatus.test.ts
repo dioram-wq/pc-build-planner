@@ -1227,4 +1227,79 @@ describe('buildStatusSummary', () => {
       { level: 'issue', text: '1 compatibility issue' },
     )
   })
+
+  it('ignores an NVMe drive newer than the motherboard M.2 slots', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.nvmePcie = checkNvmePcie(
+      { name: 'Crucial T705 1TB', interface: 'M.2 NVMe', pcieGen: 5 },
+      { name: 'Gigabyte Z790 Aorus Elite', m2PcieGen: 4 },
+    )
+    expect(checks.nvmePcie.status).toBe('newer')
+    expect(checks.nvmePcie.issues.map((issue) => issue.code)).toEqual([
+      'nvme-pcie-newer',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.nvmePcie = checkNvmePcie(
+      { name: 'WD Black SN770 1TB', interface: 'M.2 NVMe', pcieGen: 4 },
+      { name: 'ASUS TUF Gaming B650-PLUS', m2PcieGen: 5 },
+    )
+    expect(checks.nvmePcie.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.nvmePcie = checkNvmePcie(
+      { name: 'Samsung 870 EVO 1TB', interface: 'SATA' },
+      { name: 'Gigabyte Z790 Aorus Elite', m2PcieGen: 4 },
+    )
+    expect(checks.nvmePcie.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores a missing NVMe PCIe generation', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.nvmePcie = checkNvmePcie(
+      { name: 'Bare NVMe', interface: 'M.2 NVMe' },
+      { name: 'Mystery board' },
+    )
+    expect(checks.nvmePcie.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.nvmePcie = checkNvmePcie(null, { name: 'ASUS TUF Gaming B650-PLUS', m2PcieGen: 5 })
+    expect(checks.nvmePcie.issues.map((issue) => issue.code)).toEqual([
+      'nvme-pcie-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('still counts another conflict when an NVMe drive will run slower', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.nvmePcie = checkNvmePcie(
+      { name: 'Crucial T705 1TB', interface: 'M.2 NVMe', pcieGen: 5 },
+      { name: 'MSI MAG B550 Tomahawk', m2PcieGen: 4 },
+    )
+
+    expect(checks.nvmePcie.status).toBe('newer')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
 })
