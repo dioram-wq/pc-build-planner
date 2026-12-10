@@ -6,6 +6,7 @@ import {
   checkCpuSocket,
   checkDisplayOutput,
   checkDriveBays,
+  checkFanHeaders,
   checkFrontUsbC,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
@@ -4668,5 +4669,250 @@ describe('sample NVMe PCIe generation', () => {
         issues: [],
       })
     }
+  })
+})
+
+describe('checkFanHeaders', () => {
+  const pcCase = (includedFans?: number | null, name = 'Sample case') => ({
+    name,
+    includedFans,
+  })
+  const board = (fanHeaders?: number | null, name = 'Sample motherboard') => ({
+    name,
+    fanHeaders,
+  })
+
+  it('accepts included fans that fit the chassis headers', () => {
+    expect(
+      checkFanHeaders(
+        board(4, 'ASUS TUF Gaming B650-PLUS'),
+        pcCase(2, 'Fractal Design North'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts an exact header count', () => {
+    expect(
+      checkFanHeaders(
+        board(2, 'Gigabyte B550M DS3H'),
+        pcCase(2, 'Fractal Design North'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(checkFanHeaders(board(1), pcCase(1)).status).toBe('ok')
+  })
+
+  it('accepts a case that includes no fans without asking for a motherboard', () => {
+    expect(checkFanHeaders(null, pcCase(0, 'SilverStone SUGO SG13'))).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(
+      checkFanHeaders(
+        board(undefined, 'Mystery board'),
+        pcCase(0, 'SilverStone SUGO SG13'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('warns when the case includes more fans than the board has headers', () => {
+    expect(
+      checkFanHeaders(
+        board(2, 'Gigabyte B550M DS3H'),
+        pcCase(3, 'Lian Li Lancool 216'),
+      ),
+    ).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'fan-headers-short',
+          message:
+            'Lian Li Lancool 216 (3 fans) needs more chassis fan headers than Gigabyte B550M DS3H provides (2 fan headers). A splitter or hub can power the extra fan.',
+        },
+      ],
+    })
+  })
+
+  it('names every extra fan when the board lists no chassis headers', () => {
+    expect(checkFanHeaders(board(0, 'Bare board'), pcCase(2, 'Two-fan case'))).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'fan-headers-short',
+          message:
+            'Two-fan case (2 fans) needs more chassis fan headers than Bare board provides (no fan headers). A splitter or hub can power the extra fans.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a case when none is selected', () => {
+    expect(checkFanHeaders(board(4), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'fan-headers-missing',
+          message:
+            'Select a case to check its included fans against the motherboard fan headers.',
+        },
+      ],
+    })
+    expect(checkFanHeaders(null, null).issues[0]?.message).toBe(
+      'Select a case to check its included fans against the motherboard fan headers.',
+    )
+  })
+
+  it('asks for a motherboard when the case includes fans and none is selected', () => {
+    expect(checkFanHeaders(null, pcCase(2, 'Fractal Design North'))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'fan-headers-missing',
+          message: 'Select a motherboard to check the chassis fan headers.',
+        },
+      ],
+    })
+  })
+
+  it('reports a case that does not list included fans', () => {
+    expect(checkFanHeaders(board(4), pcCase(undefined, 'Mystery case'))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'fan-headers-missing',
+          message: 'Mystery case does not list how many fans it includes.',
+        },
+      ],
+    })
+    expect(
+      checkFanHeaders(board(4), pcCase(null, 'Mystery case')).issues[0]?.message,
+    ).toBe('Mystery case does not list how many fans it includes.')
+    expect(
+      checkFanHeaders(null, pcCase(undefined, 'Mystery case')).issues[0]?.message,
+    ).toBe('Mystery case does not list how many fans it includes.')
+  })
+
+  it('reports a motherboard that does not list chassis fan headers', () => {
+    expect(
+      checkFanHeaders(
+        board(undefined, 'Mystery board'),
+        pcCase(2, 'Fractal Design North'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'fan-headers-missing',
+          message: 'Mystery board does not list chassis fan headers.',
+        },
+      ],
+    })
+    expect(
+      checkFanHeaders(board(null, 'Mystery board'), pcCase(2)).issues[0]?.message,
+    ).toBe('Mystery board does not list chassis fan headers.')
+  })
+
+  it('reports both parts when neither lists a fan count', () => {
+    expect(
+      checkFanHeaders(
+        board(undefined, 'Mystery board'),
+        pcCase(undefined, 'Mystery case'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'fan-headers-missing',
+          message:
+            'Mystery case does not list how many fans it includes, and Mystery board does not list chassis fan headers.',
+        },
+      ],
+    })
+  })
+
+  it('treats a count that is not a whole number of zero or more as missing data', () => {
+    for (const includedFans of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkFanHeaders(board(4), pcCase(includedFans, 'Odd case'))
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.code).toBe('fan-headers-missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd case does not list how many fans it includes.',
+      )
+    }
+
+    for (const fanHeaders of [-1, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkFanHeaders(
+        board(fanHeaders, 'Odd board'),
+        pcCase(2, 'Fractal Design North'),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd board does not list chassis fan headers.',
+      )
+    }
+  })
+})
+
+describe('sample case fans and motherboard fan headers', () => {
+  it('records included fans on every case and chassis fan headers on every board', () => {
+    const headers: Record<string, number> = {
+      'board-b650': 4,
+      'board-b550': 6,
+      'board-b550m': 2,
+      'board-z790': 4,
+      'board-z890': 5,
+      'board-b650m': 3,
+    }
+    const fans: Record<string, number> = {
+      'case-north': 2,
+      'case-lancool': 3,
+      'case-h510': 2,
+      'case-nr200': 2,
+      'case-sg13': 0,
+    }
+
+    expect(Object.keys(headers)).toEqual(motherboards.map((part) => part.id))
+    for (const part of motherboards) {
+      expect(part.fanHeaders).toBe(headers[part.id])
+    }
+
+    expect(Object.keys(fans)).toEqual(cases.map((part) => part.id))
+    for (const part of cases) {
+      expect(part.includedFans).toBe(fans[part.id])
+    }
+  })
+
+  it('fits every sample case except the Lancool 216 on the B550M DS3H', () => {
+    const lancool = cases.find((part) => part.id === 'case-lancool')
+    const ds3h = motherboards.find((part) => part.id === 'board-b550m')
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    if (!lancool || !ds3h || !b650) {
+      throw new Error('expected the Lancool 216, the DS3H, and the B650-PLUS')
+    }
+
+    const north = cases.find((part) => part.id === 'case-north')
+    if (!north) throw new Error('expected the Fractal Design North')
+    expect(checkFanHeaders(b650, north)).toEqual({ status: 'ok', issues: [] })
+
+    for (const board of motherboards) {
+      for (const pcCase of cases) {
+        const result = checkFanHeaders(board, pcCase)
+        if (board.id === 'board-b550m' && pcCase.id === 'case-lancool') {
+          expect(result).toEqual({
+            status: 'short',
+            issues: [
+              {
+                code: 'fan-headers-short',
+                message:
+                  'Lian Li Lancool 216 (3 fans) needs more chassis fan headers than Gigabyte B550M DS3H provides (2 fan headers). A splitter or hub can power the extra fan.',
+              },
+            ],
+          })
+        } else {
+          expect(result).toEqual({ status: 'ok', issues: [] })
+        }
+      }
+    }
+
+    expect(checkFanHeaders(ds3h, lancool).status).toBe('short')
   })
 })

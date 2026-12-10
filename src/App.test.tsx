@@ -3086,4 +3086,129 @@ describe('PriceBreakdown', () => {
     expect(screen.queryByText('Runs at a slower speed.')).toBeNull()
     expect(screen.queryByText('PCIe generation unknown.')).toBeNull()
   })
+
+  it('fits the included case fans on the motherboard fan headers', () => {
+    render(<App />)
+
+    const fit = screen.getByText(
+      'Compatible. Fractal Design North (2 fans) fits ASUS TUF Gaming B650-PLUS (4 fan headers).',
+    )
+    expect(fit.className).toContain('ok')
+    expect(screen.queryByText('Needs a fan splitter.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('accepts a case that includes no fans', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    const note = screen.getByText(
+      'Compatible. SilverStone SUGO SG13 includes no fans, so no chassis fan header is needed.',
+    )
+    expect(note.className).toContain('ok')
+    expect(screen.queryByText('Needs a fan splitter.')).toBeNull()
+  })
+
+  it('warns when the case includes more fans than the motherboard has headers', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550m' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Fractal Design North (2 fans) fits Gigabyte B550M DS3H (2 fan headers).',
+      ).className,
+    ).toContain('ok')
+    expect(screen.queryByText('Needs a fan splitter.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-lancool' },
+    })
+
+    const warning = screen.getByText('Needs a fan splitter.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'Lian Li Lancool 216 (3 fans) needs more chassis fan headers than Gigabyte B550M DS3H provides (2 fan headers). A splitter or hub can power the extra fan.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Lian Li Lancool 216 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 392mm GPU · 180mm cooler · 6 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 3 fans · $100',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('asks for the case or the motherboard when fan counts are not selected', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No case for the included fans.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Select a case to check its included fans against the motherboard fan headers.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-north' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No motherboard for the case fans.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a motherboard to check the chassis fan headers.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+  })
 })

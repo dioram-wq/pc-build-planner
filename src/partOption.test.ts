@@ -440,6 +440,51 @@ describe('checkPartOption', () => {
       ).toEqual(compatible)
     })
 
+    it('leaves a fan header shortfall unmarked', () => {
+      const motherboard = {
+        ...board('AM4', 'Gigabyte B550M DS3H', 'DDR4'),
+        fanHeaders: 2,
+      }
+      const lancool = {
+        ...chassis(392, 180, 'Lian Li Lancool 216'),
+        includedFans: 3,
+      }
+      const north = {
+        ...chassis(355, 170, 'Fractal Design North'),
+        includedFans: 2,
+      }
+      const sg13 = {
+        ...chassis(270, 61, 'SilverStone SUGO SG13'),
+        includedFans: 0,
+      }
+      const unlistedCase = {
+        ...chassis(355, 170, 'Mystery case'),
+        includedFans: undefined,
+      } as unknown as Case
+      const unlistedBoard = {
+        ...board('AM4', 'Mystery board', 'DDR4'),
+        fanHeaders: undefined,
+      } as unknown as Motherboard
+      const build = selected({ motherboard, case: lancool })
+
+      expect(checkPartOption('case', lancool, build)).toEqual(compatible)
+      expect(checkPartOption('motherboard', motherboard, build)).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('case', north, selected({ motherboard })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', sg13, selected({ motherboard })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', unlistedCase, selected({ motherboard })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('motherboard', unlistedBoard, selected({ case: lancool })),
+      ).toEqual(compatible)
+    })
+
     it('leaves a kit faster than the supported speed unmarked', () => {
       const memory = { ...kit('DDR5', 'Fast kit'), speedMt: 7200 }
       const motherboard = { ...board('AM5', 'Board'), maxMemorySpeedMt: 6000 }

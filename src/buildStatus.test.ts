@@ -1311,4 +1311,79 @@ describe('buildStatusSummary', () => {
       { level: 'issue', text: '1 compatibility issue' },
     )
   })
+
+  it('ignores a case that includes more fans than the motherboard has headers', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.fanHeaders = checkFanHeaders(
+      { name: 'Gigabyte B550M DS3H', fanHeaders: 2 },
+      { name: 'Lian Li Lancool 216', includedFans: 3 },
+    )
+    expect(checks.fanHeaders.status).toBe('short')
+    expect(checks.fanHeaders.issues.map((issue) => issue.code)).toEqual([
+      'fan-headers-short',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.fanHeaders = checkFanHeaders(
+      { name: 'ASUS TUF Gaming B650-PLUS', fanHeaders: 4 },
+      { name: 'Fractal Design North', includedFans: 2 },
+    )
+    expect(checks.fanHeaders.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.fanHeaders = checkFanHeaders(
+      { name: 'Gigabyte B550M DS3H', fanHeaders: 2 },
+      { name: 'SilverStone SUGO SG13', includedFans: 0 },
+    )
+    expect(checks.fanHeaders.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores missing fan header data', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.fanHeaders = checkFanHeaders(
+      { name: 'Mystery board' },
+      { name: 'Mystery case' },
+    )
+    expect(checks.fanHeaders.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.fanHeaders = checkFanHeaders(null, null)
+    expect(checks.fanHeaders.issues.map((issue) => issue.code)).toEqual([
+      'fan-headers-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('still counts another conflict when the case needs a fan splitter', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.fanHeaders = checkFanHeaders(
+      { name: 'Gigabyte B550M DS3H', fanHeaders: 2 },
+      { name: 'Lian Li Lancool 216', includedFans: 3 },
+    )
+
+    expect(checks.fanHeaders.status).toBe('short')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
 })
