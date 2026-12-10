@@ -70,6 +70,7 @@ const motherboardCatalog = [
     maxMemoryGb: 192,
     maxMemorySpeedMt: 7600,
     frontUsbCHeader: true,
+    fanHeaders: 4,
   },
   {
     id: 'board-b550',
@@ -84,6 +85,7 @@ const motherboardCatalog = [
     maxMemoryGb: 128,
     maxMemorySpeedMt: 5100,
     frontUsbCHeader: true,
+    fanHeaders: 6,
   },
   {
     id: 'board-b550m',
@@ -98,6 +100,7 @@ const motherboardCatalog = [
     maxMemoryGb: 128,
     maxMemorySpeedMt: 4733,
     frontUsbCHeader: false,
+    fanHeaders: 2,
   },
   {
     id: 'board-z790',
@@ -112,6 +115,7 @@ const motherboardCatalog = [
     maxMemoryGb: 192,
     maxMemorySpeedMt: 7600,
     frontUsbCHeader: true,
+    fanHeaders: 4,
   },
   {
     id: 'board-z890',
@@ -126,6 +130,7 @@ const motherboardCatalog = [
     maxMemoryGb: 192,
     maxMemorySpeedMt: 9066,
     frontUsbCHeader: true,
+    fanHeaders: 5,
   },
   {
     id: 'board-b650m',
@@ -140,6 +145,7 @@ const motherboardCatalog = [
     maxMemoryGb: 96,
     maxMemorySpeedMt: 7200,
     frontUsbCHeader: true,
+    fanHeaders: 3,
   },
 ] as const satisfies readonly Motherboard[]
 
@@ -318,6 +324,7 @@ const caseCatalog = [
     bays35: 2,
     expansionSlots: 7,
     frontUsbC: true,
+    includedFans: 2,
   },
   {
     id: 'case-lancool',
@@ -331,6 +338,7 @@ const caseCatalog = [
     bays35: 2,
     expansionSlots: 7,
     frontUsbC: true,
+    includedFans: 3,
   },
   {
     id: 'case-h510',
@@ -344,6 +352,7 @@ const caseCatalog = [
     bays35: 3,
     expansionSlots: 7,
     frontUsbC: true,
+    includedFans: 2,
   },
   {
     id: 'case-nr200',
@@ -357,6 +366,7 @@ const caseCatalog = [
     bays35: 1,
     expansionSlots: 3,
     frontUsbC: true,
+    includedFans: 2,
   },
   {
     id: 'case-sg13',
@@ -370,6 +380,7 @@ const caseCatalog = [
     bays35: 1,
     expansionSlots: 2,
     frontUsbC: false,
+    includedFans: 0,
   },
 ] as const satisfies readonly Case[]
 

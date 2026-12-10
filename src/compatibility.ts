@@ -30,6 +30,7 @@ export type Motherboard = {
   maxMemoryGb: number
   maxMemorySpeedMt?: number | null
   frontUsbCHeader: boolean
+  fanHeaders: number
 }
 
 export type Memory = {
@@ -727,6 +728,7 @@ export type Case = {
   bays35: number
   expansionSlots: number
   frontUsbC: boolean
+  includedFans: number
 }
 
 export type Psu = {
@@ -2048,4 +2050,122 @@ function missingNvmePcieMessage(
   }
 
   return `${boardName} does not list an M.2 PCIe generation.`
+}
+
+export function formatIncludedFans(count: number): string {
+  if (count === 0) return 'no fans'
+  return `${count} ${count === 1 ? 'fan' : 'fans'}`
+}
+
+export function formatFanHeaders(count: number): string {
+  if (count === 0) return 'no fan headers'
+  return `${count} ${count === 1 ? 'fan header' : 'fan headers'}`
+}
+
+function listedFanCount(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+export type FanHeaderStatus = 'ok' | 'short' | 'missing'
+
+export type FanHeaderIssue = {
+  code: 'fan-headers-short' | 'fan-headers-missing'
+  message: string
+}
+
+export type FanHeaderCheck = {
+  status: FanHeaderStatus
+  issues: FanHeaderIssue[]
+}
+
+export type FanHeaderBoard = {
+  name: string
+  fanHeaders?: number | null
+}
+
+export type FanHeaderCase = {
+  name: string
+  includedFans?: number | null
+}
+
+function missingFanHeaderCheck(message: string): FanHeaderCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'fan-headers-missing', message }],
+  }
+}
+
+export function checkFanHeaders(
+  motherboard: FanHeaderBoard | null,
+  pcCase: FanHeaderCase | null,
+): FanHeaderCheck {
+  if (!pcCase) {
+    return missingFanHeaderCheck(
+      'Select a case to check its included fans against the motherboard fan headers.',
+    )
+  }
+
+  const includedFans = listedFanCount(pcCase.includedFans)
+  if (includedFans === 0) {
+    return { status: 'ok', issues: [] }
+  }
+
+  if (!motherboard) {
+    if (includedFans == null) {
+      return missingFanHeaderCheck(
+        `${pcCase.name} does not list how many fans it includes.`,
+      )
+    }
+
+    return missingFanHeaderCheck(
+      'Select a motherboard to check the chassis fan headers.',
+    )
+  }
+
+  const fanHeaders = listedFanCount(motherboard.fanHeaders)
+  if (includedFans == null || fanHeaders == null) {
+    return missingFanHeaderCheck(
+      missingFanHeaderMessage(
+        motherboard.name,
+        pcCase.name,
+        fanHeaders != null,
+        includedFans != null,
+      ),
+    )
+  }
+
+  if (includedFans <= fanHeaders) {
+    return { status: 'ok', issues: [] }
+  }
+
+  const extra = includedFans - fanHeaders
+  return {
+    status: 'short',
+    issues: [
+      {
+        code: 'fan-headers-short',
+        message: `${pcCase.name} (${formatIncludedFans(includedFans)}) needs more chassis fan headers than ${motherboard.name} provides (${formatFanHeaders(fanHeaders)}). A splitter or hub can power ${extra === 1 ? 'the extra fan' : 'the extra fans'}.`,
+      },
+    ],
+  }
+}
+
+function missingFanHeaderMessage(
+  boardName: string,
+  caseName: string,
+  boardListed: boolean,
+  caseListed: boolean,
+): string {
+  if (!caseListed && !boardListed) {
+    return `${caseName} does not list how many fans it includes, and ${boardName} does not list chassis fan headers.`
+  }
+
+  if (!caseListed) {
+    return `${caseName} does not list how many fans it includes.`
+  }
+
+  return `${boardName} does not list chassis fan headers.`
 }

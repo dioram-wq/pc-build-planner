@@ -10,6 +10,7 @@ import {
   checkCpuSocket,
   checkDisplayOutput,
   checkDriveBays,
+  checkFanHeaders,
   checkFrontUsbC,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
@@ -26,6 +27,8 @@ import {
   formatDimmSlots,
   formatDriveBayCount,
   formatExpansionSlots,
+  formatFanHeaders,
+  formatIncludedFans,
   formatFormFactorList,
   formatPcieGeneration,
   formatMemorySpeed,
@@ -900,6 +903,59 @@ function ClearanceStatus({
   )
 }
 
+function FanHeaderStatus({
+  motherboard,
+  pcCase,
+}: {
+  motherboard: Motherboard | null
+  pcCase: Case | null
+}) {
+  const result = checkFanHeaders(motherboard, pcCase)
+
+  if (result.status === 'ok' && pcCase && pcCase.includedFans === 0) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${pcCase.name} includes no fans, so no chassis fan header is needed.`}
+      </p>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    pcCase &&
+    motherboard &&
+    pcCase.includedFans > 0
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${pcCase.name} (${formatIncludedFans(pcCase.includedFans)}) fits ${motherboard.name} (${formatFanHeaders(motherboard.fanHeaders)}).`}
+      </p>
+    )
+  }
+
+  let heading = 'Fan headers unknown.'
+  let tone = 'missing'
+  if (result.status === 'short') {
+    heading = 'Needs a fan splitter.'
+    tone = 'warn'
+  } else if (!pcCase) {
+    heading = 'No case for the included fans.'
+  } else if (!motherboard) {
+    heading = 'No motherboard for the case fans.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function FrontUsbCStatus({
   motherboard,
   pcCase,
@@ -1278,6 +1334,7 @@ export default function App() {
       frontUsbC: checkFrontUsbC(motherboard, pcCase),
       nvmePcie:
         motherboard != null ? checkNvmePcie(drive, motherboard) : null,
+      fanHeaders: checkFanHeaders(motherboard, pcCase),
     },
   )
   const socketPrompt = missingPartPrompt(
@@ -1466,7 +1523,8 @@ export default function App() {
           the case supports
           the motherboard and the power supply form factor, that a front
           USB-C port on the case connects to an internal USB-C header on the
-          motherboard, that the cooler
+          motherboard, that the fans included with the case fit the
+          motherboard's chassis fan headers, that the cooler
           and graphics card fit the case, that the graphics card is no wider
           than the case's expansion slots, that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
@@ -1478,8 +1536,9 @@ export default function App() {
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
           supply, a front USB-C port whose motherboard has no internal
-          header, and an NVMe drive newer than the motherboard's M.2
-          slots. Options that conflict with the parts already
+          header, an NVMe drive newer than the motherboard's M.2
+          slots, and a case that includes more fans than the motherboard
+          has chassis fan headers. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
@@ -1572,7 +1631,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${m2PcieLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${m2PcieLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -1666,7 +1725,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatIncludedFans(part.includedFans)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -1779,6 +1838,7 @@ export default function App() {
           <FormFactorStatus motherboard={part} pcCase={pcCase} />
         ))}
         <FrontUsbCStatus motherboard={motherboard} pcCase={pcCase} />
+        <FanHeaderStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
         <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
