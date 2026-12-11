@@ -3211,4 +3211,99 @@ describe('PriceBreakdown', () => {
       }),
     ).toBeTruthy()
   })
+
+  it('accepts a graphics card that matches the primary x16 slot', () => {
+    render(<App />)
+
+    const fit = screen.getByText(
+      'Compatible. NVIDIA GeForce RTX 4060 (PCIe 4.0) fits ASUS TUF Gaming B650-PLUS (PCIe 4.0 x16).',
+    )
+    expect(fit.className).toContain('ok')
+    expect(screen.queryByText('Runs at a slower link.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · PCIe 4.0 · $299',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-265k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z890' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4060 (PCIe 4.0) fits ASUS ROG Strix Z890-F (PCIe 5.0 x16).',
+      ).className,
+    ).toContain('ok')
+    expect(screen.queryByText('Runs at a slower link.')).toBeNull()
+  })
+
+  it('warns when a graphics card is newer than the primary x16 slot', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-5070' },
+    })
+
+    const warning = screen.getByText('Runs at a slower link.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'NVIDIA GeForce RTX 5070 (PCIe 5.0) is newer than the primary x16 slot on ASUS TUF Gaming B650-PLUS supports (PCIe 4.0). It will run at PCIe 4.0.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'NVIDIA GeForce RTX 5070 · 250W · 2x 8-pin or 1x 12VHPWR · 242mm · 2 slots · PCIe 5.0 · $549',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4060' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. NVIDIA GeForce RTX 4060 (PCIe 4.0) fits ASUS TUF Gaming B650-PLUS (PCIe 4.0 x16).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Runs at a slower link.')).toBeNull()
+  })
+
+  it('asks for the graphics card when its PCIe generation cannot be checked yet', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+
+    const note = screen.getByText('No graphics card for the PCIe slot.')
+    expect(note.closest('.status')?.className).toContain('missing')
+    expect(note.closest('.status')?.className).not.toContain('warn')
+    expect(
+      screen.getByText(
+        'Select a graphics card to check its PCIe generation against the motherboard.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Runs at a slower link.')).toBeNull()
+    expect(screen.queryByText('Graphics card PCIe generation unknown.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
 })

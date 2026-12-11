@@ -8,6 +8,7 @@ import {
   checkDriveBays,
   checkFanHeaders,
   checkFrontUsbC,
+  checkGpuPcie,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
   checkMemoryCapacity,
@@ -4914,5 +4915,248 @@ describe('sample case fans and motherboard fan headers', () => {
     }
 
     expect(checkFanHeaders(ds3h, lancool).status).toBe('short')
+  })
+})
+
+describe('checkGpuPcie', () => {
+  const card = (pcieGen?: number | null, name = 'Sample graphics card') => ({
+    name,
+    pcieGen,
+  })
+  const board = (x16PcieGen?: number | null, name = 'Sample motherboard') => ({
+    name,
+    x16PcieGen,
+  })
+
+  it('accepts a graphics card that matches the primary x16 slot', () => {
+    expect(
+      checkGpuPcie(
+        card(4, 'NVIDIA GeForce RTX 4060'),
+        board(4, 'ASUS TUF Gaming B650-PLUS'),
+      ),
+    ).toEqual({
+      status: 'ok',
+      linkGen: 4,
+      issues: [],
+    })
+  })
+
+  it('accepts an older graphics card and keeps the card generation', () => {
+    expect(
+      checkGpuPcie(
+        card(4, 'NVIDIA GeForce RTX 4060'),
+        board(5, 'ASUS ROG Strix Z890-F'),
+      ),
+    ).toEqual({
+      status: 'ok',
+      linkGen: 4,
+      issues: [],
+    })
+    expect(checkGpuPcie(card(3), board(5)).linkGen).toBe(3)
+  })
+
+  it('warns when the graphics card is newer than the primary x16 slot', () => {
+    expect(
+      checkGpuPcie(card(4, 'NVIDIA GeForce RTX 4060'), board(3, 'PCIe 3.0 board')),
+    ).toEqual({
+      status: 'newer',
+      linkGen: 3,
+      issues: [
+        {
+          code: 'gpu-pcie-newer',
+          message:
+            'NVIDIA GeForce RTX 4060 (PCIe 4.0) is newer than the primary x16 slot on PCIe 3.0 board supports (PCIe 3.0). It will run at PCIe 3.0.',
+        },
+      ],
+    })
+    expect(checkGpuPcie(card(5), board(4)).status).toBe('newer')
+    expect(checkGpuPcie(card(5), board(4)).linkGen).toBe(4)
+  })
+
+  it('asks for a graphics card when none is selected', () => {
+    expect(checkGpuPcie(null, board(4))).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'gpu-pcie-missing',
+          message:
+            'Select a graphics card to check its PCIe generation against the motherboard.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a motherboard when a graphics card lists a generation and none is selected', () => {
+    expect(checkGpuPcie(card(4, 'NVIDIA GeForce RTX 4060'), null)).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'gpu-pcie-missing',
+          message:
+            'Select a motherboard to check the primary x16 PCIe generation.',
+        },
+      ],
+    })
+  })
+
+  it('reports a graphics card that does not list a PCIe generation', () => {
+    expect(checkGpuPcie(card(undefined, 'Bare card'), board(4))).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'gpu-pcie-missing',
+          message: 'Bare card does not list a PCIe generation.',
+        },
+      ],
+    })
+    expect(
+      checkGpuPcie(card(null, 'Bare card'), board(4)).issues[0]?.message,
+    ).toBe('Bare card does not list a PCIe generation.')
+    expect(
+      checkGpuPcie(card(undefined, 'Bare card'), null).issues[0]?.message,
+    ).toBe('Bare card does not list a PCIe generation.')
+  })
+
+  it('reports a motherboard that does not list a primary x16 PCIe generation', () => {
+    expect(
+      checkGpuPcie(
+        card(4, 'NVIDIA GeForce RTX 4060'),
+        board(undefined, 'Mystery board'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'gpu-pcie-missing',
+          message: 'Mystery board does not list a primary x16 PCIe generation.',
+        },
+      ],
+    })
+    expect(
+      checkGpuPcie(card(4), board(null, 'Mystery board')).issues[0]?.message,
+    ).toBe('Mystery board does not list a primary x16 PCIe generation.')
+  })
+
+  it('reports both parts when neither lists a PCIe generation', () => {
+    expect(
+      checkGpuPcie(
+        card(undefined, 'Bare card'),
+        board(undefined, 'Mystery board'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      linkGen: null,
+      issues: [
+        {
+          code: 'gpu-pcie-missing',
+          message:
+            'Bare card does not list a PCIe generation, and Mystery board does not list a primary x16 PCIe generation.',
+        },
+      ],
+    })
+  })
+
+  it('treats a generation other than 3, 4, or 5 as missing data', () => {
+    for (const pcieGen of [0, 2, 6, 4.5, Number.NaN]) {
+      const result = checkGpuPcie(card(pcieGen, 'Odd card'), board(4))
+      expect(result.status).toBe('missing')
+      expect(result.linkGen).toBeNull()
+      expect(result.issues[0]?.message).toBe(
+        'Odd card does not list a PCIe generation.',
+      )
+    }
+
+    for (const x16PcieGen of [0, 2, 6, 4.5, Number.NaN]) {
+      const result = checkGpuPcie(
+        card(4, 'NVIDIA GeForce RTX 4060'),
+        board(x16PcieGen, 'Odd board'),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd board does not list a primary x16 PCIe generation.',
+      )
+    }
+  })
+})
+
+describe('sample graphics card PCIe generation', () => {
+  it('records a generation on every graphics card and every primary x16 slot', () => {
+    const generations = [3, 4, 5]
+
+    expect(gpus.length).toBeGreaterThan(0)
+    for (const part of gpus) {
+      expect(generations).toContain(part.pcieGen)
+    }
+
+    expect(motherboards.length).toBeGreaterThan(0)
+    for (const part of motherboards) {
+      expect(generations).toContain(part.x16PcieGen)
+    }
+  })
+
+  it('runs the sample PCIe 4.0 cards at their own speed on every sample board', () => {
+    const gen4 = gpus.filter((part) => part.pcieGen === 4)
+    expect(gen4.map((part) => part.id).sort()).toEqual([
+      'gpu-4060',
+      'gpu-4070',
+      'gpu-4090',
+      'gpu-7800xt',
+    ])
+
+    for (const card of gen4) {
+      for (const board of motherboards) {
+        expect(checkGpuPcie(card, board)).toEqual({
+          status: 'ok',
+          linkGen: 4,
+          issues: [],
+        })
+      }
+    }
+  })
+
+  it('warns when the RTX 5070 is paired with a PCIe 4.0 primary slot', () => {
+    const card = gpus.find((part) => part.id === 'gpu-5070')
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    const b550 = motherboards.find((part) => part.id === 'board-b550')
+    const ds3h = motherboards.find((part) => part.id === 'board-b550m')
+    const b650m = motherboards.find((part) => part.id === 'board-b650m')
+    const z790 = motherboards.find((part) => part.id === 'board-z790')
+    const z890 = motherboards.find((part) => part.id === 'board-z890')
+    if (!card || !b650 || !b550 || !ds3h || !b650m || !z790 || !z890) {
+      throw new Error('expected the RTX 5070 and the sample motherboards')
+    }
+
+    expect(card.pcieGen).toBe(5)
+    expect(checkGpuPcie(card, b650)).toEqual({
+      status: 'newer',
+      linkGen: 4,
+      issues: [
+        {
+          code: 'gpu-pcie-newer',
+          message:
+            'NVIDIA GeForce RTX 5070 (PCIe 5.0) is newer than the primary x16 slot on ASUS TUF Gaming B650-PLUS supports (PCIe 4.0). It will run at PCIe 4.0.',
+        },
+      ],
+    })
+    expect(checkGpuPcie(card, b550).status).toBe('newer')
+    expect(checkGpuPcie(card, ds3h).status).toBe('newer')
+    expect(checkGpuPcie(card, b650m).status).toBe('newer')
+    expect(b650.x16PcieGen).toBe(4)
+    expect(b550.x16PcieGen).toBe(4)
+    expect(ds3h.x16PcieGen).toBe(4)
+    expect(b650m.x16PcieGen).toBe(4)
+
+    for (const part of [z790, z890]) {
+      expect(part.x16PcieGen).toBe(5)
+      expect(checkGpuPcie(card, part)).toEqual({
+        status: 'ok',
+        linkGen: 5,
+        issues: [],
+      })
+    }
   })
 })

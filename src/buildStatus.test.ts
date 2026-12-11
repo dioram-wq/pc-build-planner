@@ -1391,4 +1391,83 @@ describe('buildStatusSummary', () => {
       { level: 'issue', text: '1 compatibility issue' },
     )
   })
+
+  it('ignores a graphics card newer than the primary x16 slot', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.gpuPcie = checkGpuPcie(
+      { name: 'NVIDIA GeForce RTX 4060', pcieGen: 4 },
+      { name: 'PCIe 3.0 board', x16PcieGen: 3 },
+    )
+    expect(checks.gpuPcie.status).toBe('newer')
+    expect(checks.gpuPcie.issues.map((issue) => issue.code)).toEqual([
+      'gpu-pcie-newer',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuPcie = checkGpuPcie(
+      { name: 'NVIDIA GeForce RTX 4060', pcieGen: 4 },
+      { name: 'ASUS TUF Gaming B650-PLUS', x16PcieGen: 4 },
+    )
+    expect(checks.gpuPcie.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuPcie = checkGpuPcie(
+      { name: 'NVIDIA GeForce RTX 4060', pcieGen: 4 },
+      { name: 'ASUS ROG Strix Z890-F', x16PcieGen: 5 },
+    )
+    expect(checks.gpuPcie.status).toBe('ok')
+    expect(checks.gpuPcie.linkGen).toBe(4)
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores a missing graphics card PCIe generation', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.gpuPcie = checkGpuPcie(
+      { name: 'Bare card' },
+      { name: 'Mystery board' },
+    )
+    expect(checks.gpuPcie.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.gpuPcie = checkGpuPcie(null, {
+      name: 'ASUS TUF Gaming B650-PLUS',
+      x16PcieGen: 4,
+    })
+    expect(checks.gpuPcie.issues.map((issue) => issue.code)).toEqual([
+      'gpu-pcie-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('still counts another conflict when the graphics card will run slower', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.gpuPcie = checkGpuPcie(
+      { name: 'NVIDIA GeForce RTX 5070', pcieGen: 5 },
+      { name: 'ASUS TUF Gaming B650-PLUS', x16PcieGen: 4 },
+    )
+
+    expect(checks.gpuPcie.status).toBe('newer')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
 })

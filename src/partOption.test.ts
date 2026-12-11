@@ -406,6 +406,66 @@ describe('checkPartOption', () => {
       ).toEqual(compatible)
     })
 
+    it('leaves a graphics card newer than the primary x16 slot unmarked', () => {
+      const gen5 = {
+        ...card(250, 'NVIDIA GeForce RTX 5070', 242, [
+          { eightPin: 2, twelveVhpwr: 0 },
+          { eightPin: 0, twelveVhpwr: 1 },
+        ]),
+        pcieGen: 5 as const,
+      }
+      const gen4 = {
+        ...card(115, 'NVIDIA GeForce RTX 4060', 240),
+        pcieGen: 4 as const,
+      }
+      const gen4Board = {
+        ...board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5'),
+        x16PcieGen: 4 as const,
+      }
+      const gen5Board = {
+        ...board('LGA1851', 'ASUS ROG Strix Z890-F', 'DDR5'),
+        x16PcieGen: 5 as const,
+      }
+      const unlistedCard = card(115, 'Bare card', 240)
+      const unlistedBoard = board('AM5', 'Mystery board')
+
+      expect(
+        checkPartOption(
+          'gpu',
+          gen5,
+          selected({ motherboard: gen4Board, gpu: gen5 }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          gen4Board,
+          selected({ motherboard: gen4Board, gpu: gen5 }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'gpu',
+          gen4,
+          selected({ motherboard: gen5Board, gpu: gen4 }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'gpu',
+          unlistedCard,
+          selected({ motherboard: gen4Board, gpu: unlistedCard }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          unlistedBoard,
+          selected({ motherboard: unlistedBoard, gpu: gen4 }),
+        ),
+      ).toEqual(compatible)
+    })
+
     it('leaves a front USB-C mismatch unmarked', () => {
       const motherboard = {
         ...board('AM4', 'Gigabyte B550M DS3H', 'DDR4'),
