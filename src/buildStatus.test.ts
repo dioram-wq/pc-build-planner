@@ -17,6 +17,7 @@ import {
   checkFrontUsbC,
   checkGpuSlotWidth,
   checkNvmePcie,
+  checkGpuPcie,
   checkFanHeaders,
   checkRadiatorSize,
   checkStorageInterface,
@@ -186,6 +187,7 @@ function checksFor(parts: {
     gpuSlotWidth: checkGpuSlotWidth(parts.gpu, parts.pcCase),
     frontUsbC: checkFrontUsbC(parts.motherboard, parts.pcCase),
     nvmePcie: checkNvmePcie(parts.storage, parts.motherboard),
+    gpuPcie: checkGpuPcie(parts.gpu, parts.motherboard),
     fanHeaders: checkFanHeaders(parts.motherboard, parts.pcCase),
     driveBays: checkDriveBays(
       parts.storage ? [parts.storage] : [],
@@ -230,6 +232,7 @@ describe('buildStatusSummary', () => {
           driveBays: null,
           frontUsbC: null,
           nvmePcie: null,
+          gpuPcie: null,
           fanHeaders: null,
         },
       ),
@@ -260,6 +263,7 @@ describe('buildStatusSummary', () => {
       driveBays: null,
       frontUsbC: null,
       nvmePcie: null,
+      gpuPcie: null,
       fanHeaders: null,
     }
 
@@ -306,6 +310,7 @@ describe('buildStatusSummary', () => {
         driveBays: null,
         frontUsbC: null,
         nvmePcie: null,
+        gpuPcie: null,
         fanHeaders: null,
       },
     )

@@ -19,6 +19,7 @@ import type {
   GpuSlotWidthCheck,
   FrontUsbCCheck,
   NvmePcieCheck,
+  GpuPcieCheck,
   FanHeaderCheck,
 } from './compatibility.ts'
 
@@ -53,6 +54,7 @@ export type BuildStatusChecks = {
   displayOutput: DisplayOutputCheck | null
   frontUsbC: FrontUsbCCheck | null
   nvmePcie: NvmePcieCheck | null
+  gpuPcie: GpuPcieCheck | null
   fanHeaders: FanHeaderCheck | null
 }
 
@@ -69,7 +71,9 @@ export type BuildStatusChecks = {
 // a front USB-C port the motherboard cannot connect, front USB-C
 // data the parts do not list, an NVMe drive newer than the
 // motherboard's M.2 slots, an NVMe PCIe generation the parts do
-// not list, a case that includes more fans than the motherboard
+// not list, a graphics card newer than the motherboard's
+// primary x16 slot, a graphics-card PCIe generation the parts
+// do not list, a case that includes more fans than the motherboard
 // has chassis fan headers, and fan counts the parts do not list
 // stay on the detail lines and do not count as compatibility issues.
 // The load percentage beside the wattage check is a separate line and
@@ -79,7 +83,9 @@ export type BuildStatusChecks = {
 // selected graphics card covers display output. A case with no front
 // USB-C port does not need a motherboard header. A SATA drive does
 // not use an M.2 PCIe lane. An NVMe drive that is no newer than the
-// motherboard's fastest M.2 slot runs at its own generation. A case
+// motherboard's fastest M.2 slot runs at its own generation. A
+// graphics card that is no newer than the motherboard's primary
+// x16 slot runs at its own generation. A case
 // that includes no fans does not need a chassis fan header. The CPU
 // fan header is reserved for the cooler and is not part of this count.
 const compatibilityIssueCodes = new Set<string>([
@@ -143,6 +149,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.displayOutput?.issues,
     checks.frontUsbC?.issues,
     checks.nvmePcie?.issues,
+    checks.gpuPcie?.issues,
     checks.fanHeaders?.issues,
   ]
 

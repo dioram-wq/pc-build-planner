@@ -24,6 +24,7 @@ export type Motherboard = {
   memoryType: MemoryType
   m2Slots: number
   m2PcieGen?: PcieGeneration | null
+  x16PcieGen?: PcieGeneration | null
   sataPorts: number
   formFactor: BoardFormFactor
   dimmSlots: number
@@ -414,6 +415,7 @@ export type Gpu = {
   lengthMm: number
   slotWidth: number
   powerConnectors: readonly PowerConnectorCount[]
+  pcieGen?: PcieGeneration | null
 }
 
 export type CoolerCooling = 'air' | 'liquid'
@@ -2050,6 +2052,106 @@ function missingNvmePcieMessage(
   }
 
   return `${boardName} does not list an M.2 PCIe generation.`
+}
+
+export type GpuPcieStatus = 'ok' | 'newer' | 'missing'
+
+export type GpuPcieIssue = {
+  code: 'gpu-pcie-newer' | 'gpu-pcie-missing'
+  message: string
+}
+
+export type GpuPcieCheck = {
+  status: GpuPcieStatus
+  linkGen: PcieGeneration | null
+  issues: GpuPcieIssue[]
+}
+
+export type GpuPcieCard = {
+  name: string
+  pcieGen?: number | null
+}
+
+export type GpuPcieBoard = {
+  name: string
+  x16PcieGen?: number | null
+}
+
+function missingGpuPcieCheck(message: string): GpuPcieCheck {
+  return {
+    status: 'missing',
+    linkGen: null,
+    issues: [{ code: 'gpu-pcie-missing', message }],
+  }
+}
+
+export function checkGpuPcie(
+  gpu: GpuPcieCard | null,
+  motherboard: GpuPcieBoard | null,
+): GpuPcieCheck {
+  if (!gpu) {
+    return missingGpuPcieCheck(
+      'Select a graphics card to check its PCIe generation against the motherboard.',
+    )
+  }
+
+  const gpuGen = listedPcieGeneration(gpu.pcieGen)
+  const slotGen = motherboard ? listedPcieGeneration(motherboard.x16PcieGen) : null
+
+  if (!motherboard) {
+    if (gpuGen == null) {
+      return missingGpuPcieCheck(
+        `${gpu.name} does not list a PCIe generation.`,
+      )
+    }
+
+    return missingGpuPcieCheck(
+      'Select a motherboard to check the primary x16 PCIe generation.',
+    )
+  }
+
+  if (gpuGen == null || slotGen == null) {
+    return missingGpuPcieCheck(
+      missingGpuPcieMessage(
+        gpu.name,
+        motherboard.name,
+        gpuGen != null,
+        slotGen != null,
+      ),
+    )
+  }
+
+  if (gpuGen > slotGen) {
+    return {
+      status: 'newer',
+      linkGen: slotGen,
+      issues: [
+        {
+          code: 'gpu-pcie-newer',
+          message: `${gpu.name} (${formatPcieGeneration(gpuGen)}) is newer than the primary x16 slot on ${motherboard.name} supports (${formatPcieGeneration(slotGen)}). It will run at ${formatPcieGeneration(slotGen)}.`,
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', linkGen: gpuGen, issues: [] }
+}
+
+function missingGpuPcieMessage(
+  gpuName: string,
+  boardName: string,
+  gpuListed: boolean,
+  boardListed: boolean,
+): string {
+  if (!gpuListed && !boardListed) {
+    return `${gpuName} does not list a PCIe generation, and ${boardName} does not list a primary x16 PCIe generation.`
+  }
+
+  if (!gpuListed) {
+    return `${gpuName} does not list a PCIe generation.`
+  }
+
+  return `${boardName} does not list a primary x16 PCIe generation.`
 }
 
 export function formatIncludedFans(count: number): string {

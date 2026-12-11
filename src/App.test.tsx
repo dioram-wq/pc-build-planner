@@ -252,7 +252,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: case supports Mini-ITX',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: case supports Mini-ITX',
       }),
     ).toBeTruthy()
     expect(
@@ -273,7 +273,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -345,7 +345,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 4 modules',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 4 modules',
       }),
     ).toBeTruthy()
     expect(
@@ -402,7 +402,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 128GB memory',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 128GB memory',
       }),
     ).toBeTruthy()
 
@@ -486,7 +486,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · PCIe 4.0 · $299',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -516,7 +516,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599 — incompatible: supply has 2x 8-pin',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · PCIe 4.0 · $1,599 — incompatible: supply has 2x 8-pin',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -540,7 +540,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · PCIe 4.0 · $1,599',
       }).className,
     ).not.toContain('incompatible')
 
@@ -680,7 +680,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · PCIe 4.0 · $299',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1422,7 +1422,7 @@ describe('App', () => {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
-      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: socket AM5, memory DDR5',
+      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: socket AM5, memory DDR5',
     })
 
     expect(compatibleCpu.className).not.toContain('incompatible')
@@ -1453,7 +1453,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: socket AM4',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: socket AM4',
       }),
     ).toBeTruthy()
   })
@@ -1467,7 +1467,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · PCIe 4.0 · $1,599',
       }).className,
     ).not.toContain('incompatible')
 
@@ -1477,12 +1477,12 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · PCIe 4.0 · $299',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599 — incompatible: 270mm GPU limit, 2 expansion slots',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · PCIe 4.0 · $1,599 — incompatible: 270mm GPU limit, 2 expansion slots',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1528,7 +1528,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · PCIe 4.0 · $1,599',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2716,7 +2716,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'AMD Radeon RX 7800 XT · 263W · 2x 8-pin · 267mm · 2.5 slots · $479',
+        name: 'AMD Radeon RX 7800 XT · 263W · 2x 8-pin · 267mm · 2.5 slots · PCIe 4.0 · $479',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2748,7 +2748,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'AMD Radeon RX 7800 XT · 263W · 2x 8-pin · 267mm · 2.5 slots · $479 — incompatible: 2 expansion slots',
+        name: 'AMD Radeon RX 7800 XT · 263W · 2x 8-pin · 267mm · 2.5 slots · PCIe 4.0 · $479 — incompatible: 2 expansion slots',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -2758,7 +2758,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · PCIe 4.0 · $299',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -2778,7 +2778,7 @@ describe('PriceBreakdown', () => {
     expect(screen.queryByText('Too wide.')).toBeNull()
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · $299',
+        name: 'NVIDIA GeForce RTX 4060 · 115W · 1x 8-pin · 240mm · 2 slots · PCIe 4.0 · $299',
       }).className,
     ).not.toContain('incompatible')
 
@@ -2791,7 +2791,7 @@ describe('PriceBreakdown', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · $1,599',
+        name: 'NVIDIA GeForce RTX 4090 · 450W · 3x 8-pin or 1x 12VHPWR · 304mm · 3 slots · PCIe 4.0 · $1,599',
       }).className,
     ).not.toContain('incompatible')
 
@@ -2854,7 +2854,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2912,7 +2912,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3038,7 +3038,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3100,7 +3100,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3167,7 +3167,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(

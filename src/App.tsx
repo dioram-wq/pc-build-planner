@@ -12,6 +12,7 @@ import {
   checkDriveBays,
   checkFanHeaders,
   checkFrontUsbC,
+  checkGpuPcie,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
   checkMemoryCapacity,
@@ -103,15 +104,21 @@ function listedPcieGeneration(
   return null
 }
 
-function m2PcieLabel(generation: number | null | undefined): string {
+function pcieGenerationLabel(generation: number | null | undefined): string {
   const listed = listedPcieGeneration(generation)
   if (listed == null) return ''
   return ` · ${formatPcieGeneration(listed)}`
 }
 
+function x16PcieLabel(generation: number | null | undefined): string {
+  const listed = listedPcieGeneration(generation)
+  if (listed == null) return ''
+  return ` · ${formatPcieGeneration(listed)} x16`
+}
+
 function driveInterfaceLabel(drive: StorageDrive): string {
   const generation =
-    drive.interface === 'M.2 NVMe' ? m2PcieLabel(drive.pcieGen) : ''
+    drive.interface === 'M.2 NVMe' ? pcieGenerationLabel(drive.pcieGen) : ''
   const size = drive.formFactor === 'M.2' ? '' : ` · ${drive.formFactor}`
   return `${drive.interface}${generation}${size}`
 }
@@ -831,6 +838,46 @@ function GpuSlotWidthStatus({
   )
 }
 
+function GpuPcieStatus({
+  gpu,
+  motherboard,
+}: {
+  gpu: Gpu | null
+  motherboard: Motherboard
+}) {
+  const result = checkGpuPcie(gpu, motherboard)
+  const gpuGen = gpu ? listedPcieGeneration(gpu.pcieGen) : null
+  const slotGen = listedPcieGeneration(motherboard.x16PcieGen)
+
+  if (result.status === 'ok' && gpu && gpuGen != null && slotGen != null) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${gpu.name} (${formatPcieGeneration(gpuGen)}) fits ${motherboard.name} (${formatPcieGeneration(slotGen)} x16).`}
+      </p>
+    )
+  }
+
+  let heading = 'Graphics card PCIe generation unknown.'
+  let tone = 'missing'
+  if (result.status === 'newer') {
+    heading = 'Runs at a slower link.'
+    tone = 'warn'
+  } else if (!gpu) {
+    heading = 'No graphics card for the PCIe slot.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function ClearanceStatus({
   pcCase,
   gpu,
@@ -1334,6 +1381,8 @@ export default function App() {
       frontUsbC: checkFrontUsbC(motherboard, pcCase),
       nvmePcie:
         motherboard != null ? checkNvmePcie(drive, motherboard) : null,
+      gpuPcie:
+        motherboard != null ? checkGpuPcie(gpu, motherboard) : null,
       fanHeaders: checkFanHeaders(motherboard, pcCase),
     },
   )
@@ -1389,6 +1438,10 @@ export default function App() {
   const storagePrompt = missingPartPrompt(
     [{ name: 'motherboard', selected: motherboard != null }],
     'the drive interface',
+  )
+  const gpuPciePrompt = missingPartPrompt(
+    [{ name: 'motherboard', selected: motherboard != null }],
+    'the graphics card PCIe generation',
   )
   const priceSlots: PriceBreakdownSlot[] = [
     { category: 'CPU', part: cpu },
@@ -1526,7 +1579,9 @@ export default function App() {
           motherboard, that the fans included with the case fit the
           motherboard's chassis fan headers, that the cooler
           and graphics card fit the case, that the graphics card is no wider
-          than the case's expansion slots, that a liquid cooler's radiator
+          than the case's expansion slots, that a graphics card newer than
+          the motherboard's primary x16 slot still runs at the slower link,
+          that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
           interface, that an NVMe drive newer than the motherboard's M.2
           slots still runs at the slower speed, that 2.5" and 3.5" drives
@@ -1536,7 +1591,8 @@ export default function App() {
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
           supply, a front USB-C port whose motherboard has no internal
-          header, an NVMe drive newer than the motherboard's M.2
+          header, a graphics card newer than the motherboard's primary
+          x16 slot, an NVMe drive newer than the motherboard's M.2
           slots, and a case that includes more fans than the motherboard
           has chassis fan headers. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
@@ -1631,7 +1687,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${m2PcieLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -1685,7 +1741,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.boardPowerWatts}W · ${formatRequiredPowerConnectors(part.powerConnectors)} · ${part.lengthMm}mm · ${formatSlotWidth(part.slotWidth)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.boardPowerWatts}W · ${formatRequiredPowerConnectors(part.powerConnectors)} · ${part.lengthMm}mm · ${formatSlotWidth(part.slotWidth)}${pcieGenerationLabel(part.pcieGen)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('gpu', part, selected).conflicts}
                 />
               ))}
@@ -1842,6 +1898,9 @@ export default function App() {
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
         <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
+        {checkedOrMissing(gpuPciePrompt, motherboard, (part) => (
+          <GpuPcieStatus gpu={gpu} motherboard={part} />
+        ))}
         <RadiatorStatus cooler={cooler} pcCase={pcCase} />
         {checkedOrMissing(storagePrompt, motherboard, (part) => (
           <>
