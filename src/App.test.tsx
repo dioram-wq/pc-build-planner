@@ -96,12 +96,12 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · $109',
+        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · 35mm · $109',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'G.Skill Flare X5 32GB DDR5-5600 · DDR5 · 5600 MT/s · 2 modules · 32GB · $99',
+        name: 'G.Skill Flare X5 32GB DDR5-5600 · DDR5 · 5600 MT/s · 2 modules · 32GB · 33mm · $99',
       }).className,
     ).not.toContain('incompatible')
 
@@ -158,7 +158,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -205,7 +205,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70 — incompatible: below 125W',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70 — incompatible: below 125W',
       }),
     ).toBeTruthy()
 
@@ -340,7 +340,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 5600 MT/s · 4 modules · 64GB · $169 — incompatible: 2 DIMM slots',
+        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 5600 MT/s · 4 modules · 64GB · 35mm · $169 — incompatible: 2 DIMM slots',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -350,7 +350,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · $109',
+        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · 35mm · $109',
       }).className,
     ).not.toContain('incompatible')
 
@@ -368,7 +368,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 5600 MT/s · 4 modules · 64GB · $169',
+        name: 'Corsair Vengeance 64GB DDR5-5600 · DDR5 · 5600 MT/s · 4 modules · 64GB · 35mm · $169',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -397,7 +397,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Kingston Fury Beast 128GB DDR5-5600 · DDR5 · 5600 MT/s · 2 modules · 128GB · $429 — incompatible: 96GB memory limit',
+        name: 'Kingston Fury Beast 128GB DDR5-5600 · DDR5 · 5600 MT/s · 2 modules · 128GB · 35mm · $429 — incompatible: 96GB memory limit',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1419,7 +1419,7 @@ describe('App', () => {
       name: 'AMD Ryzen 7 5800X · AM4 · no integrated graphics · 3200 MT/s · $189 — incompatible: socket AM5, cooler rated 95W',
     })
     const ddr4 = screen.getByRole('option', {
-      name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · $69 — incompatible: memory DDR5',
+      name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · 34mm · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
       name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: socket AM5, memory DDR5',
@@ -1487,7 +1487,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70 — incompatible: 61mm cooler limit',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70 — incompatible: 61mm cooler limit',
       }),
     ).toBeTruthy()
     expect(
@@ -1533,7 +1533,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 250W · $110',
+        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 32mm RAM · 250W · $110',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1584,7 +1584,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1649,7 +1649,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1762,7 +1762,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 95W · $70 — incompatible: below 125W',
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70 — incompatible: below 125W',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1772,7 +1772,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 250W · $110',
+        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 32mm RAM · 250W · $110',
       }).className,
     ).not.toContain('incompatible')
 

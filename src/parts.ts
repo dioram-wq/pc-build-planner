@@ -165,6 +165,7 @@ const memoryCatalog = [
     modules: 2,
     capacityGb: 32,
     speedMt: 6000,
+    heightMm: 35,
   },
   {
     id: 'mem-ddr5-5600',
@@ -173,6 +174,7 @@ const memoryCatalog = [
     modules: 2,
     capacityGb: 32,
     speedMt: 5600,
+    heightMm: 33,
   },
   {
     id: 'mem-ddr4-3600',
@@ -181,6 +183,7 @@ const memoryCatalog = [
     modules: 2,
     capacityGb: 32,
     speedMt: 3600,
+    heightMm: 34,
   },
   {
     id: 'mem-ddr4-3200',
@@ -189,6 +192,7 @@ const memoryCatalog = [
     modules: 2,
     capacityGb: 32,
     speedMt: 3200,
+    heightMm: 42,
   },
   {
     id: 'mem-ddr5-64',
@@ -197,6 +201,7 @@ const memoryCatalog = [
     modules: 4,
     capacityGb: 64,
     speedMt: 5600,
+    heightMm: 35,
   },
   {
     id: 'mem-ddr5-128',
@@ -205,6 +210,7 @@ const memoryCatalog = [
     modules: 2,
     capacityGb: 128,
     speedMt: 5600,
+    heightMm: 35,
   },
 ] as const satisfies readonly Memory[]
 
@@ -277,6 +283,7 @@ const coolerCatalog = [
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'air',
     ratedTdpWatts: 95,
+    ramClearanceMm: 35,
   },
   {
     id: 'cooler-l9a',
@@ -293,6 +300,7 @@ const coolerCatalog = [
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'air',
     ratedTdpWatts: 265,
+    ramClearanceMm: 45,
   },
   {
     id: 'cooler-nhd15',
@@ -301,6 +309,7 @@ const coolerCatalog = [
     sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'],
     cooling: 'air',
     ratedTdpWatts: 250,
+    ramClearanceMm: 32,
   },
   {
     id: 'cooler-ml120',

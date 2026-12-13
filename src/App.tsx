@@ -24,6 +24,7 @@ import {
   checkPsuFormFactor,
   psuLoadIndicator,
   checkRadiatorSize,
+  checkRamClearance,
   checkStorageInterface,
   formatDimmSlots,
   formatDriveBayCount,
@@ -131,6 +132,26 @@ function memorySpeedLabel(speedMt: number | null | undefined): string {
   const listed = listedMemorySpeed(speedMt)
   if (listed == null) return ''
   return ` · ${formatMemorySpeed(listed)}`
+}
+
+function listedPositiveMm(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return null
+  }
+  return value
+}
+
+function moduleHeightLabel(heightMm: number | null | undefined): string {
+  const listed = listedPositiveMm(heightMm)
+  if (listed == null) return ''
+  return ` · ${listed}mm`
+}
+
+function ramClearanceLabel(cooler: CpuCooler): string {
+  if (cooler.cooling === 'liquid') return ''
+  const listed = listedPositiveMm(cooler.ramClearanceMm)
+  if (listed == null) return ''
+  return ` · ${listed}mm RAM`
 }
 
 function memorySpeedFitMessage(
@@ -465,6 +486,67 @@ function MemoryCapacityStatus({
   } else if (result.capacity === 'over') {
     heading = 'Over the memory limit.'
     tone = 'bad'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function RamClearanceStatus({
+  memory,
+  cooler,
+}: {
+  memory: Memory | null
+  cooler: CpuCooler | null
+}) {
+  const result = checkRamClearance(memory, cooler)
+  const heightMm = memory ? listedPositiveMm(memory.heightMm) : null
+  const clearanceMm = cooler ? listedPositiveMm(cooler.ramClearanceMm) : null
+
+  if (result.status === 'skipped' && cooler?.cooling === 'liquid') {
+    return (
+      <div className="status missing" role="status">
+        <p>Liquid cooler.</p>
+        <ul>
+          <li>
+            {`${cooler.name} is a liquid cooler, so RAM clearance does not apply.`}
+          </li>
+        </ul>
+      </div>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    memory &&
+    cooler &&
+    heightMm != null &&
+    clearanceMm != null
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${memory.name} (${heightMm}mm) fits ${cooler.name} (${clearanceMm}mm RAM clearance).`}
+      </p>
+    )
+  }
+
+  let heading = 'RAM clearance unknown.'
+  let tone = 'missing'
+  if (result.status === 'too-tall') {
+    heading = 'Taller than the RAM clearance.'
+    tone = 'warn'
+  } else if (!cooler) {
+    heading = 'No CPU cooler for RAM clearance.'
+  } else if (!memory) {
+    heading = 'No memory kit for RAM clearance.'
   }
 
   return (
@@ -1384,6 +1466,7 @@ export default function App() {
       gpuPcie:
         motherboard != null ? checkGpuPcie(gpu, motherboard) : null,
       fanHeaders: checkFanHeaders(motherboard, pcCase),
+      ramClearance: checkRamClearance(selectedMemory, cooler),
     },
   )
   const socketPrompt = missingPartPrompt(
@@ -1570,7 +1653,8 @@ export default function App() {
           kit fits the board's slots and capacity, that a kit faster than
           the motherboard or the processor supports will run at the lower
           speed, that the cooler supports the processor socket and is rated
-          for its TDP, that the supply
+          for its TDP, that a memory kit taller than an air cooler's RAM
+          clearance may not fit under the fan, that the supply
           covers the estimated draw, shows that estimate as a percentage of
           the supply, and covers the graphics card's power connectors, that
           the case supports
@@ -1593,8 +1677,9 @@ export default function App() {
           supply, a front USB-C port whose motherboard has no internal
           header, a graphics card newer than the motherboard's primary
           x16 slot, an NVMe drive newer than the motherboard's M.2
-          slots, and a case that includes more fans than the motherboard
-          has chassis fan headers. Options that conflict with the parts already
+          slots, a case that includes more fans than the motherboard
+          has chassis fan headers, and a memory kit taller than an air
+          cooler's RAM clearance. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
@@ -1709,7 +1794,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.memoryType}${memorySpeedLabel(part.speedMt)} · ${formatModuleCount(part.modules)} · ${part.capacityGb}GB · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.memoryType}${memorySpeedLabel(part.speedMt)} · ${formatModuleCount(part.modules)} · ${part.capacityGb}GB${moduleHeightLabel(part.heightMm)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('memory', part, selected).conflicts}
                 />
               ))}
@@ -1761,7 +1846,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatSocketList(part.sockets)} · ${part.heightMm}mm${part.cooling === 'liquid' && part.radiatorMm ? ` · ${part.radiatorMm}mm radiator` : ''}${typeof part.ratedTdpWatts === 'number' ? ` · ${part.ratedTdpWatts}W` : ''} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatSocketList(part.sockets)} · ${part.heightMm}mm${ramClearanceLabel(part)}${part.cooling === 'liquid' && part.radiatorMm ? ` · ${part.radiatorMm}mm radiator` : ''}${typeof part.ratedTdpWatts === 'number' ? ` · ${part.ratedTdpWatts}W` : ''} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('cooler', part, selected).conflicts}
                 />
               ))}
@@ -1883,6 +1968,7 @@ export default function App() {
             />
           ),
         )}
+        <RamClearanceStatus memory={selectedMemory} cooler={cooler} />
         {checkedOrMissing(powerPrompt, cpu, (part) => (
           <PowerSupplyStatus cpu={part} gpu={gpu} psu={psu} />
         ))}

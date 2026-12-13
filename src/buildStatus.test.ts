@@ -19,6 +19,7 @@ import {
   checkNvmePcie,
   checkGpuPcie,
   checkFanHeaders,
+  checkRamClearance,
   checkRadiatorSize,
   checkStorageInterface,
   type BoardFormFactor,
@@ -189,6 +190,7 @@ function checksFor(parts: {
     nvmePcie: checkNvmePcie(parts.storage, parts.motherboard),
     gpuPcie: checkGpuPcie(parts.gpu, parts.motherboard),
     fanHeaders: checkFanHeaders(parts.motherboard, parts.pcCase),
+    ramClearance: checkRamClearance(parts.memory, parts.cooler),
     driveBays: checkDriveBays(
       parts.storage ? [parts.storage] : [],
       parts.pcCase,
@@ -234,6 +236,7 @@ describe('buildStatusSummary', () => {
           nvmePcie: null,
           gpuPcie: null,
           fanHeaders: null,
+          ramClearance: null,
         },
       ),
     ).toEqual({
@@ -265,6 +268,7 @@ describe('buildStatusSummary', () => {
       nvmePcie: null,
       gpuPcie: null,
       fanHeaders: null,
+      ramClearance: null,
     }
 
     expect(
@@ -312,6 +316,7 @@ describe('buildStatusSummary', () => {
         nvmePcie: null,
         gpuPcie: null,
         fanHeaders: null,
+        ramClearance: null,
       },
     )
 

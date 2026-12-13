@@ -41,6 +41,7 @@ export type Memory = {
   modules: number
   capacityGb: number
   speedMt?: number | null
+  heightMm?: number | null
 }
 
 export type SocketMismatch = {
@@ -430,6 +431,7 @@ export type CpuCooler = {
   cooling: CoolerCooling
   radiatorMm?: RadiatorSize | null
   ratedTdpWatts?: number | null
+  ramClearanceMm?: number | null
 }
 
 export type CoolerSocketStatus = 'ok' | 'unsupported' | 'missing'
@@ -2270,4 +2272,113 @@ function missingFanHeaderMessage(
   }
 
   return `${boardName} does not list chassis fan headers.`
+}
+
+export type RamClearanceStatus = 'ok' | 'too-tall' | 'missing' | 'skipped'
+
+export type RamClearanceIssue = {
+  code: 'ram-clearance-too-tall' | 'ram-clearance-missing'
+  message: string
+}
+
+export type RamClearanceCheck = {
+  status: RamClearanceStatus
+  issues: RamClearanceIssue[]
+}
+
+export type RamClearanceKit = {
+  name: string
+  heightMm?: number | null
+}
+
+export type RamClearanceCooler = {
+  name: string
+  cooling?: CoolerCooling | null
+  ramClearanceMm?: number | null
+}
+
+function listedPositiveMm(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return null
+  }
+  return value
+}
+
+function missingRamClearanceCheck(message: string): RamClearanceCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'ram-clearance-missing', message }],
+  }
+}
+
+/**
+ * Module height against an air cooler's DIMM clearance.
+ * A kit that is taller is a warning: the rest of the build still fits, and
+ * moving the fan can clear it. A liquid cooler does not overhang the DIMMs
+ * in this check. A missing height or clearance is not treated as zero.
+ */
+export function checkRamClearance(
+  memory: RamClearanceKit | null,
+  cooler: RamClearanceCooler | null,
+): RamClearanceCheck {
+  if (cooler?.cooling === 'liquid') {
+    return { status: 'skipped', issues: [] }
+  }
+
+  if (!cooler) {
+    return missingRamClearanceCheck(
+      'Select a CPU cooler to check RAM clearance.',
+    )
+  }
+
+  if (!memory) {
+    return missingRamClearanceCheck(
+      'Select a memory kit to check its height against the cooler.',
+    )
+  }
+
+  const heightMm = listedPositiveMm(memory.heightMm)
+  const clearanceMm = listedPositiveMm(cooler.ramClearanceMm)
+
+  if (heightMm == null || clearanceMm == null) {
+    return missingRamClearanceCheck(
+      missingRamClearanceMessage(
+        memory.name,
+        cooler.name,
+        heightMm != null,
+        clearanceMm != null,
+      ),
+    )
+  }
+
+  if (heightMm > clearanceMm) {
+    return {
+      status: 'too-tall',
+      issues: [
+        {
+          code: 'ram-clearance-too-tall',
+          message: `${memory.name} (${heightMm}mm) is taller than ${cooler.name}'s RAM clearance (${clearanceMm}mm).`,
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', issues: [] }
+}
+
+function missingRamClearanceMessage(
+  kitName: string,
+  coolerName: string,
+  kitListed: boolean,
+  coolerListed: boolean,
+): string {
+  if (!kitListed && !coolerListed) {
+    return `${kitName} does not list a module height, and ${coolerName} does not list RAM clearance.`
+  }
+
+  if (!kitListed) {
+    return `${kitName} does not list a module height.`
+  }
+
+  return `${coolerName} does not list RAM clearance.`
 }

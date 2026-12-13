@@ -21,6 +21,7 @@ import type {
   NvmePcieCheck,
   GpuPcieCheck,
   FanHeaderCheck,
+  RamClearanceCheck,
 } from './compatibility.ts'
 
 export type BuildStatusLevel = 'start' | 'ok' | 'issue'
@@ -56,6 +57,7 @@ export type BuildStatusChecks = {
   nvmePcie: NvmePcieCheck | null
   gpuPcie: GpuPcieCheck | null
   fanHeaders: FanHeaderCheck | null
+  ramClearance: RamClearanceCheck | null
 }
 
 // Hard conflicts only. A tight supply, a memory kit faster than the
@@ -74,8 +76,11 @@ export type BuildStatusChecks = {
 // not list, a graphics card newer than the motherboard's
 // primary x16 slot, a graphics-card PCIe generation the parts
 // do not list, a case that includes more fans than the motherboard
-// has chassis fan headers, and fan counts the parts do not list
-// stay on the detail lines and do not count as compatibility issues.
+// has chassis fan headers, fan counts the parts do not list,
+// a memory kit taller than an air cooler's RAM clearance, a
+// liquid cooler, and a module height or RAM clearance the
+// parts do not list stay on the detail lines and do not count
+// as compatibility issues.
 // The load percentage beside the wattage check is a separate line and
 // is not one of these issues. An air cooler skips the radiator check.
 // A build with no cooler selected skips the thermal check. A build
@@ -86,7 +91,8 @@ export type BuildStatusChecks = {
 // motherboard's fastest M.2 slot runs at its own generation. A
 // graphics card that is no newer than the motherboard's primary
 // x16 slot runs at its own generation. A case
-// that includes no fans does not need a chassis fan header. The CPU
+// that includes no fans does not need a chassis fan header. A
+// liquid cooler does not use this RAM clearance check. The CPU
 // fan header is reserved for the cooler and is not part of this count.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
@@ -151,6 +157,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.nvmePcie?.issues,
     checks.gpuPcie?.issues,
     checks.fanHeaders?.issues,
+    checks.ramClearance?.issues,
   ]
 
   let count = 0
