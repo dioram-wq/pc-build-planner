@@ -466,6 +466,48 @@ describe('checkPartOption', () => {
       ).toEqual(compatible)
     })
 
+    it('leaves a kit taller than the cooler RAM clearance unmarked', () => {
+      const tall = { ...kit('DDR5', 'G.Skill Ripjaws V 32GB DDR4-3200'), heightMm: 42 }
+      const short = {
+        ...kit('DDR5', 'G.Skill Flare X5 32GB DDR5-5600'),
+        heightMm: 33,
+      }
+      const bare = kit('DDR5', 'Bare kit')
+      const tight = { ...tower(165, 'Noctua NH-D15'), ramClearanceMm: 32 }
+      const roomy = {
+        ...tower(157, 'Thermalright Peerless Assassin 120'),
+        ramClearanceMm: 45,
+      }
+      const unlisted = tower(37, 'Noctua NH-L9a')
+      const aio = {
+        ...liquid(360, 'Arctic Liquid Freezer III 360'),
+        ramClearanceMm: 32,
+      }
+
+      expect(
+        checkPartOption('memory', tall, selected({ memory: tall, cooler: tight })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('cooler', tight, selected({ memory: tall, cooler: tight })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('memory', short, selected({ memory: short, cooler: roomy })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('cooler', aio, selected({ memory: tall, cooler: aio })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('memory', bare, selected({ memory: bare, cooler: tight })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'cooler',
+          unlisted,
+          selected({ memory: tall, cooler: unlisted }),
+        ),
+      ).toEqual(compatible)
+    })
+
     it('leaves a front USB-C mismatch unmarked', () => {
       const motherboard = {
         ...board('AM4', 'Gigabyte B550M DS3H', 'DDR4'),

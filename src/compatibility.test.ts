@@ -9,6 +9,7 @@ import {
   checkFanHeaders,
   checkFrontUsbC,
   checkGpuPcie,
+  checkRamClearance,
   checkGpuPowerConnectors,
   checkGpuSlotWidth,
   checkMemoryCapacity,
@@ -5158,5 +5159,291 @@ describe('sample graphics card PCIe generation', () => {
         issues: [],
       })
     }
+  })
+})
+
+describe('checkRamClearance', () => {
+  const kit = (heightMm?: number | null, name = 'Sample memory') => ({
+    name,
+    heightMm,
+  })
+  const air = (
+    ramClearanceMm?: number | null,
+    name = 'Sample cooler',
+  ) => ({
+    name,
+    cooling: 'air' as const,
+    ramClearanceMm,
+  })
+  const aio = (
+    name = 'Sample liquid cooler',
+    ramClearanceMm?: number | null,
+  ) => ({
+    name,
+    cooling: 'liquid' as const,
+    ramClearanceMm,
+  })
+
+  it('accepts a kit that matches the RAM clearance exactly', () => {
+    expect(
+      checkRamClearance(
+        kit(35, 'Corsair Vengeance 32GB DDR5-6000'),
+        air(35, 'Noctua NH-L12S'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts a kit that is shorter than the RAM clearance', () => {
+    expect(
+      checkRamClearance(
+        kit(33, 'G.Skill Flare X5 32GB DDR5-5600'),
+        air(35, 'Noctua NH-L12S'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(checkRamClearance(kit(34.9), air(35)).status).toBe('ok')
+  })
+
+  it('warns when the kit is taller than the RAM clearance', () => {
+    expect(
+      checkRamClearance(
+        kit(35, 'Corsair Vengeance 32GB DDR5-6000'),
+        air(32, 'Noctua NH-D15'),
+      ),
+    ).toEqual({
+      status: 'too-tall',
+      issues: [
+        {
+          code: 'ram-clearance-too-tall',
+          message:
+            "Corsair Vengeance 32GB DDR5-6000 (35mm) is taller than Noctua NH-D15's RAM clearance (32mm).",
+        },
+      ],
+    })
+    expect(checkRamClearance(kit(35.1), air(35)).status).toBe('too-tall')
+  })
+
+  it('skips a liquid cooler', () => {
+    expect(
+      checkRamClearance(
+        kit(56, 'Tall kit'),
+        aio('Arctic Liquid Freezer III 360'),
+      ),
+    ).toEqual({ status: 'skipped', issues: [] })
+    expect(
+      checkRamClearance(kit(56, 'Tall kit'), aio('Pump block', 32)),
+    ).toEqual({ status: 'skipped', issues: [] })
+    expect(checkRamClearance(null, aio('Arctic Liquid Freezer III 240'))).toEqual({
+      status: 'skipped',
+      issues: [],
+    })
+  })
+
+  it('asks for a cooler when none is selected', () => {
+    expect(checkRamClearance(kit(35), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'ram-clearance-missing',
+          message: 'Select a CPU cooler to check RAM clearance.',
+        },
+      ],
+    })
+    expect(checkRamClearance(null, null).issues[0]?.message).toBe(
+      'Select a CPU cooler to check RAM clearance.',
+    )
+  })
+
+  it('asks for a memory kit when an air cooler is selected and none is', () => {
+    expect(checkRamClearance(null, air(35, 'Noctua NH-L12S'))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'ram-clearance-missing',
+          message: 'Select a memory kit to check its height against the cooler.',
+        },
+      ],
+    })
+  })
+
+  it('reports a kit that does not list a module height', () => {
+    expect(checkRamClearance(kit(undefined, 'Bare kit'), air(35))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'ram-clearance-missing',
+          message: 'Bare kit does not list a module height.',
+        },
+      ],
+    })
+    expect(checkRamClearance(kit(null, 'Bare kit'), air(35)).issues[0]?.message).toBe(
+      'Bare kit does not list a module height.',
+    )
+  })
+
+  it('reports a cooler that does not list RAM clearance', () => {
+    expect(
+      checkRamClearance(
+        kit(35, 'Corsair Vengeance 32GB DDR5-6000'),
+        air(undefined, 'Noctua NH-L9a'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'ram-clearance-missing',
+          message: 'Noctua NH-L9a does not list RAM clearance.',
+        },
+      ],
+    })
+    expect(
+      checkRamClearance(kit(35), air(null, 'Noctua NH-L9a')).issues[0]?.message,
+    ).toBe('Noctua NH-L9a does not list RAM clearance.')
+  })
+
+  it('reports both parts when neither lists a measurement', () => {
+    expect(
+      checkRamClearance(kit(undefined, 'Bare kit'), air(undefined, 'Mystery cooler')),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'ram-clearance-missing',
+          message:
+            'Bare kit does not list a module height, and Mystery cooler does not list RAM clearance.',
+        },
+      ],
+    })
+  })
+
+  it('treats a non-positive height or clearance as missing data', () => {
+    for (const heightMm of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkRamClearance(kit(heightMm, 'Odd kit'), air(35))
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd kit does not list a module height.',
+      )
+    }
+
+    for (const ramClearanceMm of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkRamClearance(
+        kit(35, 'Corsair Vengeance 32GB DDR5-6000'),
+        air(ramClearanceMm, 'Odd cooler'),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd cooler does not list RAM clearance.',
+      )
+    }
+  })
+})
+
+describe('sample RAM clearance', () => {
+  it('records a module height on every kit', () => {
+    const heights: Record<string, number> = {
+      'mem-ddr5-6000': 35,
+      'mem-ddr5-5600': 33,
+      'mem-ddr4-3600': 34,
+      'mem-ddr4-3200': 42,
+      'mem-ddr5-64': 35,
+      'mem-ddr5-128': 35,
+    }
+
+    expect(Object.keys(heights).sort()).toEqual(memory.map((part) => part.id).sort())
+    for (const part of memory) {
+      expect(part.heightMm).toBe(heights[part.id])
+    }
+  })
+
+  it('records RAM clearance on the air coolers that overhang the DIMMs', () => {
+    const clearances: Record<string, number> = {
+      'cooler-l12s': 35,
+      'cooler-pa120': 45,
+      'cooler-nhd15': 32,
+    }
+
+    for (const [id, clearance] of Object.entries(clearances)) {
+      const part = coolers.find((item) => item.id === id)
+      if (!part || !('ramClearanceMm' in part)) {
+        throw new Error(`expected RAM clearance on ${id}`)
+      }
+      expect(part.ramClearanceMm).toBe(clearance)
+      expect(part.cooling).toBe('air')
+    }
+
+    const lowProfile = coolers.find((part) => part.id === 'cooler-l9a')
+    expect(lowProfile?.cooling).toBe('air')
+    expect(lowProfile).not.toHaveProperty('ramClearanceMm')
+
+    const liquid = coolers.filter((part) => part.cooling === 'liquid')
+    expect(liquid.map((part) => part.id).sort()).toEqual([
+      'cooler-lf240',
+      'cooler-lf360',
+      'cooler-ml120',
+    ])
+    for (const part of liquid) {
+      expect(part).not.toHaveProperty('ramClearanceMm')
+    }
+  })
+
+  it('fits the starter kit under the NH-L12S and warns on the NH-D15', () => {
+    const vengeance = memory.find((part) => part.id === 'mem-ddr5-6000')
+    const flare = memory.find((part) => part.id === 'mem-ddr5-5600')
+    const lpx = memory.find((part) => part.id === 'mem-ddr4-3600')
+    const ripjaws = memory.find((part) => part.id === 'mem-ddr4-3200')
+    const l12s = coolers.find((part) => part.id === 'cooler-l12s')
+    const nhd15 = coolers.find((part) => part.id === 'cooler-nhd15')
+    const assassin = coolers.find((part) => part.id === 'cooler-pa120')
+    const l9a = coolers.find((part) => part.id === 'cooler-l9a')
+    const freezer = coolers.find((part) => part.id === 'cooler-lf360')
+    if (
+      !vengeance ||
+      !flare ||
+      !lpx ||
+      !ripjaws ||
+      !l12s ||
+      !nhd15 ||
+      !assassin ||
+      !l9a ||
+      !freezer
+    ) {
+      throw new Error('expected the sample memory and coolers')
+    }
+
+    expect(checkRamClearance(vengeance, l12s)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkRamClearance(flare, l12s).status).toBe('ok')
+    expect(checkRamClearance(lpx, l12s).status).toBe('ok')
+    expect(checkRamClearance(ripjaws, l12s)).toEqual({
+      status: 'too-tall',
+      issues: [
+        {
+          code: 'ram-clearance-too-tall',
+          message:
+            "G.Skill Ripjaws V 32GB DDR4-3200 (42mm) is taller than Noctua NH-L12S's RAM clearance (35mm).",
+        },
+      ],
+    })
+
+    for (const kit of memory) {
+      expect(checkRamClearance(kit, nhd15).status).toBe('too-tall')
+      expect(checkRamClearance(kit, assassin)).toEqual({
+        status: 'ok',
+        issues: [],
+      })
+      expect(checkRamClearance(kit, l9a).status).toBe('missing')
+      expect(checkRamClearance(kit, freezer)).toEqual({
+        status: 'skipped',
+        issues: [],
+      })
+    }
+
+    expect(checkRamClearance(vengeance, nhd15).issues[0]?.message).toBe(
+      "Corsair Vengeance 32GB DDR5-6000 (35mm) is taller than Noctua NH-D15's RAM clearance (32mm).",
+    )
+    expect(checkRamClearance(vengeance, l9a).issues[0]?.message).toBe(
+      'Noctua NH-L9a does not list RAM clearance.',
+    )
   })
 })

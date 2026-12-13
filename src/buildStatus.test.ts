@@ -1475,4 +1475,89 @@ describe('buildStatusSummary', () => {
       { level: 'issue', text: '1 compatibility issue' },
     )
   })
+
+  it('ignores a memory kit taller than the air cooler RAM clearance', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.ramClearance = checkRamClearance(
+      { name: 'Corsair Vengeance 32GB DDR5-6000', heightMm: 35 },
+      { name: 'Noctua NH-D15', cooling: 'air', ramClearanceMm: 32 },
+    )
+    expect(checks.ramClearance.status).toBe('too-tall')
+    expect(checks.ramClearance.issues.map((issue) => issue.code)).toEqual([
+      'ram-clearance-too-tall',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.ramClearance = checkRamClearance(
+      { name: 'Corsair Vengeance 32GB DDR5-6000', heightMm: 35 },
+      { name: 'Noctua NH-L12S', cooling: 'air', ramClearanceMm: 35 },
+    )
+    expect(checks.ramClearance.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.ramClearance = checkRamClearance(
+      { name: 'G.Skill Flare X5 32GB DDR5-5600', heightMm: 33 },
+      { name: 'Noctua NH-L12S', cooling: 'air', ramClearanceMm: 35 },
+    )
+    expect(checks.ramClearance.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores a missing RAM clearance and a liquid cooler', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.ramClearance = checkRamClearance(
+      { name: 'Bare kit' },
+      { name: 'Noctua NH-L9a', cooling: 'air' },
+    )
+    expect(checks.ramClearance.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.ramClearance = checkRamClearance(
+      { name: 'Tall kit', heightMm: 56 },
+      { name: 'Arctic Liquid Freezer III 360', cooling: 'liquid' },
+    )
+    expect(checks.ramClearance.status).toBe('skipped')
+    expect(checks.ramClearance.issues).toEqual([])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.ramClearance = checkRamClearance(null, null)
+    expect(checks.ramClearance.issues.map((issue) => issue.code)).toEqual([
+      'ram-clearance-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('still counts another conflict when the kit is taller than the cooler', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.ramClearance = checkRamClearance(
+      { name: 'Corsair Vengeance 32GB DDR5-6000', heightMm: 42 },
+      { name: 'Noctua NH-L12S', cooling: 'air', ramClearanceMm: 35 },
+    )
+
+    expect(checks.ramClearance.status).toBe('too-tall')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
 })

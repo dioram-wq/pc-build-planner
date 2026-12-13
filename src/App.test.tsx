@@ -3306,4 +3306,155 @@ describe('PriceBreakdown', () => {
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
   })
+
+  it('accepts a memory kit that fits the air cooler RAM clearance', () => {
+    render(<App />)
+
+    const fit = screen.getByText(
+      'Compatible. Corsair Vengeance 32GB DDR5-6000 (35mm) fits Noctua NH-L12S (35mm RAM clearance).',
+    )
+    expect(fit.className).toContain('ok')
+    expect(screen.queryByText('Taller than the RAM clearance.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · 35mm · $109',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-L12S · AM4, AM5, LGA1700, LGA1851 · 70mm · 35mm RAM · 95W · $70',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr5-5600' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. G.Skill Flare X5 32GB DDR5-5600 (33mm) fits Noctua NH-L12S (35mm RAM clearance).',
+      ).className,
+    ).toContain('ok')
+    expect(screen.queryByText('Taller than the RAM clearance.')).toBeNull()
+  })
+
+  it('warns when a memory kit is taller than the air cooler RAM clearance', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    const warning = screen.getByText('Taller than the RAM clearance.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        "Corsair Vengeance 32GB DDR5-6000 (35mm) is taller than Noctua NH-D15's RAM clearance (32mm).",
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair Vengeance 32GB DDR5-6000 · DDR5 · 6000 MT/s · 2 modules · 32GB · 35mm · $109',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-D15 · AM4, AM5, LGA1700, LGA1851 · 165mm · 32mm RAM · 250W · $110',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-l12s' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Corsair Vengeance 32GB DDR5-6000 (35mm) fits Noctua NH-L12S (35mm RAM clearance).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Taller than the RAM clearance.')).toBeNull()
+  })
+
+  it('skips RAM clearance when the height or the cooler is unknown', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-l9a' },
+    })
+
+    const unknown = screen.getByText('RAM clearance unknown.')
+    expect(unknown.closest('.status')?.className).toContain('missing')
+    expect(unknown.closest('.status')?.className).not.toContain('warn')
+    expect(
+      screen.getByText('Noctua NH-L9a does not list RAM clearance.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Taller than the RAM clearance.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'Noctua NH-L9a · AM4, AM5 · 37mm · 65W · $45',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No CPU cooler for RAM clearance.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a CPU cooler to check RAM clearance.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('RAM clearance unknown.')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-l12s' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No memory kit for RAM clearance.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Select a memory kit to check its height against the cooler.',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('skips RAM clearance for a liquid cooler', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-lf360' },
+    })
+
+    const note = screen.getByText('Liquid cooler.')
+    expect(note.closest('.status')?.className).toContain('missing')
+    expect(note.closest('.status')?.className).not.toContain('warn')
+    expect(note.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'Arctic Liquid Freezer III 360 is a liquid cooler, so RAM clearance does not apply.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Taller than the RAM clearance.')).toBeNull()
+    expect(screen.queryByText('RAM clearance unknown.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Arctic Liquid Freezer III 360 · AM4, AM5, LGA1700, LGA1851 · 67mm · 360mm radiator · 350W · $109',
+      }).className,
+    ).not.toContain('incompatible')
+  })
 })
