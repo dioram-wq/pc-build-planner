@@ -348,6 +348,7 @@ const caseCatalog = [
     name: 'Fractal Design North',
     maxGpuLengthMm: 355,
     maxCoolerHeightMm: 170,
+    maxPsuLengthMm: 255,
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
     supportedRadiatorsMm: [120, 140, 240, 280, 360],
@@ -362,6 +363,7 @@ const caseCatalog = [
     name: 'Lian Li Lancool 216',
     maxGpuLengthMm: 392,
     maxCoolerHeightMm: 180,
+    maxPsuLengthMm: 220,
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
     supportedRadiatorsMm: [120, 140, 240, 280, 360],
@@ -376,6 +378,7 @@ const caseCatalog = [
     name: 'NZXT H510',
     maxGpuLengthMm: 381,
     maxCoolerHeightMm: 165,
+    maxPsuLengthMm: 200,
     supportedFormFactors: ['ATX', 'Micro-ATX', 'Mini-ITX'],
     supportedPsuFormFactors: ['ATX'],
     supportedRadiatorsMm: [120, 140, 240, 280],
@@ -390,6 +393,7 @@ const caseCatalog = [
     name: 'Cooler Master NR200P',
     maxGpuLengthMm: 330,
     maxCoolerHeightMm: 155,
+    maxPsuLengthMm: 135,
     supportedFormFactors: ['Mini-ITX'],
     supportedPsuFormFactors: ['SFX', 'SFX-L'],
     supportedRadiatorsMm: [120, 140, 240, 280],
@@ -404,6 +408,7 @@ const caseCatalog = [
     name: 'SilverStone SUGO SG13',
     maxGpuLengthMm: 270,
     maxCoolerHeightMm: 61,
+    maxPsuLengthMm: 150,
     supportedFormFactors: ['Mini-ITX'],
     supportedPsuFormFactors: ['ATX', 'SFX'],
     supportedRadiatorsMm: [120, 140],
@@ -424,6 +429,7 @@ const psuCatalog = [
     wattage: 550,
     powerConnectors: { eightPin: 2, twelveVhpwr: 0 },
     formFactor: 'ATX',
+    lengthMm: 140,
   },
   {
     id: 'psu-650',
@@ -431,6 +437,7 @@ const psuCatalog = [
     wattage: 650,
     powerConnectors: { eightPin: 4, twelveVhpwr: 0 },
     formFactor: 'ATX',
+    lengthMm: 160,
   },
   {
     id: 'psu-750',
@@ -438,6 +445,7 @@ const psuCatalog = [
     wattage: 750,
     powerConnectors: { eightPin: 4, twelveVhpwr: 0 },
     formFactor: 'ATX',
+    lengthMm: 140,
   },
   {
     id: 'psu-850',
@@ -445,6 +453,7 @@ const psuCatalog = [
     wattage: 850,
     powerConnectors: { eightPin: 3, twelveVhpwr: 1 },
     formFactor: 'ATX',
+    lengthMm: 160,
   },
   {
     id: 'psu-1000',
@@ -452,6 +461,7 @@ const psuCatalog = [
     wattage: 1000,
     powerConnectors: { eightPin: 4, twelveVhpwr: 1 },
     formFactor: 'ATX',
+    lengthMm: 160,
   },
   {
     id: 'psu-sf750',
@@ -459,6 +469,7 @@ const psuCatalog = [
     wattage: 750,
     powerConnectors: { eightPin: 4, twelveVhpwr: 0 },
     formFactor: 'SFX',
+    lengthMm: 100,
   },
 ] as const satisfies readonly Psu[]
 

@@ -242,12 +242,12 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('status', {
-        name: 'Build status: 2 compatibility issues',
+        name: 'Build status: 3 compatibility issues',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · 2 2.5" bays · 1 3.5" bay · 3 expansion slots · front USB-C · 2 fans · $110 — incompatible: ATX motherboard, ATX power supply',
+        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 135mm PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · 2 2.5" bays · 1 3.5" bay · 3 expansion slots · front USB-C · 2 fans · $110 — incompatible: ATX motherboard, ATX power supply, 140mm power supply',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -257,7 +257,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -491,7 +491,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -521,7 +521,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 2x 8-pin · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
       }),
     ).toBeTruthy()
 
@@ -567,12 +567,12 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -597,17 +597,17 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair SF750 · 750W · SFX · 4x 8-pin · $169 — incompatible: case supports ATX PSU',
+        name: 'Corsair SF750 · 750W · SFX · 100mm · 4x 8-pin · $169 — incompatible: case supports ATX PSU',
       }),
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140 — incompatible: SFX power supply',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140 — incompatible: SFX power supply',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
       }).className,
     ).not.toContain('incompatible')
 
@@ -634,7 +634,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair SF750 · 750W · SFX · 4x 8-pin · $169',
+        name: 'Corsair SF750 · 750W · SFX · 100mm · 4x 8-pin · $169',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -655,7 +655,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -741,7 +741,7 @@ describe('App', () => {
     )
     expect(
       screen.getByRole('option', {
-        name: 'be quiet! Straight Power 12 · 1000W · ATX · 4x 8-pin, 1x 12VHPWR · $180',
+        name: 'be quiet! Straight Power 12 · 1000W · ATX · 160mm · 4x 8-pin, 1x 12VHPWR · $180',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -772,7 +772,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Seasonic Focus GX-750 · 750W · ATX · 4x 8-pin · $120',
+        name: 'Seasonic Focus GX-750 · 750W · ATX · 140mm · 4x 8-pin · $120',
       }).className,
     ).not.toContain('incompatible')
 
@@ -1497,7 +1497,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 70mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1518,7 +1518,7 @@ describe('App', () => {
     )
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 304mm GPU, 3 slots GPU, 165mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 304mm GPU, 3 slots GPU, 165mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1546,10 +1546,10 @@ describe('App', () => {
     })
 
     const insufficient = screen.getByRole('option', {
-      name: 'Corsair CX550 · 550W · ATX · 2x 8-pin · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
+      name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
     })
     const tight = screen.getByRole('option', {
-      name: 'Corsair RM650x · 650W · ATX · 4x 8-pin · $110',
+      name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · $110',
     })
 
     expect(insufficient.className).toContain('incompatible')
@@ -1611,7 +1611,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1644,7 +1644,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · 3 2.5" bays · 3 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $90 — incompatible: 360mm radiator',
+        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 200mm PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · 3 2.5" bays · 3 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $90 — incompatible: 360mm radiator',
       }),
     ).toBeTruthy()
     expect(
@@ -1654,7 +1654,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -2753,7 +2753,7 @@ describe('PriceBreakdown', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 2.5 slots GPU, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 2.5 slots GPU, 70mm cooler',
       }),
     ).toBeTruthy()
     expect(
@@ -2859,7 +2859,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -2878,7 +2878,7 @@ describe('PriceBreakdown', () => {
     expect(screen.queryByText('Front USB-C will not work.')).toBeNull()
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 70mm cooler',
       }),
     ).toBeTruthy()
   })
@@ -2917,7 +2917,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3105,7 +3105,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3172,7 +3172,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Lian Li Lancool 216 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 392mm GPU · 180mm cooler · 6 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 3 fans · $100',
+        name: 'Lian Li Lancool 216 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 220mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 392mm GPU · 180mm cooler · 6 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 3 fans · $100',
       }).className,
     ).not.toContain('incompatible')
   })

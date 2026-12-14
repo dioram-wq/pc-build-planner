@@ -12,6 +12,7 @@ import {
   checkMotherboardFormFactor,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkPsuLength,
   checkRadiatorSize,
   checkStorageInterface,
   formatDimmSlots,
@@ -281,6 +282,8 @@ function caseConflicts(candidate: Case, build: SelectedBuild): PartOptionCheck {
   if (build.psu) {
     const psuSize = casePsuFormFactorConflict(candidate, build.psu)
     if (psuSize) conflicts.push(psuSize)
+    const psuLength = casePsuLengthConflict(candidate, build.psu)
+    if (psuLength) conflicts.push(psuLength)
   }
 
   if (clearance.gpuLength === 'too-long' && build.gpu) {
@@ -327,6 +330,8 @@ function psuConflicts(candidate: Psu, build: SelectedBuild): PartOptionCheck {
   if (build.case) {
     const size = psuFormFactorConflict(candidate, build.case)
     if (size) conflicts.push(size)
+    const length = psuLengthConflict(candidate, build.case)
+    if (length) conflicts.push(length)
   }
 
   return optionResult(conflicts)
@@ -413,6 +418,24 @@ function casePsuFormFactorConflict(pcCase: Case, psu: Psu): string | null {
   if (result.status !== 'unsupported' || !psu.formFactor) return null
 
   return `${psu.formFactor} power supply`
+}
+
+function psuLengthConflict(psu: Psu, pcCase: Case): string | null {
+  const result = checkPsuLength(psu, pcCase)
+  if (result.status !== 'too-long' || typeof pcCase.maxPsuLengthMm !== 'number') {
+    return null
+  }
+
+  return `${pcCase.maxPsuLengthMm}mm PSU limit`
+}
+
+function casePsuLengthConflict(pcCase: Case, psu: Psu): string | null {
+  const result = checkPsuLength(psu, pcCase)
+  if (result.status !== 'too-long' || typeof psu.lengthMm !== 'number') {
+    return null
+  }
+
+  return `${psu.lengthMm}mm power supply`
 }
 
 function coolerRadiatorConflict(cooler: CpuCooler, pcCase: Case): string | null {

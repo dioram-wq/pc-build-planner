@@ -725,6 +725,7 @@ export type Case = {
   name: string
   maxGpuLengthMm: number
   maxCoolerHeightMm: number
+  maxPsuLengthMm?: number | null
   supportedFormFactors: readonly BoardFormFactor[]
   supportedPsuFormFactors: readonly PsuFormFactor[]
   supportedRadiatorsMm: readonly RadiatorSize[]
@@ -741,6 +742,7 @@ export type Psu = {
   wattage: number
   powerConnectors: PowerConnectorCount
   formFactor: PsuFormFactor
+  lengthMm?: number | null
 }
 
 export const PLATFORM_ALLOWANCE_WATTS = 100
@@ -1536,6 +1538,102 @@ function missingPsuFormFactorMessage(
   }
 
   return `${caseName} does not list the power supply sizes it supports.`
+}
+
+export type PsuLengthStatus = 'ok' | 'too-long' | 'missing'
+
+export type PsuLengthIssue = {
+  code: 'psu-too-long' | 'psu-length-missing'
+  message: string
+}
+
+export type PsuLengthCheck = {
+  status: PsuLengthStatus
+  issues: PsuLengthIssue[]
+}
+
+export type PsuLengthSupply = {
+  name: string
+  lengthMm?: number | null
+}
+
+export type PsuLengthCase = {
+  name: string
+  maxPsuLengthMm?: number | null
+}
+
+function missingPsuLengthCheck(message: string): PsuLengthCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'psu-length-missing', message }],
+  }
+}
+
+/**
+ * Supply depth against the longest supply the case lists.
+ * A longer supply is a conflict. Matching the limit exactly is ok.
+ * A missing length is not treated as zero.
+ */
+export function checkPsuLength(
+  psu: PsuLengthSupply | null,
+  pcCase: PsuLengthCase | null,
+): PsuLengthCheck {
+  if (!psu) {
+    return missingPsuLengthCheck(
+      'Select a power supply to check its length.',
+    )
+  }
+
+  if (!pcCase) {
+    return missingPsuLengthCheck(
+      'Select a case to check the power supply length.',
+    )
+  }
+
+  const lengthMm = listedPositiveMm(psu.lengthMm)
+  const maxPsuLengthMm = listedPositiveMm(pcCase.maxPsuLengthMm)
+
+  if (lengthMm == null || maxPsuLengthMm == null) {
+    return missingPsuLengthCheck(
+      missingPsuLengthMessage(
+        psu.name,
+        pcCase.name,
+        lengthMm != null,
+        maxPsuLengthMm != null,
+      ),
+    )
+  }
+
+  if (lengthMm > maxPsuLengthMm) {
+    return {
+      status: 'too-long',
+      issues: [
+        {
+          code: 'psu-too-long',
+          message: `${psu.name} (${lengthMm}mm) is longer than ${pcCase.name} allows (${maxPsuLengthMm}mm).`,
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', issues: [] }
+}
+
+function missingPsuLengthMessage(
+  psuName: string,
+  caseName: string,
+  psuListed: boolean,
+  caseListed: boolean,
+): string {
+  if (!psuListed && !caseListed) {
+    return `${psuName} does not list a length, and ${caseName} does not list a maximum power supply length.`
+  }
+
+  if (!psuListed) {
+    return `${psuName} does not list a length.`
+  }
+
+  return `${caseName} does not list a maximum power supply length.`
 }
 
 export type RadiatorStatus = 'ok' | 'unsupported' | 'missing' | 'skipped'

@@ -22,6 +22,7 @@ import {
   checkNvmePcie,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkPsuLength,
   psuLoadIndicator,
   checkRadiatorSize,
   checkRamClearance,
@@ -152,6 +153,18 @@ function ramClearanceLabel(cooler: CpuCooler): string {
   const listed = listedPositiveMm(cooler.ramClearanceMm)
   if (listed == null) return ''
   return ` · ${listed}mm RAM`
+}
+
+function psuLengthLabel(lengthMm: number | null | undefined): string {
+  const listed = listedPositiveMm(lengthMm)
+  if (listed == null) return ''
+  return ` · ${listed}mm`
+}
+
+function maxPsuLengthLabel(maxPsuLengthMm: number | null | undefined): string {
+  const listed = listedPositiveMm(maxPsuLengthMm)
+  if (listed == null) return ''
+  return ` · ${listed}mm PSU`
 }
 
 function memorySpeedFitMessage(
@@ -813,6 +826,54 @@ function PsuFormFactorStatus({
   )
 }
 
+function PsuLengthStatus({
+  psu,
+  pcCase,
+}: {
+  psu: Psu | null
+  pcCase: Case | null
+}) {
+  const result = checkPsuLength(psu, pcCase)
+  const lengthMm = psu ? listedPositiveMm(psu.lengthMm) : null
+  const maxPsuLengthMm = pcCase ? listedPositiveMm(pcCase.maxPsuLengthMm) : null
+
+  if (
+    result.status === 'ok' &&
+    psu &&
+    pcCase &&
+    lengthMm != null &&
+    maxPsuLengthMm != null
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${psu.name} (${lengthMm}mm) fits ${pcCase.name} (${maxPsuLengthMm}mm).`}
+      </p>
+    )
+  }
+
+  let heading = 'No power supply length selected.'
+  let tone = 'missing'
+  if (result.status === 'too-long') {
+    heading = 'Power supply is too long.'
+    tone = 'bad'
+  } else if (psu && !pcCase) {
+    heading = 'No case for the power supply length.'
+  } else if (psu && pcCase) {
+    heading = 'Power supply length unknown.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function RadiatorStatus({
   cooler,
   pcCase,
@@ -1458,6 +1519,7 @@ export default function App() {
       coolerTdp: cpu ? checkCoolerTdp(cooler, cpu) : null,
       gpuConnectors: checkGpuPowerConnectors(gpu, psu),
       psuFormFactor: checkPsuFormFactor(psu, pcCase),
+      psuLength: checkPsuLength(psu, pcCase),
       radiator: checkRadiatorSize(cooler, pcCase),
       displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
       frontUsbC: checkFrontUsbC(motherboard, pcCase),
@@ -1658,7 +1720,8 @@ export default function App() {
           covers the estimated draw, shows that estimate as a percentage of
           the supply, and covers the graphics card's power connectors, that
           the case supports
-          the motherboard and the power supply form factor, that a front
+          the motherboard and the power supply form factor, that the power
+          supply is no longer than the case allows, that a front
           USB-C port on the case connects to an internal USB-C header on the
           motherboard, that the fans included with the case fit the
           motherboard's chassis fan headers, that the cooler
@@ -1866,7 +1929,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatIncludedFans(part.includedFans)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU${maxPsuLengthLabel(part.maxPsuLengthMm)} · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatIncludedFans(part.includedFans)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -1886,7 +1949,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.wattage}W · ${part.formFactor} · ${formatSuppliedPowerConnectors(part.powerConnectors)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.wattage}W · ${part.formFactor}${psuLengthLabel(part.lengthMm)} · ${formatSuppliedPowerConnectors(part.powerConnectors)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('psu', part, selected).conflicts}
                 />
               ))}
@@ -1982,6 +2045,7 @@ export default function App() {
         <FrontUsbCStatus motherboard={motherboard} pcCase={pcCase} />
         <FanHeaderStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
+        <PsuLengthStatus psu={psu} pcCase={pcCase} />
         <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
         <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
         {checkedOrMissing(gpuPciePrompt, motherboard, (part) => (

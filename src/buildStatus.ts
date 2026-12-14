@@ -7,6 +7,7 @@ import type {
   FormFactorCheck,
   GpuConnectorCheck,
   PsuFormFactorCheck,
+  PsuLengthCheck,
   RadiatorCheck,
   MemoryCapacityCheck,
   MemoryCheck,
@@ -51,6 +52,7 @@ export type BuildStatusChecks = {
   coolerTdp: CoolerTdpCheck | null
   gpuConnectors: GpuConnectorCheck | null
   psuFormFactor: PsuFormFactorCheck | null
+  psuLength: PsuLengthCheck | null
   radiator: RadiatorCheck | null
   displayOutput: DisplayOutputCheck | null
   frontUsbC: FrontUsbCCheck | null
@@ -65,8 +67,9 @@ export type BuildStatusChecks = {
 // form factor the parts do not list, memory size the parts do not list,
 // a memory speed the parts do not list, cooler sockets the parts do not
 // list, power connectors the parts do not list, a power supply size the
-// parts do not list, a radiator size the parts do not list, a cooler
-// rating or processor TDP the parts do not list, a processor that
+// parts do not list, a power supply length or a maximum power supply
+// length the parts do not list, a radiator size the parts do not list,
+// a cooler rating or processor TDP the parts do not list, a processor that
 // does not list integrated graphics, an M.2 drive, a build with no
 // 2.5" or 3.5" drive, drive bays the parts do not list, a graphics
 // card slot width or case expansion slot count the parts do not list,
@@ -111,6 +114,7 @@ const compatibilityIssueCodes = new Set<string>([
   'cooler-tdp-insufficient',
   'gpu-connectors-insufficient',
   'psu-form-factor-unsupported',
+  'psu-too-long',
   'radiator-unsupported',
   'no-display-output',
 ])
@@ -151,6 +155,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.coolerTdp?.issues,
     checks.gpuConnectors?.issues,
     checks.psuFormFactor?.issues,
+    checks.psuLength?.issues,
     checks.radiator?.issues,
     checks.displayOutput?.issues,
     checks.frontUsbC?.issues,
