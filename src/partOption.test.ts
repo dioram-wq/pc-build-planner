@@ -1997,5 +1997,125 @@ describe('checkPartOption', () => {
       )
       expect(checkPartOption('gpu', gpu, selected())).toEqual(compatible)
     })
+
+    it('marks a supply the case is too short for, and the case for that supply', () => {
+      const psu = {
+        ...supply(650, 'Corsair RM650x', { eightPin: 4, twelveVhpwr: 0 }, 'ATX'),
+        lengthMm: 160,
+      }
+      const pcCase = {
+        ...chassis(
+          270,
+          61,
+          'SilverStone SUGO SG13',
+          ['Mini-ITX'],
+          ['ATX', 'SFX'],
+          [120, 140],
+        ),
+        maxPsuLengthMm: 150,
+      }
+      const build = selected({ psu, case: pcCase })
+
+      expect(checkPartOption('psu', psu, build)).toEqual({
+        compatible: false,
+        conflicts: ['150mm PSU limit'],
+      })
+      expect(checkPartOption('case', pcCase, build)).toEqual({
+        compatible: false,
+        conflicts: ['160mm power supply'],
+      })
+    })
+
+    it('leaves an exact length and a shorter supply unmarked', () => {
+      const exact = {
+        ...supply(550, 'Corsair CX550', { eightPin: 2, twelveVhpwr: 0 }, 'ATX'),
+        lengthMm: 150,
+      }
+      const shorter = { ...exact, lengthMm: 140, name: 'Seasonic Focus GX-750' }
+      const pcCase = {
+        ...chassis(270, 170, 'SilverStone SUGO SG13', ['ATX'], ['ATX']),
+        maxPsuLengthMm: 150,
+      }
+
+      expect(checkPartOption('psu', exact, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', pcCase, selected({ psu: exact }))).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('psu', shorter, selected({ case: pcCase })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', pcCase, selected({ psu: shorter })),
+      ).toEqual(compatible)
+    })
+
+    it('lists the length after the form factor when both miss', () => {
+      const psu = {
+        ...supply(650, 'Corsair RM650x', { eightPin: 4, twelveVhpwr: 0 }, 'ATX'),
+        lengthMm: 160,
+      }
+      const pcCase = {
+        ...chassis(330, 155, 'Cooler Master NR200P', ['Mini-ITX'], ['SFX', 'SFX-L']),
+        maxPsuLengthMm: 135,
+      }
+      const build = selected({ psu, case: pcCase })
+
+      expect(checkPartOption('psu', psu, build)).toEqual({
+        compatible: false,
+        conflicts: ['case supports SFX, SFX-L PSU', '135mm PSU limit'],
+      })
+      expect(checkPartOption('case', pcCase, build)).toEqual({
+        compatible: false,
+        conflicts: ['ATX power supply', '160mm power supply'],
+      })
+    })
+
+    it('skips power supply length until a case or a supply is selected', () => {
+      const psu = {
+        ...supply(650, 'Corsair RM650x', { eightPin: 4, twelveVhpwr: 0 }, 'ATX'),
+        lengthMm: 160,
+      }
+      const pcCase = {
+        ...chassis(270, 61, 'SilverStone SUGO SG13'),
+        maxPsuLengthMm: 150,
+      }
+
+      expect(checkPartOption('psu', psu, selected())).toEqual(compatible)
+      expect(checkPartOption('case', pcCase, selected())).toEqual(compatible)
+    })
+
+    it('leaves the options unmarked when the power supply length is missing', () => {
+      const psu = {
+        ...supply(650, 'Corsair RM650x', { eightPin: 4, twelveVhpwr: 0 }, 'ATX'),
+        lengthMm: 160,
+      }
+      const pcCase = {
+        ...chassis(270, 61, 'SilverStone SUGO SG13', ['ATX'], ['ATX']),
+        maxPsuLengthMm: 150,
+      }
+      const bare = { ...psu, lengthMm: undefined }
+      const mystery = { ...pcCase, maxPsuLengthMm: undefined }
+
+      expect(checkPartOption('psu', bare, selected({ case: pcCase }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', pcCase, selected({ psu: bare }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('psu', psu, selected({ case: mystery }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('case', mystery, selected({ psu }))).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('psu', bare, selected({ case: mystery })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', mystery, selected({ psu: bare })),
+      ).toEqual(compatible)
+    })
   })
 })

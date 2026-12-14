@@ -19,6 +19,7 @@ import {
   checkNvmePcie,
   checkPowerSupply,
   checkPsuFormFactor,
+  checkPsuLength,
   PSU_HIGH_LOAD_PERCENT,
   psuLoadIndicator,
   checkRadiatorSize,
@@ -5445,5 +5446,230 @@ describe('sample RAM clearance', () => {
     expect(checkRamClearance(vengeance, l9a).issues[0]?.message).toBe(
       'Noctua NH-L9a does not list RAM clearance.',
     )
+  })
+})
+
+describe('checkPsuLength', () => {
+  const unit = (lengthMm?: number | null, name = 'Sample PSU') => ({
+    name,
+    lengthMm,
+  })
+
+  const limit = (maxPsuLengthMm?: number | null, name = 'Sample case') => ({
+    name,
+    maxPsuLengthMm,
+  })
+
+  it('accepts a supply that is shorter than the case allows', () => {
+    expect(checkPsuLength(unit(140), limit(255))).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('accepts a supply that matches the case limit exactly', () => {
+    expect(
+      checkPsuLength(
+        unit(150, 'Corsair CX550'),
+        limit(150, 'SilverStone SUGO SG13'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts a fractional length that is no longer than the limit', () => {
+    expect(checkPsuLength(unit(149.5), limit(150)).status).toBe('ok')
+    expect(checkPsuLength(unit(150), limit(150.5)).status).toBe('ok')
+  })
+
+  it('rejects a supply that is longer than the case allows', () => {
+    expect(
+      checkPsuLength(
+        unit(160, 'Corsair RM650x'),
+        limit(150, 'SilverStone SUGO SG13'),
+      ),
+    ).toEqual({
+      status: 'too-long',
+      issues: [
+        {
+          code: 'psu-too-long',
+          message:
+            'Corsair RM650x (160mm) is longer than SilverStone SUGO SG13 allows (150mm).',
+        },
+      ],
+    })
+    expect(checkPsuLength(unit(150.1), limit(150)).status).toBe('too-long')
+  })
+
+  it('asks for a power supply before it asks for a case', () => {
+    expect(checkPsuLength(null, null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'psu-length-missing',
+          message: 'Select a power supply to check its length.',
+        },
+      ],
+    })
+    expect(checkPsuLength(null, limit(150)).issues[0]?.message).toBe(
+      'Select a power supply to check its length.',
+    )
+  })
+
+  it('asks for a case when a supply is already selected', () => {
+    expect(checkPsuLength(unit(140, 'Corsair CX550'), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'psu-length-missing',
+          message: 'Select a case to check the power supply length.',
+        },
+      ],
+    })
+  })
+
+  it('does not treat a missing length as zero', () => {
+    expect(
+      checkPsuLength(unit(undefined, 'Bare supply'), limit(150, 'Sample case')),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'psu-length-missing',
+          message: 'Bare supply does not list a length.',
+        },
+      ],
+    })
+    expect(
+      checkPsuLength(unit(null, 'Bare supply'), limit(150)).issues[0]?.message,
+    ).toBe('Bare supply does not list a length.')
+    expect(
+      checkPsuLength(unit(140), limit(undefined, 'Mystery case')).issues[0]
+        ?.message,
+    ).toBe('Mystery case does not list a maximum power supply length.')
+    expect(
+      checkPsuLength(unit(null, 'Bare supply'), limit(null, 'Mystery case'))
+        .issues[0]?.message,
+    ).toBe(
+      'Bare supply does not list a length, and Mystery case does not list a maximum power supply length.',
+    )
+
+    for (const lengthMm of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkPsuLength(unit(lengthMm, 'Odd supply'), limit(150))
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd supply does not list a length.',
+      )
+    }
+
+    for (const maxPsuLengthMm of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = checkPsuLength(
+        unit(140, 'Corsair CX550'),
+        limit(maxPsuLengthMm, 'Odd case'),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd case does not list a maximum power supply length.',
+      )
+    }
+  })
+})
+
+describe('sample power supply length', () => {
+  it('records a length on every supply and a maximum on every case', () => {
+    const lengths: Record<string, number> = {
+      'psu-550': 140,
+      'psu-650': 160,
+      'psu-750': 140,
+      'psu-850': 160,
+      'psu-1000': 160,
+      'psu-sf750': 100,
+    }
+    const limits: Record<string, number> = {
+      'case-north': 255,
+      'case-lancool': 220,
+      'case-h510': 200,
+      'case-nr200': 135,
+      'case-sg13': 150,
+    }
+
+    expect(Object.keys(lengths).sort()).toEqual(psus.map((part) => part.id).sort())
+    expect(Object.keys(limits).sort()).toEqual(cases.map((part) => part.id).sort())
+    for (const part of psus) {
+      expect(part.lengthMm).toBe(lengths[part.id])
+    }
+    for (const part of cases) {
+      expect(part.maxPsuLengthMm).toBe(limits[part.id])
+    }
+  })
+
+  it('fits the short ATX supplies in the SG13 and rejects the 160mm supplies', () => {
+    const cx550 = psus.find((part) => part.id === 'psu-550')
+    const focus = psus.find((part) => part.id === 'psu-750')
+    const rm650 = psus.find((part) => part.id === 'psu-650')
+    const rm850 = psus.find((part) => part.id === 'psu-850')
+    const straight = psus.find((part) => part.id === 'psu-1000')
+    const sf750 = psus.find((part) => part.id === 'psu-sf750')
+    const north = cases.find((part) => part.id === 'case-north')
+    const lancool = cases.find((part) => part.id === 'case-lancool')
+    const h510 = cases.find((part) => part.id === 'case-h510')
+    const nr200 = cases.find((part) => part.id === 'case-nr200')
+    const sg13 = cases.find((part) => part.id === 'case-sg13')
+    if (
+      !cx550 ||
+      !focus ||
+      !rm650 ||
+      !rm850 ||
+      !straight ||
+      !sf750 ||
+      !north ||
+      !lancool ||
+      !h510 ||
+      !nr200 ||
+      !sg13
+    ) {
+      throw new Error('expected the sample supplies and cases')
+    }
+
+    for (const pcCase of [north, lancool, h510, sg13]) {
+      expect(checkPsuLength(cx550, pcCase)).toEqual({
+        status: 'ok',
+        issues: [],
+      })
+      expect(checkPsuLength(focus, pcCase).status).toBe('ok')
+    }
+
+    for (const supply of [rm650, rm850, straight]) {
+      expect(checkPsuLength(supply, north).status).toBe('ok')
+      expect(checkPsuLength(supply, lancool).status).toBe('ok')
+      expect(checkPsuLength(supply, h510).status).toBe('ok')
+      expect(checkPsuLength(supply, sg13)).toEqual({
+        status: 'too-long',
+        issues: [
+          {
+            code: 'psu-too-long',
+            message: `${supply.name} (160mm) is longer than SilverStone SUGO SG13 allows (150mm).`,
+          },
+        ],
+      })
+      expect(checkPsuLength(supply, nr200).status).toBe('too-long')
+    }
+
+    expect(checkPsuLength(cx550, nr200)).toEqual({
+      status: 'too-long',
+      issues: [
+        {
+          code: 'psu-too-long',
+          message:
+            'Corsair CX550 (140mm) is longer than Cooler Master NR200P allows (135mm).',
+        },
+      ],
+    })
+    expect(checkPsuLength(focus, nr200).status).toBe('too-long')
+    expect(checkPsuLength(sf750, nr200)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkPsuLength(sf750, sg13).status).toBe('ok')
+    expect(checkPsuLength(sf750, north).status).toBe('ok')
   })
 })

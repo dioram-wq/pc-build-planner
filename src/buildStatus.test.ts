@@ -1565,4 +1565,109 @@ describe('buildStatusSummary', () => {
       { level: 'issue', text: '1 compatibility issue' },
     )
   })
+
+  it('counts a power supply that is longer than the case', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.psuLength = checkPsuLength(
+      { name: 'Corsair RM650x', lengthMm: 160 },
+      { name: 'SilverStone SUGO SG13', maxPsuLengthMm: 150 },
+    )
+
+    expect(checks.psuLength.status).toBe('too-long')
+    expect(checks.psuLength.issues.map((issue) => issue.code)).toEqual([
+      'psu-too-long',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
+
+  it('keeps an exact length and a shorter supply out of the issue count', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.psuLength = checkPsuLength(
+      { name: 'Corsair CX550', lengthMm: 150 },
+      { name: 'SilverStone SUGO SG13', maxPsuLengthMm: 150 },
+    )
+    expect(checks.psuLength.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.psuLength = checkPsuLength(
+      { name: 'Corsair CX550', lengthMm: 140 },
+      { name: 'Fractal Design North', maxPsuLengthMm: 255 },
+    )
+    expect(checks.psuLength.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores a missing length, a missing limit, and a supply or case that is not selected', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    const pcCase = { name: 'Fractal Design North', maxPsuLengthMm: 255 }
+
+    checks.psuLength = checkPsuLength({ name: 'Bare supply' }, pcCase)
+    expect(checks.psuLength.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.psuLength = checkPsuLength(
+      { name: 'Corsair RM650x', lengthMm: 160 },
+      { name: 'Mystery case' },
+    )
+    expect(checks.psuLength.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.psuLength = checkPsuLength(
+      { name: 'Bare supply', lengthMm: null },
+      { name: 'Mystery case', maxPsuLengthMm: null },
+    )
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.psuLength = checkPsuLength(null, pcCase)
+    expect(checks.psuLength.issues.map((issue) => issue.code)).toEqual([
+      'psu-length-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.psuLength = checkPsuLength(
+      { name: 'Corsair CX550', lengthMm: 140 },
+      null,
+    )
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('counts the length with another conflict', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.psuLength = checkPsuLength(
+      { name: 'Corsair RM650x', lengthMm: 160 },
+      { name: 'SilverStone SUGO SG13', maxPsuLengthMm: 150 },
+    )
+
+    expect(checks.socket.compatible).toBe(false)
+    expect(checks.psuLength.status).toBe('too-long')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '2 compatibility issues' },
+    )
+  })
 })

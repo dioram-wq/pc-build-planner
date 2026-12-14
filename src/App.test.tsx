@@ -2512,6 +2512,136 @@ describe('App', () => {
       }
     }
   })
+
+  it('accepts a power supply that fits the case length', () => {
+    render(<App />)
+
+    const fit = screen.getByText(
+      'Compatible. Corsair CX550 (140mm) fits Fractal Design North (255mm).',
+    )
+    expect(fit.className).toContain('ok')
+    expect(screen.queryByText('Power supply is too long.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-750' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Seasonic Focus GX-750 (140mm) fits Fractal Design North (255mm).',
+      ).className,
+    ).toContain('ok')
+    expect(screen.queryByText('Power supply is too long.')).toBeNull()
+  })
+
+  it('flags a power supply that is longer than the case allows', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-650' },
+    })
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    const conflict = screen.getByText('Power supply is too long.')
+    expect(conflict.closest('.status')?.className).toContain('bad')
+    expect(
+      screen.getByText(
+        'Corsair RM650x (160mm) is longer than SilverStone SUGO SG13 allows (150mm).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · $110 — incompatible: 150mm PSU limit',
+      }),
+    ).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('option', {
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 70mm cooler',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: 3 compatibility issues',
+      }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-north' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. Corsair RM650x (160mm) fits Fractal Design North (255mm).',
+      ).className,
+    ).toContain('ok')
+    expect(screen.queryByText('Power supply is too long.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · $110',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('asks for a case or a supply when the length cannot be checked yet', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No case for the power supply length.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a case to check the power supply length.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Power supply is too long.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-north' },
+    })
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No power supply length selected.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a power supply to check its length.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Power supply is too long.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
 })
 
 describe('PriceBreakdown', () => {
