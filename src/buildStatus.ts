@@ -17,6 +17,7 @@ import type {
   SocketCheck,
   ChipsetSupportCheck,
   StorageCheck,
+  SataPortCheck,
   DriveBayCheck,
   GpuSlotWidthCheck,
   FrontUsbCCheck,
@@ -48,6 +49,7 @@ export type BuildStatusChecks = {
   clearance: ClearanceCheck | null
   gpuSlotWidth: GpuSlotWidthCheck | null
   storage: StorageCheck | null
+  sataPorts: SataPortCheck | null
   driveBays: DriveBayCheck | null
   formFactor: FormFactorCheck | null
   coolerSocket: CoolerSocketCheck | null
@@ -86,9 +88,13 @@ export type BuildStatusChecks = {
 // do not list, a case that includes more fans than the motherboard
 // has chassis fan headers, fan counts the parts do not list,
 // a memory kit taller than an air cooler's RAM clearance, a
-// liquid cooler, and a module height or RAM clearance the
+// liquid cooler, a module height or RAM clearance the
+// parts do not list, an M.2 slot that disables SATA ports
+// while the selected drives still fit, and a SATA port count the
 // parts do not list stay on the detail lines and do not count
-// as compatibility issues.
+// as compatibility issues. A count that only restates a board
+// with no SATA ports is the storage-interface issue and is not
+// counted again.
 // The load percentage beside the wattage check is a separate line and
 // is not one of these issues. An air cooler skips the radiator check.
 // A build with no cooler selected skips the thermal check. A build
@@ -113,6 +119,7 @@ const compatibilityIssueCodes = new Set<string>([
   'gpu-too-wide',
   'cooler-too-tall',
   'storage-unsupported',
+  'sata-ports-too-many',
   'drive-bays-too-many-25',
   'drive-bays-too-many-35',
   'form-factor-unsupported',
@@ -156,6 +163,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.clearance?.issues,
     checks.gpuSlotWidth?.issues,
     checks.storage?.issues,
+    checks.sataPorts?.issues,
     checks.driveBays?.issues,
     checks.formFactor?.issues,
     checks.coolerSocket?.issues,
@@ -176,8 +184,28 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
   for (const issues of groups) {
     if (!issues) continue
     for (const issue of issues) {
-      if (compatibilityIssueCodes.has(issue.code)) count += 1
+      if (countsAsCompatibilityIssue(checks, issue.code)) count += 1
     }
   }
   return count
+}
+
+function countsAsCompatibilityIssue(
+  checks: BuildStatusChecks,
+  code: string,
+): boolean {
+  if (!compatibilityIssueCodes.has(code)) return false
+  // One SATA drive on a board that lists no SATA ports is already
+  // storage-unsupported. Counting the same empty port list again
+  // would report two issues for one mismatch. Sharing that uses up
+  // the remaining ports is a separate shortfall and still counts.
+  if (
+    code === 'sata-ports-too-many' &&
+    checks.sataPorts?.availablePorts === 0 &&
+    (checks.sataPorts.disabledPorts ?? 0) === 0 &&
+    checks.storage?.issues.some((issue) => issue.code === 'storage-unsupported')
+  ) {
+    return false
+  }
+  return true
 }

@@ -41,6 +41,7 @@ export type Motherboard = {
   m2PcieGen?: PcieGeneration | null
   x16PcieGen?: PcieGeneration | null
   sataPorts: number
+  m2DisablesSataPorts?: number | null
   formFactor: BoardFormFactor
   dimmSlots: number
   maxMemoryGb: number
@@ -2676,4 +2677,211 @@ function missingRamClearanceMessage(
   }
 
   return `${coolerName} does not list RAM clearance.`
+}
+
+export type SataPortStatus = 'ok' | 'too-many' | 'reduced' | 'missing'
+
+export type SataPortIssue = {
+  code: 'sata-ports-too-many' | 'sata-ports-reduced' | 'sata-ports-missing'
+  message: string
+}
+
+export type SataPortCheck = {
+  status: SataPortStatus
+  sataPorts: number | null
+  disabledPorts: number | null
+  availablePorts: number | null
+  issues: SataPortIssue[]
+}
+
+export type SataPortDrive = {
+  name: string
+  interface?: string | null
+}
+
+export type SataPortBoard = {
+  name: string
+  sataPorts?: number | null
+  m2DisablesSataPorts?: number | null
+}
+
+export function formatSataPorts(count: number): string {
+  return `${count} SATA ${count === 1 ? 'port' : 'ports'}`
+}
+
+function listedSataPortCount(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+function sataPortResult(
+  status: SataPortStatus,
+  issues: SataPortIssue[],
+  counts?: {
+    sataPorts: number
+    disabledPorts: number
+    availablePorts: number
+  },
+): SataPortCheck {
+  return {
+    status,
+    sataPorts: counts?.sataPorts ?? null,
+    disabledPorts: counts?.disabledPorts ?? null,
+    availablePorts: counts?.availablePorts ?? null,
+    issues,
+  }
+}
+
+function missingSataPortCheck(message: string): SataPortCheck {
+  return sataPortResult('missing', [{ code: 'sata-ports-missing', message }])
+}
+
+function missingSataInterfaceMessage(drives: readonly SataPortDrive[]): string {
+  const names = joinNames(drives.map((drive) => drive.name))
+  if (drives.length === 1) {
+    return `${names} does not list a SATA or M.2 interface.`
+  }
+  return `${names} do not list a SATA or M.2 interface.`
+}
+
+function sataDrivePhrase(drives: readonly SataPortDrive[]): string {
+  if (drives.length === 1) return `${drives[0].name} (SATA)`
+  const names = joinNames(drives.map((drive) => drive.name))
+  return `${names} (${drives.length} SATA drives)`
+}
+
+function tooManySataMessage(
+  drives: readonly SataPortDrive[],
+  boardName: string,
+  available: number,
+  total: number,
+  disabled: number,
+): string {
+  const verb = drives.length === 1 ? 'does not fit' : 'do not fit'
+  const left = disabled > 0 ? ' left' : ''
+  const fit = `${sataDrivePhrase(drives)} ${verb} ${boardName} (${formatSataPorts(available)}${left}).`
+  if (disabled === 0) return fit
+  return `${fit} The M.2 slot disables ${disabled} of ${total} SATA ports.`
+}
+
+function reducedSataMessage(
+  drives: readonly SataPortDrive[],
+  boardName: string,
+  available: number,
+  total: number,
+  disabled: number,
+): string {
+  const sharing = `The M.2 slot disables ${disabled} of ${total} SATA ports on ${boardName}, leaving ${formatSataPorts(available)}.`
+  if (drives.length === 0) return sharing
+  const verb = drives.length === 1 ? 'fits' : 'fit'
+  return `${sataDrivePhrase(drives)} ${verb} in the ${formatSataPorts(available)} left on ${boardName}. The M.2 slot disables ${disabled} of ${total} SATA ports.`
+}
+
+/**
+ * SATA drives against the motherboard's SATA ports. Each SATA drive needs
+ * one port. An M.2 drive does not use a port. When the board lists ports
+ * that turn off while an M.2 slot is occupied, one occupied slot disables
+ * that many, and further M.2 drives do not disable more. The disabled count
+ * is not applied when no M.2 drive is selected. A missing port count, or a
+ * missing disable count while an M.2 drive is selected, is not treated as
+ * zero. Ports left over are ok. More SATA drives than the ports that remain
+ * is a conflict. Disabled ports the selected drives do not need are a
+ * warning.
+ */
+export function checkSataPorts(
+  drives: readonly SataPortDrive[] | null,
+  motherboard: SataPortBoard | null,
+): SataPortCheck {
+  const listed = drives ?? []
+  if (listed.length === 0) {
+    return missingSataPortCheck('Select a drive to check SATA ports.')
+  }
+
+  const sata = listed.filter((drive) => drive.interface === 'SATA')
+  const m2 = listed.filter((drive) => drive.interface === 'M.2 NVMe')
+  const unknown = listed.filter(
+    (drive) => drive.interface !== 'SATA' && drive.interface !== 'M.2 NVMe',
+  )
+
+  const issues: SataPortIssue[] = []
+  if (unknown.length > 0) {
+    issues.push({
+      code: 'sata-ports-missing',
+      message: missingSataInterfaceMessage(unknown),
+    })
+  }
+
+  if (sata.length === 0 && m2.length === 0) {
+    return sataPortResult('missing', issues)
+  }
+
+  if (!motherboard) {
+    issues.push({
+      code: 'sata-ports-missing',
+      message: 'Select a motherboard to check SATA ports.',
+    })
+    return sataPortResult('missing', issues)
+  }
+
+  const sataPorts = listedSataPortCount(motherboard.sataPorts)
+  const sharing = listedSataPortCount(motherboard.m2DisablesSataPorts)
+  if (sataPorts == null) {
+    issues.push({
+      code: 'sata-ports-missing',
+      message: `${motherboard.name} does not list SATA ports.`,
+    })
+  }
+  if (m2.length > 0 && sharing == null) {
+    issues.push({
+      code: 'sata-ports-missing',
+      message: `${motherboard.name} does not list how many SATA ports an M.2 drive disables.`,
+    })
+  }
+
+  if (sataPorts == null || (m2.length > 0 && sharing == null)) {
+    return sataPortResult('missing', issues)
+  }
+
+  const disabledPorts = m2.length > 0 ? Math.min(sharing ?? 0, sataPorts) : 0
+  const availablePorts = sataPorts - disabledPorts
+  const counts = { sataPorts, disabledPorts, availablePorts }
+
+  if (sata.length > availablePorts) {
+    issues.push({
+      code: 'sata-ports-too-many',
+      message: tooManySataMessage(
+        sata,
+        motherboard.name,
+        availablePorts,
+        sataPorts,
+        disabledPorts,
+      ),
+    })
+    return sataPortResult('too-many', issues, counts)
+  }
+
+  if (disabledPorts > 0) {
+    issues.push({
+      code: 'sata-ports-reduced',
+      message: reducedSataMessage(
+        sata,
+        motherboard.name,
+        availablePorts,
+        sataPorts,
+        disabledPorts,
+      ),
+    })
+  }
+
+  if (issues.some((issue) => issue.code === 'sata-ports-missing')) {
+    return sataPortResult('missing', issues, counts)
+  }
+
+  if (disabledPorts > 0) {
+    return sataPortResult('reduced', issues, counts)
+  }
+
+  return sataPortResult('ok', [], counts)
 }

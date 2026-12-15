@@ -27,6 +27,7 @@ import {
   psuLoadIndicator,
   checkRadiatorSize,
   checkRamClearance,
+  checkSataPorts,
   checkStorageInterface,
   formatCpuGeneration,
   formatDimmSlots,
@@ -40,6 +41,7 @@ import {
   formatModuleCount,
   formatPsuFormFactorList,
   formatRadiatorList,
+  formatSataPorts,
   formatRequiredPowerConnectors,
   formatSlotWidth,
   formatSocketList,
@@ -212,6 +214,16 @@ function storageSlotSummary(
 
   const count = motherboard.sataPorts
   return `${count} SATA ${count === 1 ? 'port' : 'ports'}`
+}
+
+function sataPortOptionLabel(
+  ports: number,
+  disabled: number | null | undefined,
+): string {
+  if (typeof disabled !== 'number' || !Number.isInteger(disabled) || disabled <= 0) {
+    return `${ports} SATA`
+  }
+  return `${ports} SATA, ${disabled} off with M.2`
 }
 
 function partIds<T extends { id: string }>(
@@ -1374,6 +1386,63 @@ function StorageStatus({
   )
 }
 
+function SataPortStatus({
+  drive,
+  motherboard,
+}: {
+  drive: StorageDrive | null
+  motherboard: Motherboard
+}) {
+  const result = checkSataPorts(drive ? [drive] : [], motherboard)
+
+  if (
+    result.status === 'ok' &&
+    drive?.interface === 'M.2 NVMe' &&
+    result.sataPorts != null
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${drive.name} (M.2) does not use a SATA port. ${motherboard.name} keeps ${formatSataPorts(result.sataPorts)}.`}
+      </p>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    drive?.interface === 'SATA' &&
+    result.sataPorts != null
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${drive.name} (SATA) uses 1 of ${formatSataPorts(result.sataPorts)} on ${motherboard.name}.`}
+      </p>
+    )
+  }
+
+  let heading = 'No drive selected for the SATA ports.'
+  let tone = 'missing'
+  if (result.status === 'too-many') {
+    heading = 'Not enough SATA ports.'
+    tone = 'bad'
+  } else if (result.status === 'reduced') {
+    heading = 'SATA ports disabled.'
+    tone = 'warn'
+  } else if (result.issues.some((issue) => issue.code === 'sata-ports-missing')) {
+    heading = 'SATA ports unknown.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function NvmePcieStatus({
   drive,
   motherboard,
@@ -1581,6 +1650,10 @@ export default function App() {
       storage:
         motherboard != null
           ? checkStorageInterface(drive, motherboard)
+          : null,
+      sataPorts:
+        motherboard != null
+          ? checkSataPorts(drive ? [drive] : [], motherboard)
           : null,
       driveBays: checkDriveBays(drive ? [drive] : [], pcCase),
       formFactor:
@@ -1811,7 +1884,9 @@ export default function App() {
           the motherboard's primary x16 slot still runs at the slower link,
           that a liquid cooler's radiator
           fits the case, that the motherboard supports the drive
-          interface, that an NVMe drive newer than the motherboard's M.2
+          interface, that SATA drives fit the motherboard's SATA ports,
+          including ports an occupied M.2 slot disables, that an NVMe drive
+          newer than the motherboard's M.2
           slots still runs at the slower speed, that 2.5" and 3.5" drives
           fit the case's drive bays,
           and that the processor or a graphics card can drive a
@@ -1823,8 +1898,9 @@ export default function App() {
           x16 slot, an NVMe drive newer than the motherboard's M.2
           slots, a case that includes more fans than the motherboard
           has chassis fan headers, a memory kit taller than an air
-          cooler's RAM clearance, and a processor the chipset supports only
-          after a BIOS update. Options that conflict with the parts already
+          cooler's RAM clearance, an occupied M.2 slot that disables SATA
+          ports while the selected drives still fit, and a processor the
+          chipset supports only after a BIOS update. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
@@ -1917,7 +1993,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${sataPortOptionLabel(part.sataPorts, part.m2DisablesSataPorts)} · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -2144,6 +2220,7 @@ export default function App() {
         {checkedOrMissing(storagePrompt, motherboard, (part) => (
           <>
             <StorageStatus drive={drive} motherboard={part} />
+            <SataPortStatus drive={drive} motherboard={part} />
             <NvmePcieStatus drive={drive} motherboard={part} />
           </>
         ))}

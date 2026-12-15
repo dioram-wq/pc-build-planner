@@ -3687,7 +3687,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA · no USB-C header · 4 fan headers · $109',
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · $109',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3727,7 +3727,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA · no USB-C header · 4 fan headers · $109',
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · $109',
       }).className,
     ).not.toContain('incompatible')
 
