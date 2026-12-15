@@ -15,6 +15,7 @@ import type {
   Motherboard,
   PowerCheck,
   SocketCheck,
+  ChipsetSupportCheck,
   StorageCheck,
   DriveBayCheck,
   GpuSlotWidthCheck,
@@ -39,6 +40,7 @@ export type BuildStatusSelection = {
 
 export type BuildStatusChecks = {
   socket: SocketCheck | null
+  chipset: ChipsetSupportCheck | null
   memory: MemoryCheck | null
   memoryCapacity: MemoryCapacityCheck | null
   memorySpeed: MemorySpeedCheck | null
@@ -64,7 +66,10 @@ export type BuildStatusChecks = {
 
 // Hard conflicts only. A tight supply, a memory kit faster than the
 // motherboard or processor supports, a part that is not selected yet, a
-// form factor the parts do not list, memory size the parts do not list,
+// processor the chipset supports only after a BIOS update, chipset
+// support the parts do not list, a processor and motherboard that use
+// different sockets, a form factor the parts do not list, memory size
+// the parts do not list,
 // a memory speed the parts do not list, cooler sockets the parts do not
 // list, power connectors the parts do not list, a power supply size the
 // parts do not list, a power supply length or a maximum power supply
@@ -99,6 +104,7 @@ export type BuildStatusChecks = {
 // fan header is reserved for the cooler and is not part of this count.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
+  'chipset-unsupported',
   'memory-mismatch',
   'memory-too-many-modules',
   'memory-over-capacity',
@@ -142,6 +148,7 @@ export function buildStatusSummary(
 function countCompatibilityIssues(checks: BuildStatusChecks): number {
   const groups = [
     checks.socket?.issues,
+    checks.chipset?.issues,
     checks.memory?.issues,
     checks.memoryCapacity?.issues,
     checks.memorySpeed?.issues,

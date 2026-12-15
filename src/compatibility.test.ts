@@ -4418,9 +4418,13 @@ describe('sample front USB-C', () => {
       }
     }
 
+    const withoutHeader = motherboards
+      .filter((part) => part.frontUsbCHeader === false)
+      .map((part) => part.id)
+    expect(withoutHeader).toEqual(['board-b550m', 'board-b450'])
+
     for (const part of motherboards) {
-      if (part.id === 'board-b550m') continue
-      expect(part.frontUsbCHeader).toBe(true)
+      if (!part.frontUsbCHeader) continue
       expect(checkFrontUsbC(part, north).status).toBe('ok')
     }
   })
@@ -4615,7 +4619,7 @@ describe('sample NVMe PCIe generation', () => {
     }
   })
 
-  it('runs the sample Gen4 drives at their own speed on every sample board', () => {
+  it('runs the sample Gen4 drives at their own speed on PCIe 4.0 and 5.0 M.2 slots', () => {
     const sn770 = storage.find((part) => part.id === 'drive-sn770')
     const pro = storage.find((part) => part.id === 'drive-990pro')
     if (!sn770 || !pro) {
@@ -4625,6 +4629,11 @@ describe('sample NVMe PCIe generation', () => {
     expect(sn770.pcieGen).toBe(4)
     expect(pro.pcieGen).toBe(4)
     for (const part of motherboards) {
+      if (part.m2PcieGen != null && part.m2PcieGen < 4) {
+        expect(checkNvmePcie(sn770, part).status).toBe('newer')
+        expect(checkNvmePcie(pro, part).status).toBe('newer')
+        continue
+      }
       expect(checkNvmePcie(sn770, part)).toEqual({
         status: 'ok',
         linkGen: 4,
@@ -4861,6 +4870,7 @@ describe('sample case fans and motherboard fan headers', () => {
       'board-b650': 4,
       'board-b550': 6,
       'board-b550m': 2,
+      'board-b450': 4,
       'board-z790': 4,
       'board-z890': 5,
       'board-b650m': 3,
@@ -5100,7 +5110,7 @@ describe('sample graphics card PCIe generation', () => {
     }
   })
 
-  it('runs the sample PCIe 4.0 cards at their own speed on every sample board', () => {
+  it('runs the sample PCIe 4.0 cards at their own speed on PCIe 4.0 and 5.0 primary slots', () => {
     const gen4 = gpus.filter((part) => part.pcieGen === 4)
     expect(gen4.map((part) => part.id).sort()).toEqual([
       'gpu-4060',
@@ -5111,6 +5121,10 @@ describe('sample graphics card PCIe generation', () => {
 
     for (const card of gen4) {
       for (const board of motherboards) {
+        if (board.x16PcieGen != null && board.x16PcieGen < 4) {
+          expect(checkGpuPcie(card, board).status).toBe('newer')
+          continue
+        }
         expect(checkGpuPcie(card, board)).toEqual({
           status: 'ok',
           linkGen: 4,

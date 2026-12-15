@@ -5,6 +5,7 @@ import {
 } from './buildStatus.ts'
 import {
   checkCaseClearance,
+  checkChipsetSupport,
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
@@ -27,6 +28,7 @@ import {
   checkRadiatorSize,
   checkRamClearance,
   checkStorageInterface,
+  formatCpuGeneration,
   formatDimmSlots,
   formatDriveBayCount,
   formatExpansionSlots,
@@ -127,6 +129,19 @@ function driveInterfaceLabel(drive: StorageDrive): string {
 
 function frontUsbCPortLabel(port: boolean): string {
   return port ? 'front USB-C' : 'no front USB-C'
+}
+
+function generationLabel(generation: Cpu['generation']): string {
+  const listed = formatCpuGeneration(generation)
+  if (!listed) return ''
+  return ` · ${listed}`
+}
+
+function chipsetLabel(chipset: string | null | undefined): string {
+  if (typeof chipset !== 'string') return ''
+  const listed = chipset.trim()
+  if (!listed) return ''
+  return ` · ${listed}`
 }
 
 function memorySpeedLabel(speedMt: number | null | undefined): string {
@@ -344,6 +359,61 @@ function SocketStatus({
   return (
     <div className="status bad" role="status">
       <p>Incompatible.</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ChipsetStatus({
+  cpu,
+  motherboard,
+}: {
+  cpu: Cpu
+  motherboard: Motherboard
+}) {
+  const result = checkChipsetSupport(cpu, motherboard)
+  const generation = formatCpuGeneration(cpu.generation)
+  const chipset = typeof motherboard.chipset === 'string' ? motherboard.chipset.trim() : ''
+
+  if (result.status === 'skipped') {
+    return (
+      <div className="status missing" role="status">
+        <p>Different sockets.</p>
+        <ul>
+          <li>
+            {`${cpu.name} (${cpu.socket}) and ${motherboard.name} (${motherboard.socket}) use different sockets, so chipset support does not apply.`}
+          </li>
+        </ul>
+      </div>
+    )
+  }
+
+  if (result.status === 'ok' && generation) {
+    const board = chipset ? `${motherboard.name} (${chipset})` : motherboard.name
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${cpu.name} (${generation}) is supported by ${board}.`}
+      </p>
+    )
+  }
+
+  let heading = 'Chipset support unknown.'
+  let tone = 'missing'
+  if (result.status === 'unsupported') {
+    heading = 'Chipset does not support this processor.'
+    tone = 'bad'
+  } else if (result.status === 'bios') {
+    heading = 'May need a BIOS update.'
+    tone = 'warn'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
       <ul>
         {result.issues.map((issue) => (
           <li key={issue.code}>{issue.message}</li>
@@ -1491,6 +1561,8 @@ export default function App() {
     {
       socket:
         cpu && motherboard ? checkCpuSocket(cpu, motherboard) : null,
+      chipset:
+        cpu && motherboard ? checkChipsetSupport(cpu, motherboard) : null,
       memory:
         selectedMemory && motherboard
           ? checkMemoryType(selectedMemory, motherboard)
@@ -1537,6 +1609,13 @@ export default function App() {
       { name: 'motherboard', selected: motherboard != null },
     ],
     'the socket',
+  )
+  const chipsetPrompt = missingPartPrompt(
+    [
+      { name: 'CPU', selected: cpu != null },
+      { name: 'motherboard', selected: motherboard != null },
+    ],
+    'chipset support',
   )
   const coolerSocketPrompt = missingPartPrompt(
     [{ name: 'CPU', selected: cpu != null }],
@@ -1711,7 +1790,9 @@ export default function App() {
         <p className="lede">
           Choose a processor, a motherboard, memory, a graphics card, a CPU
           cooler, a case, a power supply, and storage. The planner checks that
-          the CPU socket and the memory type match the board, that the memory
+          the CPU socket matches the board, that the motherboard chipset
+          supports the processor generation, that the memory type matches
+          the board, that the memory
           kit fits the board's slots and capacity, that a kit faster than
           the motherboard or the processor supports will run at the lower
           speed, that the cooler supports the processor socket and is rated
@@ -1741,8 +1822,9 @@ export default function App() {
           header, a graphics card newer than the motherboard's primary
           x16 slot, an NVMe drive newer than the motherboard's M.2
           slots, a case that includes more fans than the motherboard
-          has chassis fan headers, and a memory kit taller than an air
-          cooler's RAM clearance. Options that conflict with the parts already
+          has chassis fan headers, a memory kit taller than an air
+          cooler's RAM clearance, and a processor the chipset supports only
+          after a BIOS update. Options that conflict with the parts already
           chosen are marked in each list and can still be selected. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
@@ -1815,7 +1897,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.integratedGraphics ? 'integrated graphics' : 'no integrated graphics'}${memorySpeedLabel(part.maxMemorySpeedMt)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket}${generationLabel(part.generation)} · ${part.integratedGraphics ? 'integrated graphics' : 'no integrated graphics'}${memorySpeedLabel(part.maxMemorySpeedMt)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('cpu', part, selected).conflicts}
                 />
               ))}
@@ -1835,7 +1917,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${part.sataPorts} SATA · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -1986,6 +2068,13 @@ export default function App() {
           cpu && motherboard ? { cpu, motherboard } : null,
           (parts) => (
             <SocketStatus cpu={parts.cpu} motherboard={parts.motherboard} />
+          ),
+        )}
+        {checkedOrMissing(
+          chipsetPrompt,
+          cpu && motherboard ? { cpu, motherboard } : null,
+          (parts) => (
+            <ChipsetStatus cpu={parts.cpu} motherboard={parts.motherboard} />
           ),
         )}
         {checkedOrMissing(coolerSocketPrompt, cpu, (part) => (

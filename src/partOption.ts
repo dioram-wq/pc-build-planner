@@ -1,5 +1,6 @@
 import {
   checkCaseClearance,
+  checkChipsetSupport,
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
@@ -15,6 +16,7 @@ import {
   checkPsuLength,
   checkRadiatorSize,
   checkStorageInterface,
+  formatCpuGeneration,
   formatDimmSlots,
   formatDriveBayCount,
   formatExpansionSlots,
@@ -162,6 +164,11 @@ function cpuConflicts(candidate: Cpu, build: SelectedBuild): PartOptionCheck {
     conflicts.push(`socket ${build.motherboard.socket}`)
   }
 
+  if (build.motherboard) {
+    const chipset = cpuChipsetConflict(candidate, build.motherboard)
+    if (chipset) conflicts.push(chipset)
+  }
+
   if (build.cooler) {
     const cooler = cpuCoolerSocketConflict(candidate, build.cooler)
     if (cooler) conflicts.push(cooler)
@@ -185,6 +192,11 @@ function motherboardConflicts(
 
   if (build.cpu && !checkCpuSocket(build.cpu, candidate).compatible) {
     conflicts.push(`socket ${build.cpu.socket}`)
+  }
+
+  if (build.cpu) {
+    const chipset = boardChipsetConflict(candidate, build.cpu)
+    if (chipset) conflicts.push(chipset)
   }
 
   if (build.memory && !checkMemoryType(build.memory, candidate).compatible) {
@@ -384,6 +396,19 @@ function boardCapacityConflicts(board: Motherboard, kit: Memory): string[] {
   }
 
   return conflicts
+}
+
+function cpuChipsetConflict(cpu: Cpu, motherboard: Motherboard): string | null {
+  if (checkChipsetSupport(cpu, motherboard).status !== 'unsupported') return null
+  const chipset =
+    typeof motherboard.chipset === 'string' ? motherboard.chipset.trim() : ''
+  return chipset ? `${chipset} chipset` : 'unsupported chipset'
+}
+
+function boardChipsetConflict(motherboard: Motherboard, cpu: Cpu): string | null {
+  if (checkChipsetSupport(cpu, motherboard).status !== 'unsupported') return null
+  const generation = formatCpuGeneration(cpu.generation)
+  return generation ? `${generation} processor` : 'unsupported processor'
 }
 
 function motherboardFormFactorConflict(

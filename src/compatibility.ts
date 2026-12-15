@@ -1,5 +1,16 @@
 export type CpuSocket = 'AM4' | 'AM5' | 'LGA1700' | 'LGA1851'
 
+export type CpuGeneration =
+  | 'zen'
+  | 'zen+'
+  | 'zen-2'
+  | 'zen-3'
+  | 'zen-4'
+  | 'alder-lake'
+  | 'raptor-lake'
+  | 'raptor-lake-refresh'
+  | 'arrow-lake'
+
 export type MemoryType = 'DDR4' | 'DDR5'
 
 export type PcieGeneration = 3 | 4 | 5
@@ -12,6 +23,7 @@ export type Cpu = {
   id: string
   name: string
   socket: CpuSocket
+  generation?: CpuGeneration | null
   tdpWatts: number
   integratedGraphics: boolean
   maxMemorySpeedMt?: number | null
@@ -21,6 +33,9 @@ export type Motherboard = {
   id: string
   name: string
   socket: CpuSocket
+  chipset?: string | null
+  cpuGenerations?: readonly CpuGeneration[] | null
+  biosCpuGenerations?: readonly CpuGeneration[] | null
   memoryType: MemoryType
   m2Slots: number
   m2PcieGen?: PcieGeneration | null
@@ -68,6 +83,188 @@ export function checkCpuSocket(cpu: Cpu, motherboard: Motherboard): SocketCheck 
       },
     ],
   }
+}
+
+export type ChipsetSupportStatus =
+  | 'ok'
+  | 'unsupported'
+  | 'bios'
+  | 'missing'
+  | 'skipped'
+
+export type ChipsetSupportIssue = {
+  code: 'chipset-unsupported' | 'chipset-bios' | 'chipset-missing'
+  message: string
+}
+
+export type ChipsetSupportCheck = {
+  status: ChipsetSupportStatus
+  issues: ChipsetSupportIssue[]
+}
+
+export type ChipsetCpu = {
+  name: string
+  socket?: CpuSocket | null
+  generation?: CpuGeneration | null
+}
+
+export type ChipsetBoard = {
+  name: string
+  socket?: CpuSocket | null
+  chipset?: string | null
+  cpuGenerations?: readonly CpuGeneration[] | null
+  biosCpuGenerations?: readonly CpuGeneration[] | null
+}
+
+const cpuGenerations: readonly CpuGeneration[] = [
+  'zen',
+  'zen+',
+  'zen-2',
+  'zen-3',
+  'zen-4',
+  'alder-lake',
+  'raptor-lake',
+  'raptor-lake-refresh',
+  'arrow-lake',
+]
+
+const cpuGenerationLabels: Record<CpuGeneration, string> = {
+  zen: 'Zen',
+  'zen+': 'Zen+',
+  'zen-2': 'Zen 2',
+  'zen-3': 'Zen 3',
+  'zen-4': 'Zen 4',
+  'alder-lake': 'Alder Lake',
+  'raptor-lake': 'Raptor Lake',
+  'raptor-lake-refresh': 'Raptor Lake Refresh',
+  'arrow-lake': 'Arrow Lake',
+}
+
+export function formatCpuGeneration(
+  generation: CpuGeneration | null | undefined,
+): string {
+  if (!isCpuGeneration(generation)) return ''
+  return cpuGenerationLabels[generation]
+}
+
+function isCpuGeneration(value: unknown): value is CpuGeneration {
+  return cpuGenerations.some((generation) => generation === value)
+}
+
+function listedCpuGenerations(
+  generations: readonly CpuGeneration[] | null | undefined,
+): CpuGeneration[] {
+  if (!generations) return []
+  return generations.filter(isCpuGeneration)
+}
+
+function listedChipsetName(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null
+  const name = value.trim()
+  return name.length > 0 ? name : null
+}
+
+function chipsetBoardLabel(board: ChipsetBoard): string {
+  const chipset = listedChipsetName(board.chipset)
+  return chipset ? `${board.name} (${chipset})` : board.name
+}
+
+function missingChipsetCheck(message: string): ChipsetSupportCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'chipset-missing', message }],
+  }
+}
+
+/**
+ * Processor generation against the generations the motherboard chipset lists.
+ * A generation the chipset does not list is a conflict. A generation that
+ * works only after a firmware update is a warning. Matching a listed
+ * generation is ok. Different sockets skip this check, because the socket
+ * check already covers that pair. A missing generation is not treated as
+ * unsupported, and a chipset that lists no generations is not treated as
+ * supporting none.
+ */
+export function checkChipsetSupport(
+  cpu: ChipsetCpu | null,
+  motherboard: ChipsetBoard | null,
+): ChipsetSupportCheck {
+  if (!cpu) {
+    return missingChipsetCheck('Select a processor to check chipset support.')
+  }
+
+  if (!motherboard) {
+    return missingChipsetCheck(
+      'Select a motherboard to check chipset support.',
+    )
+  }
+
+  const cpuSocket = isCpuSocket(cpu.socket) ? cpu.socket : null
+  const boardSocket = isCpuSocket(motherboard.socket) ? motherboard.socket : null
+  if (cpuSocket && boardSocket && cpuSocket !== boardSocket) {
+    return { status: 'skipped', issues: [] }
+  }
+
+  const generation = isCpuGeneration(cpu.generation) ? cpu.generation : null
+  const supported = listedCpuGenerations(motherboard.cpuGenerations)
+  const bios = listedCpuGenerations(motherboard.biosCpuGenerations)
+
+  if (!generation || (supported.length === 0 && bios.length === 0)) {
+    return missingChipsetCheck(
+      missingChipsetMessage(
+        cpu.name,
+        motherboard.name,
+        generation != null,
+        supported.length > 0 || bios.length > 0,
+      ),
+    )
+  }
+
+  const cpuLabel = `${cpu.name} (${formatCpuGeneration(generation)})`
+  const boardLabel = chipsetBoardLabel(motherboard)
+
+  if (supported.includes(generation)) {
+    return { status: 'ok', issues: [] }
+  }
+
+  if (bios.includes(generation)) {
+    return {
+      status: 'bios',
+      issues: [
+        {
+          code: 'chipset-bios',
+          message: `${cpuLabel} may need a BIOS update on ${boardLabel}.`,
+        },
+      ],
+    }
+  }
+
+  return {
+    status: 'unsupported',
+    issues: [
+      {
+        code: 'chipset-unsupported',
+        message: `${cpuLabel} is not supported by ${boardLabel}.`,
+      },
+    ],
+  }
+}
+
+function missingChipsetMessage(
+  cpuName: string,
+  boardName: string,
+  cpuListed: boolean,
+  boardListed: boolean,
+): string {
+  if (!cpuListed && !boardListed) {
+    return `${cpuName} does not list a generation, and ${boardName} does not list the processor generations its chipset supports.`
+  }
+
+  if (!cpuListed) {
+    return `${cpuName} does not list a generation.`
+  }
+
+  return `${boardName} does not list the processor generations its chipset supports.`
 }
 
 export type MemoryMismatch = {

@@ -4,6 +4,7 @@ import {
   checkCaseClearance,
   checkCoolerSocket,
   checkCoolerTdp,
+  checkChipsetSupport,
   checkCpuSocket,
   checkDisplayOutput,
   checkGpuPowerConnectors,
@@ -173,6 +174,7 @@ function checksFor(parts: {
 }) {
   return {
     socket: checkCpuSocket(parts.cpu, parts.motherboard),
+    chipset: checkChipsetSupport(parts.cpu, parts.motherboard),
     memory: checkMemoryType(parts.memory, parts.motherboard),
     memoryCapacity: checkMemoryCapacity(parts.memory, parts.motherboard),
     memorySpeed: checkMemorySpeed(parts.memory, parts.motherboard, parts.cpu),
@@ -219,6 +221,7 @@ describe('buildStatusSummary', () => {
         { cpu: null, motherboard: null },
         {
           socket: null,
+          chipset: null,
           memory: null,
           memoryCapacity: null,
           memorySpeed: null,
@@ -252,6 +255,7 @@ describe('buildStatusSummary', () => {
     const ryzen = cpu('AM5', 'AMD Ryzen 5 7600')
     const emptyChecks: BuildStatusChecks = {
       socket: null,
+      chipset: null,
       memory: null,
       memoryCapacity: null,
       memorySpeed: null,
@@ -297,6 +301,7 @@ describe('buildStatusSummary', () => {
       { cpu: null, motherboard: null },
       {
         socket: null,
+        chipset: null,
         memory: null,
         memoryCapacity: null,
         memorySpeed: null,

@@ -200,7 +200,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
+        name: 'Intel Core i5-14600K · LGA1700 · Raptor Lake Refresh · integrated graphics · 5600 MT/s · $229 — incompatible: cooler supports AM4, AM5, cooler rated 65W',
       }),
     ).toBeTruthy()
     expect(
@@ -222,7 +222,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229',
+        name: 'Intel Core i5-14600K · LGA1700 · Raptor Lake Refresh · integrated graphics · 5600 MT/s · $229',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -252,7 +252,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: case supports Mini-ITX',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: case supports Mini-ITX',
       }),
     ).toBeTruthy()
     expect(
@@ -273,7 +273,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -345,7 +345,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 4 modules',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 4 modules',
       }),
     ).toBeTruthy()
     expect(
@@ -402,7 +402,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 128GB memory',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 128GB memory',
       }),
     ).toBeTruthy()
 
@@ -967,7 +967,7 @@ describe('App', () => {
 
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
+        name: 'AMD Ryzen 5 7600 · AM5 · Zen 4 · integrated graphics · 5200 MT/s · $199',
       }),
     ).toBeTruthy()
     expect(screen.getByText('Total $1,131')).toBeTruthy()
@@ -1413,16 +1413,16 @@ describe('App', () => {
     render(<App />)
 
     const compatibleCpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
+      name: 'AMD Ryzen 5 7600 · AM5 · Zen 4 · integrated graphics · 5200 MT/s · $199',
     })
     const am4Cpu = screen.getByRole('option', {
-      name: 'AMD Ryzen 7 5800X · AM4 · no integrated graphics · 3200 MT/s · $189 — incompatible: socket AM5, cooler rated 95W',
+      name: 'AMD Ryzen 7 5800X · AM4 · Zen 3 · no integrated graphics · 3200 MT/s · $189 — incompatible: socket AM5, cooler rated 95W',
     })
     const ddr4 = screen.getByRole('option', {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · 34mm · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
-      name: 'MSI MAG B550 Tomahawk · AM4 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: socket AM5, memory DDR5',
+      name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: socket AM5, memory DDR5',
     })
 
     expect(compatibleCpu.className).not.toContain('incompatible')
@@ -1453,7 +1453,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: socket AM4',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: socket AM4',
       }),
     ).toBeTruthy()
   })
@@ -1767,7 +1767,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229 — incompatible: cooler rated 95W',
+        name: 'Intel Core i5-14600K · LGA1700 · Raptor Lake Refresh · integrated graphics · 5600 MT/s · $229 — incompatible: cooler rated 95W',
       }),
     ).toBeTruthy()
     expect(
@@ -1810,7 +1810,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
+        name: 'AMD Ryzen 5 7600 · AM5 · Zen 4 · integrated graphics · 5200 MT/s · $199',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1845,7 +1845,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · 5600 MT/s · $209 — incompatible: no graphics card',
+        name: 'Intel Core i5-14600KF · LGA1700 · Raptor Lake Refresh · no integrated graphics · 5600 MT/s · $209 — incompatible: no graphics card',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -1855,7 +1855,7 @@ describe('App', () => {
     ).toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199 — incompatible: socket LGA1700',
+        name: 'AMD Ryzen 5 7600 · AM5 · Zen 4 · integrated graphics · 5200 MT/s · $199 — incompatible: socket LGA1700',
       }).className,
     ).not.toContain('no graphics card')
 
@@ -1873,7 +1873,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600KF · LGA1700 · no integrated graphics · 5600 MT/s · $209',
+        name: 'Intel Core i5-14600KF · LGA1700 · Raptor Lake Refresh · no integrated graphics · 5600 MT/s · $209',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -1952,7 +1952,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Intel Core i5-14600K · LGA1700 · integrated graphics · 5600 MT/s · $229',
+        name: 'Intel Core i5-14600K · LGA1700 · Raptor Lake Refresh · integrated graphics · 5600 MT/s · $229',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -2334,16 +2334,21 @@ describe('App', () => {
         name: 'Build status: Pick a CPU and motherboard to start',
       }),
     ).toBeTruthy()
-    expect(screen.getByText('No CPU or motherboard selected.')).toBeTruthy()
+    expect(screen.getAllByText('No CPU or motherboard selected.')).toHaveLength(2)
     expect(
       screen.getByText('Select a CPU and a motherboard to check the socket.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Select a CPU and a motherboard to check chipset support.',
+      ),
     ).toBeTruthy()
     expect(screen.getByRole('option', { name: 'No CPU' })).toBeTruthy()
     expect(screen.getByRole('option', { name: 'No motherboard' })).toBeTruthy()
     expect(screen.getByRole('option', { name: 'No memory' })).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'AMD Ryzen 5 7600 · AM5 · integrated graphics · 5200 MT/s · $199',
+        name: 'AMD Ryzen 5 7600 · AM5 · Zen 4 · integrated graphics · 5200 MT/s · $199',
       }).className,
     ).not.toContain('incompatible')
     expect(window.location.search).toBe('?empty=1')
@@ -2984,7 +2989,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3042,7 +3047,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3168,7 +3173,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3230,7 +3235,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3297,7 +3302,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3399,7 +3404,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
       }).className,
     ).not.toContain('incompatible')
 
