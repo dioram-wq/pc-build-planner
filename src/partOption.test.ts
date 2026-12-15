@@ -994,6 +994,26 @@ describe('checkPartOption', () => {
       ).toEqual({ compatible: false, conflicts: ['no SATA ports'] })
     })
 
+    it('does not mark a drive when an M.2 slot only disables spare SATA ports', () => {
+      const b450 = motherboards.find((part) => part.id === 'board-b450')
+      if (!b450) throw new Error('expected the B450 sample board')
+      const nvme = drive('M.2 NVMe', 'WD Black SN770 1TB')
+      const sata = drive('SATA', 'Samsung 870 EVO 1TB')
+
+      expect(checkPartOption('storage', nvme, selected({ motherboard: b450 }))).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('motherboard', b450, selected({ storage: nvme })),
+      ).toEqual(compatible)
+      expect(checkPartOption('storage', sata, selected({ motherboard: b450 }))).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('motherboard', b450, selected({ storage: sata })),
+      ).toEqual(compatible)
+    })
+
     it('marks a card the supply cannot plug in, and the supply for that card', () => {
       const gpu = card(263, 'AMD Radeon RX 7800 XT', 267, [
         { eightPin: 2, twelveVhpwr: 0 },

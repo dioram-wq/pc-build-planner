@@ -24,6 +24,7 @@ import {
   PSU_HIGH_LOAD_PERCENT,
   psuLoadIndicator,
   checkRadiatorSize,
+  checkSataPorts,
   checkStorageInterface,
   type Case,
   type Cpu,
@@ -6040,5 +6041,304 @@ describe('sample chipset support', () => {
     expect(
       checkChipsetSupport(part(cpus, 'cpu-5800x'), part(motherboards, 'board-b650')),
     ).toEqual({ status: 'skipped', issues: [] })
+  })
+})
+
+describe('checkSataPorts', () => {
+  const sata = (name: string) => ({ name, interface: 'SATA' as const })
+  const nvme = (name: string) => ({ name, interface: 'M.2 NVMe' as const })
+  const board = (
+    sataPorts?: number | null,
+    m2DisablesSataPorts?: number | null,
+    name = 'Sample board',
+  ) => ({ name, sataPorts, m2DisablesSataPorts })
+  const drives = (count: number) =>
+    Array.from({ length: count }, (_, index) => sata(`Drive ${index + 1}`))
+
+  it('accepts one SATA drive when the motherboard has ports to spare', () => {
+    expect(checkSataPorts([sata('Samsung 870 EVO 1TB')], board(4, 0))).toEqual({
+      status: 'ok',
+      sataPorts: 4,
+      disabledPorts: 0,
+      availablePorts: 4,
+      issues: [],
+    })
+  })
+
+  it('accepts a SATA drive count that matches the ports exactly', () => {
+    expect(checkSataPorts(drives(4), board(4, 0))).toEqual({
+      status: 'ok',
+      sataPorts: 4,
+      disabledPorts: 0,
+      availablePorts: 4,
+      issues: [],
+    })
+  })
+
+  it('rejects more SATA drives than the motherboard has ports', () => {
+    expect(checkSataPorts(drives(5), board(4, 0))).toEqual({
+      status: 'too-many',
+      sataPorts: 4,
+      disabledPorts: 0,
+      availablePorts: 4,
+      issues: [
+        {
+          code: 'sata-ports-too-many',
+          message:
+            'Drive 1, Drive 2, Drive 3, Drive 4, and Drive 5 (5 SATA drives) do not fit Sample board (4 SATA ports).',
+        },
+      ],
+    })
+  })
+
+  it('does not disable SATA ports when no M.2 drive is selected', () => {
+    expect(
+      checkSataPorts([sata('Samsung 870 EVO 1TB')], board(6, 2, 'MSI B450 Tomahawk MAX II')),
+    ).toEqual({
+      status: 'ok',
+      sataPorts: 6,
+      disabledPorts: 0,
+      availablePorts: 6,
+      issues: [],
+    })
+  })
+
+  it('warns when an M.2 drive disables ports the SATA drives still fit', () => {
+    expect(
+      checkSataPorts(
+        [nvme('WD Black SN770 1TB')],
+        board(6, 2, 'MSI B450 Tomahawk MAX II'),
+      ),
+    ).toEqual({
+      status: 'reduced',
+      sataPorts: 6,
+      disabledPorts: 2,
+      availablePorts: 4,
+      issues: [
+        {
+          code: 'sata-ports-reduced',
+          message:
+            'The M.2 slot disables 2 of 6 SATA ports on MSI B450 Tomahawk MAX II, leaving 4 SATA ports.',
+        },
+      ],
+    })
+
+    expect(
+      checkSataPorts(
+        [...drives(4), nvme('WD Black SN770 1TB')],
+        board(6, 2, 'MSI B450 Tomahawk MAX II'),
+      ),
+    ).toEqual({
+      status: 'reduced',
+      sataPorts: 6,
+      disabledPorts: 2,
+      availablePorts: 4,
+      issues: [
+        {
+          code: 'sata-ports-reduced',
+          message:
+            'Drive 1, Drive 2, Drive 3, and Drive 4 (4 SATA drives) fit in the 4 SATA ports left on MSI B450 Tomahawk MAX II. The M.2 slot disables 2 of 6 SATA ports.',
+        },
+      ],
+    })
+  })
+
+  it('rejects SATA drives that no longer fit after the M.2 slot disables ports', () => {
+    expect(
+      checkSataPorts(
+        [...drives(5), nvme('WD Black SN770 1TB')],
+        board(6, 2, 'MSI B450 Tomahawk MAX II'),
+      ),
+    ).toEqual({
+      status: 'too-many',
+      sataPorts: 6,
+      disabledPorts: 2,
+      availablePorts: 4,
+      issues: [
+        {
+          code: 'sata-ports-too-many',
+          message:
+            'Drive 1, Drive 2, Drive 3, Drive 4, and Drive 5 (5 SATA drives) do not fit MSI B450 Tomahawk MAX II (4 SATA ports left). The M.2 slot disables 2 of 6 SATA ports.',
+        },
+      ],
+    })
+  })
+
+  it('disables the listed ports once when more than one M.2 drive is selected', () => {
+    expect(
+      checkSataPorts(
+        [nvme('WD Black SN770 1TB'), nvme('Samsung 990 Pro 2TB'), ...drives(4)],
+        board(6, 2),
+      ).status,
+    ).toBe('reduced')
+    expect(
+      checkSataPorts(
+        [nvme('WD Black SN770 1TB'), nvme('Samsung 990 Pro 2TB')],
+        board(6, 2),
+      ),
+    ).toMatchObject({ status: 'reduced', disabledPorts: 2, availablePorts: 4 })
+  })
+
+  it('does not treat a missing port count as zero', () => {
+    expect(checkSataPorts([sata('Samsung 870 EVO 1TB')], board(undefined, 0))).toEqual({
+      status: 'missing',
+      sataPorts: null,
+      disabledPorts: null,
+      availablePorts: null,
+      issues: [
+        {
+          code: 'sata-ports-missing',
+          message: 'Sample board does not list SATA ports.',
+        },
+      ],
+    })
+
+    for (const sataPorts of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(checkSataPorts([sata('Samsung 870 EVO 1TB')], board(sataPorts, 0)).status).toBe(
+        'missing',
+      )
+    }
+  })
+
+  it('does not treat a missing M.2 disable count as zero', () => {
+    expect(
+      checkSataPorts([nvme('WD Black SN770 1TB'), sata('Samsung 870 EVO 1TB')], board(6)),
+    ).toEqual({
+      status: 'missing',
+      sataPorts: null,
+      disabledPorts: null,
+      availablePorts: null,
+      issues: [
+        {
+          code: 'sata-ports-missing',
+          message:
+            'Sample board does not list how many SATA ports an M.2 drive disables.',
+        },
+      ],
+    })
+
+    expect(
+      checkSataPorts([sata('Samsung 870 EVO 1TB')], board(6, undefined)),
+    ).toEqual({
+      status: 'ok',
+      sataPorts: 6,
+      disabledPorts: 0,
+      availablePorts: 6,
+      issues: [],
+    })
+  })
+
+  it('asks for a drive and for a motherboard', () => {
+    expect(checkSataPorts([], board(4, 0))).toEqual({
+      status: 'missing',
+      sataPorts: null,
+      disabledPorts: null,
+      availablePorts: null,
+      issues: [
+        {
+          code: 'sata-ports-missing',
+          message: 'Select a drive to check SATA ports.',
+        },
+      ],
+    })
+    expect(checkSataPorts(null, null).issues[0]?.message).toBe(
+      'Select a drive to check SATA ports.',
+    )
+    expect(checkSataPorts([sata('Samsung 870 EVO 1TB')], null)).toEqual({
+      status: 'missing',
+      sataPorts: null,
+      disabledPorts: null,
+      availablePorts: null,
+      issues: [
+        {
+          code: 'sata-ports-missing',
+          message: 'Select a motherboard to check SATA ports.',
+        },
+      ],
+    })
+  })
+
+  it('asks when a drive does not list an interface', () => {
+    expect(
+      checkSataPorts([{ name: 'Bare drive', interface: null }], board(4, 0)),
+    ).toEqual({
+      status: 'missing',
+      sataPorts: null,
+      disabledPorts: null,
+      availablePorts: null,
+      issues: [
+        {
+          code: 'sata-ports-missing',
+          message: 'Bare drive does not list a SATA or M.2 interface.',
+        },
+      ],
+    })
+  })
+
+  it('caps a disable count that is higher than the port count', () => {
+    expect(
+      checkSataPorts(
+        [nvme('WD Black SN770 1TB'), sata('Samsung 870 EVO 1TB')],
+        board(6, 8),
+      ),
+    ).toEqual({
+      status: 'too-many',
+      sataPorts: 6,
+      disabledPorts: 6,
+      availablePorts: 0,
+      issues: [
+        {
+          code: 'sata-ports-too-many',
+          message:
+            'Samsung 870 EVO 1TB (SATA) does not fit Sample board (0 SATA ports left). The M.2 slot disables 6 of 6 SATA ports.',
+        },
+      ],
+    })
+  })
+
+  it('records how many SATA ports an M.2 drive disables on every sample board', () => {
+    const disabled: Record<string, number> = {
+      'board-b650': 0,
+      'board-b550': 0,
+      'board-b550m': 0,
+      'board-b450': 2,
+      'board-z790': 0,
+      'board-z890': 0,
+      'board-b650m': 0,
+    }
+
+    expect(Object.keys(disabled)).toHaveLength(motherboards.length)
+    for (const part of motherboards) {
+      expect(part.m2DisablesSataPorts).toBe(disabled[part.id])
+    }
+  })
+
+  it('warns for an NVMe drive on the B450 and keeps the other sample boards', () => {
+    const sn770 = storage.find((part) => part.id === 'drive-sn770')
+    const evo = storage.find((part) => part.id === 'drive-870evo')
+    const b450 = motherboards.find((part) => part.id === 'board-b450')
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    if (!sn770 || !evo || !b450 || !b650) {
+      throw new Error('expected the SATA port sample parts')
+    }
+
+    expect(checkSataPorts([sn770], b450).status).toBe('reduced')
+    expect(checkSataPorts([sn770], b450).availablePorts).toBe(4)
+    expect(checkSataPorts([evo], b450)).toMatchObject({
+      status: 'ok',
+      availablePorts: 6,
+      disabledPorts: 0,
+    })
+    expect(checkSataPorts([sn770], b650)).toMatchObject({
+      status: 'ok',
+      sataPorts: 4,
+      disabledPorts: 0,
+      availablePorts: 4,
+    })
+
+    for (const part of motherboards) {
+      if (part.id === 'board-b450') continue
+      expect(checkSataPorts([sn770], part).status).toBe('ok')
+    }
   })
 })

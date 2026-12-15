@@ -1767,4 +1767,82 @@ describe('buildStatusSummary', () => {
       text: '2 compatibility issues',
     })
   })
+
+  it('counts SATA drives that do not fit the ports that remain', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+    checks.sataPorts = checkSataPorts(
+      Array.from({ length: 5 }, (_, index) => ({
+        name: `Drive ${index + 1}`,
+        interface: 'SATA',
+      })),
+      { name: 'ASUS TUF Gaming B650-PLUS', sataPorts: 4, m2DisablesSataPorts: 0 },
+    )
+
+    expect(checks.sataPorts.status).toBe('too-many')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual({
+      level: 'issue',
+      text: '1 compatibility issue',
+    })
+  })
+
+  it('keeps disabled SATA ports the drives still fit out of the issue count', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b450 = board('AM4', 'MSI B450 Tomahawk MAX II', 'DDR4', 1, 6)
+    const checks = passing()
+    checks.sataPorts = checkSataPorts(
+      [{ name: 'WD Black SN770 1TB', interface: 'M.2 NVMe' }],
+      { ...b450, m2DisablesSataPorts: 2 },
+    )
+
+    expect(checks.sataPorts.status).toBe('reduced')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b450 }, checks)).toEqual({
+      level: 'ok',
+      text: 'All checks pass',
+    })
+  })
+
+  it('does not count an empty SATA port list twice', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const empty = board('AM5', 'No SATA', 'DDR5', 2, 0)
+    const sata = drive('SATA', 'Samsung 870 EVO 1TB')
+    const checks = passing()
+    checks.storage = checkStorageInterface(sata, empty)
+    checks.sataPorts = checkSataPorts([sata], empty)
+
+    expect(checks.storage.status).toBe('unsupported')
+    expect(checks.sataPorts.status).toBe('too-many')
+    expect(checks.sataPorts.availablePorts).toBe(0)
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: empty }, checks)).toEqual({
+      level: 'issue',
+      text: '1 compatibility issue',
+    })
+  })
+
+  it('counts sharing that uses up every remaining SATA port', () => {
+    const ryzen = cpu('AM4', 'AMD Ryzen 5 2600', 65, false)
+    const shared = {
+      ...board('AM4', 'MSI B450 Tomahawk MAX II', 'DDR4', 1, 2),
+      m2DisablesSataPorts: 2,
+    }
+    const sata = drive('SATA', 'Samsung 870 EVO 1TB')
+    const checks = passing()
+    checks.storage = checkStorageInterface(sata, shared)
+    checks.sataPorts = checkSataPorts(
+      [sata, { name: 'WD Black SN770 1TB', interface: 'M.2 NVMe' }],
+      shared,
+    )
+
+    expect(checks.storage.status).toBe('ok')
+    expect(checks.sataPorts).toMatchObject({
+      status: 'too-many',
+      availablePorts: 0,
+      disabledPorts: 2,
+    })
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: shared }, checks)).toEqual({
+      level: 'issue',
+      text: '1 compatibility issue',
+    })
+  })
 })

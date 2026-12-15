@@ -1395,9 +1395,20 @@ function SataPortStatus({
 }) {
   const result = checkSataPorts(drive ? [drive] : [], motherboard)
 
+  if (!drive) {
+    return (
+      <div className="status missing" role="status">
+        <p>No drive selected for the SATA ports.</p>
+        <ul>
+          <li>Select a drive to check SATA ports.</li>
+        </ul>
+      </div>
+    )
+  }
+
   if (
     result.status === 'ok' &&
-    drive?.interface === 'M.2 NVMe' &&
+    drive.interface === 'M.2 NVMe' &&
     result.sataPorts != null
   ) {
     return (
@@ -1409,7 +1420,7 @@ function SataPortStatus({
 
   if (
     result.status === 'ok' &&
-    drive?.interface === 'SATA' &&
+    drive.interface === 'SATA' &&
     result.sataPorts != null
   ) {
     return (
@@ -1419,7 +1430,7 @@ function SataPortStatus({
     )
   }
 
-  let heading = 'No drive selected for the SATA ports.'
+  let heading = 'SATA ports unknown.'
   let tone = 'missing'
   if (result.status === 'too-many') {
     heading = 'Not enough SATA ports.'
@@ -1427,8 +1438,6 @@ function SataPortStatus({
   } else if (result.status === 'reduced') {
     heading = 'SATA ports disabled.'
     tone = 'warn'
-  } else if (result.issues.some((issue) => issue.code === 'sata-ports-missing')) {
-    heading = 'SATA ports unknown.'
   }
 
   return (

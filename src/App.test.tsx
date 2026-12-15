@@ -1055,7 +1055,75 @@ describe('App', () => {
         'Compatible. Samsung 870 EVO 1TB (SATA) fits ASUS TUF Gaming B650-PLUS (4 SATA ports).',
       ),
     ).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Compatible. Samsung 870 EVO 1TB (SATA) uses 1 of 4 SATA ports on ASUS TUF Gaming B650-PLUS.',
+      ),
+    ).toBeTruthy()
     expect(screen.getByText('Total $1,151')).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('says an NVMe drive does not use a SATA port', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Compatible. WD Black SN770 1TB (M.2) does not use a SATA port. ASUS TUF Gaming B650-PLUS keeps 4 SATA ports.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('warns when an M.2 drive disables SATA ports and still passes', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-2600' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b450' },
+    })
+
+    const heading = screen.getByText('SATA ports disabled.')
+    expect(heading.closest('.status')?.className).toContain('warn')
+    expect(
+      screen.getByText(
+        'The M.2 slot disables 2 of 6 SATA ports on MSI B450 Tomahawk MAX II, leaving 4 SATA ports.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'WD Black SN770 1TB · M.2 NVMe · PCIe 4.0 · $70',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Samsung 870 EVO 1TB · SATA · 2.5" · $90',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('asks for a drive before counting SATA ports', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Storage'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No storage selected.')).toBeTruthy()
+    expect(screen.getByText('No drive selected for the SATA ports.')).toBeTruthy()
+    expect(screen.getByText('Select a drive to check SATA ports.')).toBeTruthy()
   })
 
   it('uses the selected motherboard slot count in the storage check', () => {
