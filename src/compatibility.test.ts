@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkCaseClearance,
+  checkChipsetSupport,
   checkCoolerSocket,
   checkCoolerTdp,
   checkCpuSocket,
@@ -5685,5 +5686,359 @@ describe('sample power supply length', () => {
     })
     expect(checkPsuLength(sf750, sg13).status).toBe('ok')
     expect(checkPsuLength(sf750, north).status).toBe('ok')
+  })
+})
+
+describe('checkChipsetSupport', () => {
+  const processor = (
+    generation?: Cpu['generation'],
+    name = 'Sample CPU',
+    socket: Cpu['socket'] | null = 'AM5',
+  ) => ({
+    name,
+    socket,
+    generation,
+  })
+
+  const platform = (
+    cpuGenerations?: Motherboard['cpuGenerations'],
+    biosCpuGenerations?: Motherboard['biosCpuGenerations'],
+    name = 'Sample motherboard',
+    chipset: string | null = 'B650',
+    socket: Motherboard['socket'] | null = 'AM5',
+  ) => ({
+    name,
+    socket,
+    chipset,
+    cpuGenerations,
+    biosCpuGenerations,
+  })
+
+  it('accepts a generation the chipset lists', () => {
+    expect(
+      checkChipsetSupport(
+        processor('zen-4', 'AMD Ryzen 5 7600'),
+        platform(['zen-4'], undefined, 'ASUS TUF Gaming B650-PLUS', 'B650'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts a generation listed for native support even when it is also on the BIOS list', () => {
+    expect(
+      checkChipsetSupport(
+        processor('zen-3', 'AMD Ryzen 7 5800X', 'AM4'),
+        platform(
+          ['zen-2', 'zen-3'],
+          ['zen-3'],
+          'MSI MAG B550 Tomahawk',
+          'B550',
+          'AM4',
+        ),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('flags a generation the chipset does not list', () => {
+    expect(
+      checkChipsetSupport(
+        processor('zen+', 'AMD Ryzen 5 2600', 'AM4'),
+        platform(
+          ['zen-2', 'zen-3'],
+          undefined,
+          'MSI MAG B550 Tomahawk',
+          'B550',
+          'AM4',
+        ),
+      ),
+    ).toEqual({
+      status: 'unsupported',
+      issues: [
+        {
+          code: 'chipset-unsupported',
+          message:
+            'AMD Ryzen 5 2600 (Zen+) is not supported by MSI MAG B550 Tomahawk (B550).',
+        },
+      ],
+    })
+  })
+
+  it('warns when support depends on a BIOS update', () => {
+    expect(
+      checkChipsetSupport(
+        processor('zen-3', 'AMD Ryzen 7 5800X', 'AM4'),
+        platform(
+          ['zen', 'zen+', 'zen-2'],
+          ['zen-3'],
+          'MSI B450 Tomahawk MAX II',
+          'B450',
+          'AM4',
+        ),
+      ),
+    ).toEqual({
+      status: 'bios',
+      issues: [
+        {
+          code: 'chipset-bios',
+          message:
+            'AMD Ryzen 7 5800X (Zen 3) may need a BIOS update on MSI B450 Tomahawk MAX II (B450).',
+        },
+      ],
+    })
+    expect(
+      checkChipsetSupport(
+        processor('raptor-lake-refresh', 'Intel Core i5-14600K', 'LGA1700'),
+        platform(
+          ['alder-lake', 'raptor-lake'],
+          ['raptor-lake-refresh'],
+          'Gigabyte Z790 Aorus Elite',
+          'Z790',
+          'LGA1700',
+        ),
+      ).status,
+    ).toBe('bios')
+  })
+
+  it('omits the chipset name when the board does not list one', () => {
+    expect(
+      checkChipsetSupport(
+        processor('zen+', 'AMD Ryzen 5 2600', 'AM4'),
+        platform(['zen-3'], undefined, 'Mystery board', null, 'AM4'),
+      ).issues[0]?.message,
+    ).toBe('AMD Ryzen 5 2600 (Zen+) is not supported by Mystery board.')
+    expect(
+      checkChipsetSupport(
+        processor('zen-3', 'AMD Ryzen 7 5800X', 'AM4'),
+        platform(['zen-2'], ['zen-3'], 'Mystery board', '   ', 'AM4'),
+      ).issues[0]?.message,
+    ).toBe('AMD Ryzen 7 5800X (Zen 3) may need a BIOS update on Mystery board.')
+  })
+
+  it('skips the check when the sockets differ', () => {
+    expect(
+      checkChipsetSupport(
+        processor('zen+', 'AMD Ryzen 5 2600', 'AM4'),
+        platform(['zen-4'], undefined, 'ASUS TUF Gaming B650-PLUS', 'B650', 'AM5'),
+      ),
+    ).toEqual({ status: 'skipped', issues: [] })
+  })
+
+  it('still compares generations when one socket is not listed', () => {
+    expect(
+      checkChipsetSupport(
+        { name: 'AMD Ryzen 5 2600', generation: 'zen+' },
+        platform(
+          ['zen-2', 'zen-3'],
+          undefined,
+          'MSI MAG B550 Tomahawk',
+          'B550',
+          'AM4',
+        ),
+      ).status,
+    ).toBe('unsupported')
+  })
+
+  it('asks for a processor or a motherboard when one is not selected', () => {
+    expect(checkChipsetSupport(null, null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'chipset-missing',
+          message: 'Select a processor to check chipset support.',
+        },
+      ],
+    })
+    expect(
+      checkChipsetSupport(null, platform(['zen-4'])).issues[0]?.message,
+    ).toBe('Select a processor to check chipset support.')
+    expect(
+      checkChipsetSupport(processor('zen-4', 'AMD Ryzen 5 7600'), null),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'chipset-missing',
+          message: 'Select a motherboard to check chipset support.',
+        },
+      ],
+    })
+  })
+
+  it('reports the part that does not list chipset support', () => {
+    expect(
+      checkChipsetSupport(
+        processor(undefined, 'Bare CPU'),
+        platform(undefined, undefined, 'Mystery board'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'chipset-missing',
+          message:
+            'Bare CPU does not list a generation, and Mystery board does not list the processor generations its chipset supports.',
+        },
+      ],
+    })
+    expect(
+      checkChipsetSupport(
+        processor(null, 'Bare CPU'),
+        platform(['zen-4'], undefined, 'ASUS TUF Gaming B650-PLUS'),
+      ).issues[0]?.message,
+    ).toBe('Bare CPU does not list a generation.')
+    expect(
+      checkChipsetSupport(
+        processor('zen-4', 'AMD Ryzen 5 7600'),
+        platform([], [], 'ASUS TUF Gaming B650-PLUS'),
+      ).issues[0]?.message,
+    ).toBe(
+      'ASUS TUF Gaming B650-PLUS does not list the processor generations its chipset supports.',
+    )
+  })
+
+  it('treats an unknown generation as missing data', () => {
+    for (const generation of ['coffee-lake', '', 12] as unknown as Cpu['generation'][]) {
+      const result = checkChipsetSupport(
+        processor(generation, 'Odd CPU'),
+        platform(['zen-4'], undefined, 'ASUS TUF Gaming B650-PLUS'),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe('Odd CPU does not list a generation.')
+    }
+
+    const result = checkChipsetSupport(
+      processor('zen-4', 'AMD Ryzen 5 7600'),
+      platform(
+        ['zen-9'] as unknown as Motherboard['cpuGenerations'],
+        ['not-a-generation'] as unknown as Motherboard['biosCpuGenerations'],
+        'Odd board',
+      ),
+    )
+    expect(result.status).toBe('missing')
+    expect(result.issues[0]?.message).toBe(
+      'Odd board does not list the processor generations its chipset supports.',
+    )
+  })
+})
+
+describe('sample chipset support', () => {
+  function part<T>(items: readonly T[], id: string): T {
+    const found = items.find((item) => (item as { id: string }).id === id)
+    if (!found) throw new Error(`expected ${id} in the catalog`)
+    return found
+  }
+
+  it('records a generation on every processor and chipset support on every board', () => {
+    const generations = [
+      'zen',
+      'zen+',
+      'zen-2',
+      'zen-3',
+      'zen-4',
+      'alder-lake',
+      'raptor-lake',
+      'raptor-lake-refresh',
+      'arrow-lake',
+    ]
+
+    expect(cpus.length).toBeGreaterThan(0)
+    for (const cpu of cpus) {
+      expect(generations).toContain(cpu.generation)
+    }
+
+    expect(motherboards.length).toBeGreaterThan(0)
+    for (const board of motherboards) {
+      expect(typeof board.chipset).toBe('string')
+      expect(board.chipset?.length).toBeGreaterThan(0)
+      const bios =
+        'biosCpuGenerations' in board ? board.biosCpuGenerations : undefined
+      const listed = [...board.cpuGenerations, ...(bios ?? [])]
+      expect(listed.length).toBeGreaterThan(0)
+      for (const generation of listed) {
+        expect(generations).toContain(generation)
+      }
+    }
+  })
+
+  it('accepts the sample pairs the chipset supports outright', () => {
+    const pairs = [
+      ['cpu-7600', 'board-b650'],
+      ['cpu-7600', 'board-b650m'],
+      ['cpu-5800x', 'board-b550'],
+      ['cpu-5800x', 'board-b550m'],
+      ['cpu-2600', 'board-b450'],
+      ['cpu-265k', 'board-z890'],
+    ] as const
+
+    for (const [cpuId, boardId] of pairs) {
+      expect(
+        checkChipsetSupport(part(cpus, cpuId), part(motherboards, boardId)),
+      ).toEqual({ status: 'ok', issues: [] })
+    }
+  })
+
+  it('warns when a sample processor needs a BIOS update', () => {
+    const zen3 = part(cpus, 'cpu-5800x')
+    const b450 = part(motherboards, 'board-b450')
+    const intel = part(cpus, 'cpu-14600k')
+    const intelF = part(cpus, 'cpu-14600kf')
+    const z790 = part(motherboards, 'board-z790')
+
+    expect(checkChipsetSupport(zen3, b450)).toEqual({
+      status: 'bios',
+      issues: [
+        {
+          code: 'chipset-bios',
+          message:
+            'AMD Ryzen 7 5800X (Zen 3) may need a BIOS update on MSI B450 Tomahawk MAX II (B450).',
+        },
+      ],
+    })
+    expect(checkChipsetSupport(intel, z790)).toEqual({
+      status: 'bios',
+      issues: [
+        {
+          code: 'chipset-bios',
+          message:
+            'Intel Core i5-14600K (Raptor Lake Refresh) may need a BIOS update on Gigabyte Z790 Aorus Elite (Z790).',
+        },
+      ],
+    })
+    expect(checkChipsetSupport(intelF, z790).status).toBe('bios')
+  })
+
+  it('flags a Zen+ processor on B550', () => {
+    const zen = part(cpus, 'cpu-2600')
+    const b550 = part(motherboards, 'board-b550')
+    const ds3h = part(motherboards, 'board-b550m')
+
+    expect(checkChipsetSupport(zen, b550)).toEqual({
+      status: 'unsupported',
+      issues: [
+        {
+          code: 'chipset-unsupported',
+          message:
+            'AMD Ryzen 5 2600 (Zen+) is not supported by MSI MAG B550 Tomahawk (B550).',
+        },
+      ],
+    })
+    expect(checkChipsetSupport(zen, ds3h)).toEqual({
+      status: 'unsupported',
+      issues: [
+        {
+          code: 'chipset-unsupported',
+          message:
+            'AMD Ryzen 5 2600 (Zen+) is not supported by Gigabyte B550M DS3H (B550).',
+        },
+      ],
+    })
+  })
+
+  it('skips chipset support when the sample sockets differ', () => {
+    expect(
+      checkChipsetSupport(part(cpus, 'cpu-7600'), part(motherboards, 'board-b550')),
+    ).toEqual({ status: 'skipped', issues: [] })
+    expect(
+      checkChipsetSupport(part(cpus, 'cpu-5800x'), part(motherboards, 'board-b650')),
+    ).toEqual({ status: 'skipped', issues: [] })
   })
 })

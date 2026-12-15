@@ -3592,4 +3592,217 @@ describe('PriceBreakdown', () => {
       }).className,
     ).not.toContain('incompatible')
   })
+
+  it('accepts a processor the motherboard chipset supports', () => {
+    render(<App />)
+
+    expect(
+      screen.getByText(
+        'Compatible. AMD Ryzen 5 7600 (Zen 4) is supported by ASUS TUF Gaming B650-PLUS (B650).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Chipset does not support this processor.')).toBeNull()
+    expect(screen.queryByText('May need a BIOS update.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. AMD Ryzen 7 5800X (Zen 3) is supported by MSI MAG B550 Tomahawk (B550).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 7 5800X · AM4 · Zen 3 · no integrated graphics · 3200 MT/s · $189',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-2600' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b450' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. AMD Ryzen 5 2600 (Zen+) is supported by MSI B450 Tomahawk MAX II (B450).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('flags a processor the motherboard chipset does not support', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-2600' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+
+    const heading = screen.getByText('Chipset does not support this processor.')
+    expect(heading.closest('.status')?.className).toContain('bad')
+    expect(
+      screen.getByText(
+        'AMD Ryzen 5 2600 (Zen+) is not supported by MSI MAG B550 Tomahawk (B550).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('May need a BIOS update.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: 1 compatibility issue' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 5 2600 · AM4 · Zen+ · no integrated graphics · 2933 MT/s · $79 — incompatible: B550 chipset',
+      }),
+    ).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('option', {
+        name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: Zen+ processor',
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA · no USB-C header · 4 fan headers · $109',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('warns when the processor may need a BIOS update', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b450' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+
+    const warning = screen.getByText('May need a BIOS update.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'AMD Ryzen 7 5800X (Zen 3) may need a BIOS update on MSI B450 Tomahawk MAX II (B450).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Chipset does not support this processor.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 7 5800X · AM4 · Zen 3 · no integrated graphics · 3200 MT/s · $189',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA · no USB-C header · 4 fan headers · $109',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-14600k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z790' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr5-5600' },
+    })
+
+    expect(
+      screen.getByText(
+        'Intel Core i5-14600K (Raptor Lake Refresh) may need a BIOS update on Gigabyte Z790 Aorus Elite (Z790).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('asks for a processor and a motherboard before checking chipset support', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText(
+        'Select a CPU and a motherboard to check chipset support.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Chipset does not support this processor.')).toBeNull()
+    expect(screen.queryByText('May need a BIOS update.')).toBeNull()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+  })
+
+  it('skips chipset support when the processor and motherboard use different sockets', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-nhd15' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+
+    const note = screen.getByText('Different sockets.')
+    expect(note.closest('.status')?.className).toContain('missing')
+    expect(note.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'AMD Ryzen 7 5800X (AM4) and ASUS TUF Gaming B650-PLUS (AM5) use different sockets, so chipset support does not apply.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: 1 compatibility issue' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'AMD Ryzen 7 5800X · AM4 · Zen 3 · no integrated graphics · 3200 MT/s · $189 — incompatible: socket AM5',
+      }),
+    ).toBeTruthy()
+  })
 })

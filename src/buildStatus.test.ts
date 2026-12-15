@@ -1675,4 +1675,88 @@ describe('buildStatusSummary', () => {
       { level: 'issue', text: '2 compatibility issues' },
     )
   })
+
+  it('counts a processor the chipset does not support', () => {
+    const zen = cpu('AM4', 'AMD Ryzen 5 2600', 65, false)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4')
+    const checks = passing()
+    checks.chipset = checkChipsetSupport(
+      { ...zen, generation: 'zen+' },
+      { ...b550, chipset: 'B550', cpuGenerations: ['zen-2', 'zen-3'] },
+    )
+
+    expect(checks.chipset.status).toBe('unsupported')
+    expect(checks.chipset.issues.map((issue) => issue.code)).toEqual([
+      'chipset-unsupported',
+    ])
+    expect(buildStatusSummary({ cpu: zen, motherboard: b550 }, checks)).toEqual({
+      level: 'issue',
+      text: '1 compatibility issue',
+    })
+  })
+
+  it('ignores a BIOS update, missing chipset data, and different sockets', () => {
+    const zen3 = cpu('AM4', 'AMD Ryzen 7 5800X', 105, false)
+    const b450 = board('AM4', 'MSI B450 Tomahawk MAX II', 'DDR4')
+    const checks = passing()
+
+    checks.chipset = checkChipsetSupport(
+      { ...zen3, generation: 'zen-3' },
+      {
+        ...b450,
+        chipset: 'B450',
+        cpuGenerations: ['zen', 'zen+', 'zen-2'],
+        biosCpuGenerations: ['zen-3'],
+      },
+    )
+    expect(checks.chipset.status).toBe('bios')
+    expect(checks.chipset.issues.map((issue) => issue.code)).toEqual([
+      'chipset-bios',
+    ])
+    expect(buildStatusSummary({ cpu: zen3, motherboard: b450 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.chipset = checkChipsetSupport(
+      { name: 'Bare CPU', socket: 'AM4' },
+      { ...b450, chipset: 'B450', cpuGenerations: ['zen-3'] },
+    )
+    expect(checks.chipset.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: zen3, motherboard: b450 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.chipset = checkChipsetSupport(
+      { ...zen3, generation: 'zen-3' },
+      {
+        name: 'ASUS TUF Gaming B650-PLUS',
+        socket: 'AM5',
+        chipset: 'B650',
+        cpuGenerations: ['zen-4'],
+      },
+    )
+    expect(checks.chipset.status).toBe('skipped')
+    expect(checks.chipset.issues).toEqual([])
+    expect(buildStatusSummary({ cpu: zen3, motherboard: b450 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('counts the chipset with another conflict', () => {
+    const zen = cpu('AM4', 'AMD Ryzen 5 2600', 65, false)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4')
+    const checks = passing()
+    checks.chipset = checkChipsetSupport(
+      { ...zen, generation: 'zen+' },
+      { ...b550, chipset: 'B550', cpuGenerations: ['zen-2', 'zen-3'] },
+    )
+    checks.socket = checkCpuSocket(cpu('AM5', 'AMD Ryzen 5 7600'), b550)
+
+    expect(checks.chipset.status).toBe('unsupported')
+    expect(checks.socket.compatible).toBe(false)
+    expect(buildStatusSummary({ cpu: zen, motherboard: b550 }, checks)).toEqual({
+      level: 'issue',
+      text: '2 compatibility issues',
+    })
+  })
 })

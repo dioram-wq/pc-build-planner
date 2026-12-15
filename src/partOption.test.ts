@@ -2118,4 +2118,163 @@ describe('checkPartOption', () => {
       ).toEqual(compatible)
     })
   })
+
+  describe('chipset support', () => {
+    const zen = {
+      ...cpu('AM4', 'AMD Ryzen 5 2600', 65, false),
+      generation: 'zen+' as const,
+    }
+    const zen3 = {
+      ...cpu('AM4', 'AMD Ryzen 7 5800X', 105, false),
+      generation: 'zen-3' as const,
+    }
+    const b550 = {
+      ...board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4'),
+      chipset: 'B550',
+      cpuGenerations: ['zen-2', 'zen-3'] as const,
+    }
+    const b450 = {
+      ...board('AM4', 'MSI B450 Tomahawk MAX II', 'DDR4'),
+      chipset: 'B450',
+      cpuGenerations: ['zen', 'zen+', 'zen-2'] as const,
+      biosCpuGenerations: ['zen-3'] as const,
+    }
+
+    it('accepts a generation the chipset lists', () => {
+      expect(
+        checkPartOption('cpu', zen, selected({ motherboard: b450, gpu: card(115) })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('motherboard', b450, selected({ cpu: zen, gpu: card(115) })),
+      ).toEqual(compatible)
+    })
+
+    it('marks a processor the chipset does not support, and the board for that processor', () => {
+      expect(
+        checkPartOption('cpu', zen, selected({ motherboard: b550, gpu: card(115) })),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['B550 chipset'],
+      })
+      expect(
+        checkPartOption(
+          'motherboard',
+          b550,
+          selected({ cpu: zen, gpu: card(115) }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['Zen+ processor'],
+      })
+    })
+
+    it('lists the chipset before a cooler the processor does not fit', () => {
+      const cooler = tower(70, 'Intel cooler', ['LGA1700'])
+
+      expect(
+        checkPartOption(
+          'cpu',
+          zen,
+          selected({ motherboard: b550, cooler, gpu: card(115) }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['B550 chipset', 'cooler supports LGA1700'],
+      })
+    })
+
+    it('lists the processor generation before a memory type the board does not match', () => {
+      expect(
+        checkPartOption(
+          'motherboard',
+          b550,
+          selected({
+            cpu: zen,
+            memory: kit('DDR5', 'Corsair Vengeance 32GB DDR5-6000'),
+            gpu: card(115),
+          }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['Zen+ processor', 'memory DDR5'],
+      })
+    })
+
+    it('leaves a BIOS update unmarked', () => {
+      expect(
+        checkPartOption(
+          'cpu',
+          zen3,
+          selected({ motherboard: b450, gpu: card(115) }),
+        ),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          b450,
+          selected({ cpu: zen3, gpu: card(115) }),
+        ),
+      ).toEqual(compatible)
+    })
+
+    it('leaves missing chipset data unmarked', () => {
+      const bare = cpu('AM4', 'Bare CPU')
+      const mystery = board('AM4', 'Mystery board')
+
+      expect(
+        checkPartOption('cpu', bare, selected({ motherboard: b550, gpu: card(115) })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          mystery,
+          selected({ cpu: zen, gpu: card(115) }),
+        ),
+      ).toEqual(compatible)
+    })
+
+    it('does not add a chipset mark when the sockets differ', () => {
+      const b650 = {
+        ...board('AM5', 'ASUS TUF Gaming B650-PLUS'),
+        chipset: 'B650',
+        cpuGenerations: ['zen-4'] as const,
+      }
+
+      expect(
+        checkPartOption('cpu', zen, selected({ motherboard: b650, gpu: card(115) })),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['socket AM5'],
+      })
+      expect(
+        checkPartOption(
+          'motherboard',
+          b650,
+          selected({ cpu: zen, gpu: card(115) }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['socket AM4'],
+      })
+    })
+
+    it('names an unsupported chipset when the board lists no chipset name', () => {
+      const nameless = {
+        ...board('AM4', 'Mystery board'),
+        chipset: '   ',
+        cpuGenerations: ['zen-3'] as const,
+      }
+
+      expect(
+        checkPartOption(
+          'cpu',
+          zen,
+          selected({ motherboard: nameless, gpu: card(115) }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['unsupported chipset'],
+      })
+    })
+  })
 })
