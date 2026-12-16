@@ -2297,4 +2297,115 @@ describe('checkPartOption', () => {
       })
     })
   })
+
+  describe('CPU power connectors', () => {
+    const withPower = (
+      part: Motherboard,
+      eightPin: number,
+      fourPin: number,
+    ): Motherboard => ({
+      ...part,
+      cpuPower: { eightPin, fourPin },
+    })
+
+    const withCables = (part: Psu, epsCables: number): Psu => ({
+      ...part,
+      epsCables,
+    })
+
+    it('leaves an empty extra CPU socket unmarked', () => {
+      const b650 = withPower(board('AM5', 'ASUS TUF Gaming B650-PLUS'), 1, 1)
+      const one = withCables(supply(550, 'Corsair CX550'), 1)
+      const two = withCables(supply(650, 'Corsair RM650x'), 2)
+      const build = selected({ motherboard: b650, psu: one })
+
+      expect(checkPartOption('motherboard', b650, build)).toEqual(compatible)
+      expect(checkPartOption('psu', one, build)).toEqual(compatible)
+      expect(
+        checkPartOption('psu', two, selected({ motherboard: b650 })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('motherboard', b650, selected({ psu: two })),
+      ).toEqual(compatible)
+    })
+
+    it('marks a supply that cannot start the board', () => {
+      const b650 = withPower(board('AM5', 'ASUS TUF Gaming B650-PLUS'), 1, 1)
+      const single = withPower(board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4'), 1, 0)
+      const none = withCables(supply(550, 'Bare supply'), 0)
+      const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+
+      expect(checkPartOption('motherboard', b650, selected({ psu: none }))).toEqual({
+        compatible: false,
+        conflicts: ['supply has no EPS cable'],
+      })
+      expect(checkPartOption('psu', none, selected({ motherboard: b650 }))).toEqual({
+        compatible: false,
+        conflicts: ['board needs 8+4-pin'],
+      })
+      expect(
+        checkPartOption('psu', none, selected({ motherboard: single })),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['board needs 8-pin'],
+      })
+      expect(
+        checkPartOption(
+          'psu',
+          { ...none, wattage: 50 },
+          selected({ cpu: ryzen, motherboard: b650 }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['below 165W', 'board needs 8+4-pin'],
+      })
+      expect(
+        checkPartOption(
+          'motherboard',
+          b650,
+          selected({ cpu: cpu('AM4', 'AMD Ryzen 7 5800X', 105), psu: none }),
+        ),
+      ).toEqual({
+        compatible: false,
+        conflicts: ['socket AM4', 'supply has no EPS cable'],
+      })
+    })
+
+    it('leaves missing CPU power data unmarked', () => {
+      const listed = withPower(board('AM5', 'ASUS TUF Gaming B650-PLUS'), 1, 1)
+      const unlisted = board('AM5', 'Mystery board')
+      const none = withCables(supply(550, 'Bare supply'), 0)
+      const bareSupply = supply(550, 'Unlisted supply')
+
+      expect(
+        checkPartOption('motherboard', unlisted, selected({ psu: none })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('psu', bareSupply, selected({ motherboard: listed })),
+      ).toEqual(compatible)
+      expect(checkPartOption('motherboard', listed, selected())).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('psu', none, selected())).toEqual(compatible)
+    })
+
+    it('leaves the sample shortfall unmarked and a fitting supply unmarked', () => {
+      const b650 = motherboards.find((part) => part.id === 'board-b650')
+      const cx550 = psus.find((part) => part.id === 'psu-550')
+      const rm650 = psus.find((part) => part.id === 'psu-650')
+      if (!b650 || !cx550 || !rm650) {
+        throw new Error('expected the CPU power sample parts')
+      }
+
+      expect(
+        checkPartOption('motherboard', b650, selected({ psu: cx550 })),
+      ).toEqual(compatible)
+      expect(checkPartOption('psu', cx550, selected({ motherboard: b650 }))).toEqual(
+        compatible,
+      )
+      expect(checkPartOption('psu', rm650, selected({ motherboard: b650 }))).toEqual(
+        compatible,
+      )
+    })
+  })
 })

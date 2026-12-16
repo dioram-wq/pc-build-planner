@@ -4,7 +4,10 @@ import {
   checkChipsetSupport,
   checkCoolerSocket,
   checkCoolerTdp,
+  checkCpuPowerConnectors,
   checkCpuSocket,
+  formatCpuPowerSockets,
+  formatEpsCables,
   checkDisplayOutput,
   checkDriveBays,
   checkFanHeaders,
@@ -6339,6 +6342,337 @@ describe('checkSataPorts', () => {
     for (const part of motherboards) {
       if (part.id === 'board-b450') continue
       expect(checkSataPorts([sn770], part).status).toBe('ok')
+    }
+  })
+})
+
+describe('checkCpuPowerConnectors', () => {
+  const cpuBoard = (
+    cpuPower?: { eightPin?: number | null; fourPin?: number | null } | null,
+    name = 'Sample motherboard',
+  ) => ({ name, cpuPower })
+
+  const epsSupply = (epsCables?: number | null, name = 'Sample PSU') => ({
+    name,
+    epsCables,
+  })
+
+  it('formats an 8-pin, an 8+4, an 8+8, and the EPS cables', () => {
+    expect(formatCpuPowerSockets(1, 0)).toBe('8-pin')
+    expect(formatCpuPowerSockets(1, 1)).toBe('8+4-pin')
+    expect(formatCpuPowerSockets(2, 0)).toBe('8+8-pin')
+    expect(formatCpuPowerSockets(0, 1)).toBe('4-pin')
+    expect(formatCpuPowerSockets(0, 0)).toBe('no CPU power connector')
+    expect(formatEpsCables(0)).toBe('no EPS cable')
+    expect(formatEpsCables(1)).toBe('1x 4+4-pin EPS')
+    expect(formatEpsCables(2)).toBe('2x 4+4-pin EPS')
+  })
+
+  it('accepts a supply that fills every CPU power socket', () => {
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 0 }, 'MSI MAG B550 Tomahawk'),
+        epsSupply(1, 'Corsair CX550'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 1 }, 'ASUS TUF Gaming B650-PLUS'),
+        epsSupply(2, 'Corsair RM650x'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 2, fourPin: 0 }, 'ASUS ROG Strix Z890-F'),
+        epsSupply(2, 'Corsair RM850x'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 0 }, 'MSI MAG B550 Tomahawk'),
+        epsSupply(2, 'Corsair RM650x'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 0, fourPin: 1 }, '4-pin board'),
+        epsSupply(1, 'Corsair CX550'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 0, fourPin: 0 }, 'No CPU power'),
+        epsSupply(0, 'Bare supply'),
+      ),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('warns when a supply leaves an extra CPU power socket empty', () => {
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 1 }, 'ASUS TUF Gaming B650-PLUS'),
+        epsSupply(1, 'Corsair CX550'),
+      ),
+    ).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'cpu-power-short',
+          message:
+            'ASUS TUF Gaming B650-PLUS (8+4-pin) can run on the EPS cable from Corsair CX550 (1x 4+4-pin EPS). The extra 4-pin connector is not connected.',
+        },
+      ],
+    })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 2, fourPin: 0 }, 'ASUS ROG Strix Z890-F'),
+        epsSupply(1, 'Corsair CX550'),
+      ),
+    ).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'cpu-power-short',
+          message:
+            'ASUS ROG Strix Z890-F (8+8-pin) can run on the EPS cable from Corsair CX550 (1x 4+4-pin EPS). The extra 8-pin connector is not connected.',
+        },
+      ],
+    })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 2, fourPin: 1 }, '8+8+4 board'),
+        epsSupply(2, 'Two cables'),
+      ).issues[0]?.message,
+    ).toBe(
+      '8+8+4 board (8+8+4-pin) can run on the EPS cables from Two cables (2x 4+4-pin EPS). The extra 4-pin connector is not connected.',
+    )
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 2, fourPin: 1 }, '8+8+4 board'),
+        epsSupply(1, 'One cable'),
+      ).issues[0]?.message,
+    ).toBe(
+      '8+8+4 board (8+8+4-pin) can run on the EPS cable from One cable (1x 4+4-pin EPS). The extra CPU power connectors are not connected.',
+    )
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 3, fourPin: 0 }, '8+8+8 board'),
+        epsSupply(1, 'One cable'),
+      ).issues[0]?.message,
+    ).toBe(
+      '8+8+8 board (8+8+8-pin) can run on the EPS cable from One cable (1x 4+4-pin EPS). The extra 8-pin connectors are not connected.',
+    )
+  })
+
+  it('rejects a supply that cannot start the board', () => {
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 0 }, 'MSI MAG B550 Tomahawk'),
+        epsSupply(0, 'Bare supply'),
+      ),
+    ).toEqual({
+      status: 'insufficient',
+      issues: [
+        {
+          code: 'cpu-power-insufficient',
+          message:
+            'MSI MAG B550 Tomahawk (8-pin) needs an EPS cable to start, and Bare supply provides no EPS cable.',
+        },
+      ],
+    })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 1 }, 'ASUS TUF Gaming B650-PLUS'),
+        epsSupply(0, 'Bare supply'),
+      ).issues[0]?.message,
+    ).toBe(
+      'ASUS TUF Gaming B650-PLUS (8+4-pin) needs an EPS cable to start, and Bare supply provides no EPS cable.',
+    )
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 0, fourPin: 1 }, '4-pin board'),
+        epsSupply(0, 'Bare supply'),
+      ).issues[0]?.message,
+    ).toBe(
+      '4-pin board (4-pin) needs an EPS cable to start, and Bare supply provides no EPS cable.',
+    )
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 0, fourPin: 2 }, 'Two 4-pin sockets'),
+        epsSupply(1, 'Corsair CX550'),
+      ),
+    ).toEqual({
+      status: 'insufficient',
+      issues: [
+        {
+          code: 'cpu-power-insufficient',
+          message:
+            'Two 4-pin sockets (2x 4-pin) needs 2x 4+4-pin EPS to start, and Corsair CX550 provides 1x 4+4-pin EPS.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a motherboard or a power supply before comparing', () => {
+    expect(checkCpuPowerConnectors(null, null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cpu-power-missing',
+          message: 'Select a motherboard to check CPU power connectors.',
+        },
+      ],
+    })
+    expect(checkCpuPowerConnectors(null, epsSupply(2))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cpu-power-missing',
+          message: 'Select a motherboard to check CPU power connectors.',
+        },
+      ],
+    })
+    expect(
+      checkCpuPowerConnectors(cpuBoard({ eightPin: 1, fourPin: 0 }), null),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cpu-power-missing',
+          message: 'Select a power supply to check CPU power connectors.',
+        },
+      ],
+    })
+  })
+
+  it('skips a comparison when the connector counts are not listed', () => {
+    expect(
+      checkCpuPowerConnectors(cpuBoard(undefined), epsSupply(undefined)),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cpu-power-missing',
+          message:
+            'Sample motherboard does not list CPU power connectors, and Sample PSU does not list EPS cables.',
+        },
+      ],
+    })
+    expect(checkCpuPowerConnectors(cpuBoard(null), epsSupply(1)).status).toBe(
+      'missing',
+    )
+    expect(
+      checkCpuPowerConnectors(cpuBoard({ eightPin: 1 }), epsSupply(1)),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'cpu-power-missing',
+          message: 'Sample motherboard does not list CPU power connectors.',
+        },
+      ],
+    })
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 0 }),
+        epsSupply(undefined),
+      ).issues[0]?.message,
+    ).toBe('Sample PSU does not list EPS cables.')
+    expect(
+      checkCpuPowerConnectors(
+        cpuBoard({ eightPin: 1, fourPin: 0 }),
+        epsSupply(null),
+      ).status,
+    ).toBe('missing')
+
+    for (const eightPin of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        checkCpuPowerConnectors(
+          cpuBoard({ eightPin, fourPin: 0 }),
+          epsSupply(1),
+        ).status,
+      ).toBe('missing')
+    }
+    for (const epsCables of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        checkCpuPowerConnectors(
+          cpuBoard({ eightPin: 1, fourPin: 0 }),
+          epsSupply(epsCables),
+        ).status,
+      ).toBe('missing')
+    }
+    expect(
+      checkCpuPowerConnectors(
+        { name: 'Sample motherboard', cpuPower: '8+4' },
+        epsSupply(1),
+      ).status,
+    ).toBe('missing')
+  })
+
+  it('records CPU power sockets on every board and EPS cables on every supply', () => {
+    const sockets: Record<string, { eightPin: number; fourPin: number }> = {
+      'board-b650': { eightPin: 1, fourPin: 1 },
+      'board-b550': { eightPin: 1, fourPin: 0 },
+      'board-b550m': { eightPin: 1, fourPin: 0 },
+      'board-b450': { eightPin: 1, fourPin: 0 },
+      'board-z790': { eightPin: 2, fourPin: 0 },
+      'board-z890': { eightPin: 2, fourPin: 0 },
+      'board-b650m': { eightPin: 1, fourPin: 0 },
+    }
+    const cables: Record<string, number> = {
+      'psu-550': 1,
+      'psu-650': 2,
+      'psu-750': 2,
+      'psu-850': 2,
+      'psu-1000': 2,
+      'psu-sf750': 2,
+    }
+
+    expect(Object.keys(sockets)).toHaveLength(motherboards.length)
+    expect(Object.keys(cables)).toHaveLength(psus.length)
+    for (const part of motherboards) {
+      expect(part.cpuPower).toEqual(sockets[part.id])
+    }
+    for (const part of psus) {
+      expect(part.epsCables).toBe(cables[part.id])
+    }
+  })
+
+  it('pairs the sample boards with supplies that fit and one cable that leaves a socket empty', () => {
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    const b550 = motherboards.find((part) => part.id === 'board-b550')
+    const z890 = motherboards.find((part) => part.id === 'board-z890')
+    const z790 = motherboards.find((part) => part.id === 'board-z790')
+    const cx550 = psus.find((part) => part.id === 'psu-550')
+    const rm650 = psus.find((part) => part.id === 'psu-650')
+    const rm850 = psus.find((part) => part.id === 'psu-850')
+    if (!b650 || !b550 || !z890 || !z790 || !cx550 || !rm650 || !rm850) {
+      throw new Error('expected the CPU power sample parts')
+    }
+
+    expect(checkCpuPowerConnectors(b550, cx550)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkCpuPowerConnectors(b650, rm650)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkCpuPowerConnectors(z890, rm850)).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(checkCpuPowerConnectors(b650, cx550).status).toBe('short')
+    expect(checkCpuPowerConnectors(z890, cx550).status).toBe('short')
+    expect(checkCpuPowerConnectors(z790, cx550).status).toBe('short')
+
+    for (const board of motherboards) {
+      const needed =
+        (board.cpuPower?.eightPin ?? 0) + (board.cpuPower?.fourPin ?? 0)
+      for (const supply of psus) {
+        const status = checkCpuPowerConnectors(board, supply).status
+        expect(status).toBe((supply.epsCables ?? 0) >= needed ? 'ok' : 'short')
+      }
     }
   })
 })

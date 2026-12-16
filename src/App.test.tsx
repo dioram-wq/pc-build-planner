@@ -3873,4 +3873,132 @@ describe('PriceBreakdown', () => {
       }),
     ).toBeTruthy()
   })
+
+  it('warns when one EPS cable leaves an extra CPU power connector empty', () => {
+    render(<App />)
+
+    const warning = screen.getByText('CPU power connector left empty.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(warning.closest('.status')?.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'ASUS TUF Gaming B650-PLUS (8+4-pin) can run on the EPS cable from Corsair CX550 (1x 4+4-pin EPS). The extra 4-pin connector is not connected.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
+      }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-650' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. ASUS TUF Gaming B650-PLUS (8+4-pin) fits Corsair RM650x (2x 4+4-pin EPS).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('CPU power connector left empty.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('warns when one EPS cable leaves the second 8-pin empty', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-265k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z890' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-pa120' },
+    })
+
+    const warning = screen.getByText('CPU power connector left empty.')
+    expect(warning.closest('.status')?.className).toContain('warn')
+    expect(
+      screen.getByText(
+        'ASUS ROG Strix Z890-F (8+8-pin) can run on the EPS cable from Corsair CX550 (1x 4+4-pin EPS). The extra 8-pin connector is not connected.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', { name: /^ASUS ROG Strix Z890-F/ }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', { name: /^Corsair CX550/ }).className,
+    ).not.toContain('incompatible')
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: 'psu-850' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. ASUS ROG Strix Z890-F (8+8-pin) fits Corsair RM850x (2x 4+4-pin EPS).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('CPU power connector left empty.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
+
+  it('accepts one EPS cable on a board with a single 8-pin socket', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-b550' },
+    })
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr4-3200' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU cooler'), {
+      target: { value: 'cooler-pa120' },
+    })
+
+    expect(
+      screen.getByText(
+        'Compatible. MSI MAG B550 Tomahawk (8-pin) fits Corsair CX550 (1x 4+4-pin EPS).',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('CPU power connector left empty.')).toBeNull()
+    expect(screen.queryByText('Not enough CPU power connectors.')).toBeNull()
+  })
+
+  it('asks for a power supply before checking CPU power connectors', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Power supply'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No power supply for CPU power.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a power supply to check CPU power connectors.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('CPU power connector left empty.')).toBeNull()
+    expect(screen.queryByText('Not enough CPU power connectors.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+  })
 })

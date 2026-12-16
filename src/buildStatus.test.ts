@@ -1850,4 +1850,124 @@ describe('buildStatusSummary', () => {
       text: '1 compatibility issue',
     })
   })
+
+  it('ignores an extra CPU power connector the supply leaves empty', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.cpuPower = checkCpuPowerConnectors(
+      {
+        name: 'ASUS TUF Gaming B650-PLUS',
+        cpuPower: { eightPin: 1, fourPin: 1 },
+      },
+      { name: 'Corsair CX550', epsCables: 1 },
+    )
+    expect(checks.cpuPower.status).toBe('short')
+    expect(checks.cpuPower.issues.map((issue) => issue.code)).toEqual([
+      'cpu-power-short',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual({
+      level: 'ok',
+      text: 'All checks pass',
+    })
+
+    checks.cpuPower = checkCpuPowerConnectors(
+      {
+        name: 'ASUS ROG Strix Z890-F',
+        cpuPower: { eightPin: 2, fourPin: 0 },
+      },
+      { name: 'Corsair RM850x', epsCables: 2 },
+    )
+    expect(checks.cpuPower.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual({
+      level: 'ok',
+      text: 'All checks pass',
+    })
+  })
+
+  it('counts a supply that cannot start the motherboard', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.cpuPower = checkCpuPowerConnectors(
+      {
+        name: 'ASUS TUF Gaming B650-PLUS',
+        cpuPower: { eightPin: 1, fourPin: 1 },
+      },
+      { name: 'Bare supply', epsCables: 0 },
+    )
+    expect(checks.cpuPower.status).toBe('insufficient')
+    expect(checks.cpuPower.issues.map((issue) => issue.code)).toEqual([
+      'cpu-power-insufficient',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual({
+      level: 'issue',
+      text: '1 compatibility issue',
+    })
+  })
+
+  it('ignores missing CPU power connector data', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.cpuPower = checkCpuPowerConnectors(
+      { name: 'Mystery board' },
+      { name: 'Mystery supply' },
+    )
+    expect(checks.cpuPower.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual({
+      level: 'ok',
+      text: 'All checks pass',
+    })
+
+    checks.cpuPower = checkCpuPowerConnectors(null, null)
+    expect(checks.cpuPower.issues.map((issue) => issue.code)).toEqual([
+      'cpu-power-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual({
+      level: 'ok',
+      text: 'All checks pass',
+    })
+  })
+
+  it('still counts another conflict when an extra CPU socket is empty', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.cpuPower = checkCpuPowerConnectors(
+      {
+        name: 'ASUS TUF Gaming B650-PLUS',
+        cpuPower: { eightPin: 1, fourPin: 1 },
+      },
+      { name: 'Corsair CX550', epsCables: 1 },
+    )
+
+    expect(checks.cpuPower.status).toBe('short')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual({
+      level: 'issue',
+      text: '1 compatibility issue',
+    })
+  })
+
+  it('counts a missing EPS cable along with another conflict', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.cpuPower = checkCpuPowerConnectors(
+      { name: 'MSI MAG B550 Tomahawk', cpuPower: { eightPin: 1, fourPin: 0 } },
+      { name: 'Bare supply', epsCables: 0 },
+    )
+
+    expect(checks.socket.compatible).toBe(false)
+    expect(checks.cpuPower.status).toBe('insufficient')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual({
+      level: 'issue',
+      text: '2 compatibility issues',
+    })
+  })
 })
