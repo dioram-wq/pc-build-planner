@@ -8,6 +8,7 @@ import {
   checkChipsetSupport,
   checkCoolerSocket,
   checkCoolerTdp,
+  checkCpuPowerConnectors,
   checkCpuSocket,
   checkDisplayOutput,
   checkDriveBays,
@@ -30,7 +31,9 @@ import {
   checkSataPorts,
   checkStorageInterface,
   formatCpuGeneration,
+  formatCpuPowerSockets,
   formatDimmSlots,
+  formatEpsCables,
   formatDriveBayCount,
   formatExpansionSlots,
   formatFanHeaders,
@@ -224,6 +227,29 @@ function sataPortOptionLabel(
     return `${ports} SATA`
   }
   return `${ports} SATA, ${disabled} off with M.2`
+}
+
+function cpuPowerOptionLabel(
+  cpuPower: { eightPin: number; fourPin: number } | null | undefined,
+): string {
+  if (!cpuPower) return ''
+  const { eightPin, fourPin } = cpuPower
+  if (
+    !Number.isInteger(eightPin) ||
+    eightPin < 0 ||
+    !Number.isInteger(fourPin) ||
+    fourPin < 0
+  ) {
+    return ''
+  }
+  return ` · ${formatCpuPowerSockets(eightPin, fourPin)}`
+}
+
+function epsCableLabel(count: number | null | undefined): string {
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
+    return ''
+  }
+  return ` · ${formatEpsCables(count)}`
 }
 
 function partIds<T extends { id: string }>(
@@ -782,6 +808,59 @@ function DisplayOutputStatus({
   if (result.status === 'no-output') {
     heading = 'No display output.'
     tone = 'bad'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function CpuPowerStatus({
+  motherboard,
+  psu,
+}: {
+  motherboard: Motherboard | null
+  psu: Psu | null
+}) {
+  const result = checkCpuPowerConnectors(motherboard, psu)
+  const sockets = motherboard?.cpuPower
+  const cables = psu?.epsCables
+
+  if (
+    result.status === 'ok' &&
+    motherboard &&
+    psu &&
+    sockets &&
+    typeof sockets.eightPin === 'number' &&
+    typeof sockets.fourPin === 'number' &&
+    typeof cables === 'number'
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${motherboard.name} (${formatCpuPowerSockets(sockets.eightPin, sockets.fourPin)}) fits ${psu.name} (${formatEpsCables(cables)}).`}
+      </p>
+    )
+  }
+
+  let heading = 'CPU power connectors unknown.'
+  let tone = 'missing'
+  if (result.status === 'short') {
+    heading = 'CPU power connector left empty.'
+    tone = 'warn'
+  } else if (result.status === 'insufficient') {
+    heading = 'Not enough CPU power connectors.'
+    tone = 'bad'
+  } else if (!motherboard) {
+    heading = 'No motherboard for CPU power.'
+  } else if (!psu) {
+    heading = 'No power supply for CPU power.'
   }
 
   return (
@@ -1683,6 +1762,7 @@ export default function App() {
         motherboard != null ? checkGpuPcie(gpu, motherboard) : null,
       fanHeaders: checkFanHeaders(motherboard, pcCase),
       ramClearance: checkRamClearance(selectedMemory, cooler),
+      cpuPower: checkCpuPowerConnectors(motherboard, psu),
     },
   )
   const socketPrompt = missingPartPrompt(
@@ -2002,7 +2082,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${sataPortOptionLabel(part.sataPorts, part.m2DisablesSataPorts)} · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${sataPortOptionLabel(part.sataPorts, part.m2DisablesSataPorts)} · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)}${cpuPowerOptionLabel(part.cpuPower)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -2116,7 +2196,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.wattage}W · ${part.formFactor}${psuLengthLabel(part.lengthMm)} · ${formatSuppliedPowerConnectors(part.powerConnectors)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.wattage}W · ${part.formFactor}${psuLengthLabel(part.lengthMm)} · ${formatSuppliedPowerConnectors(part.powerConnectors)}${epsCableLabel(part.epsCables)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('psu', part, selected).conflicts}
                 />
               ))}
@@ -2210,6 +2290,7 @@ export default function App() {
           <PowerSupplyStatus cpu={part} gpu={gpu} psu={psu} />
         ))}
         <GpuConnectorStatus gpu={gpu} psu={psu} />
+        <CpuPowerStatus motherboard={motherboard} psu={psu} />
         {checkedOrMissing(displayPrompt, cpu, (part) => (
           <DisplayOutputStatus cpu={part} gpu={gpu} />
         ))}

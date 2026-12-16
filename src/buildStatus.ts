@@ -25,6 +25,7 @@ import type {
   GpuPcieCheck,
   FanHeaderCheck,
   RamClearanceCheck,
+  CpuPowerCheck,
 } from './compatibility.ts'
 
 export type BuildStatusLevel = 'start' | 'ok' | 'issue'
@@ -64,6 +65,7 @@ export type BuildStatusChecks = {
   gpuPcie: GpuPcieCheck | null
   fanHeaders: FanHeaderCheck | null
   ramClearance: RamClearanceCheck | null
+  cpuPower: CpuPowerCheck | null
 }
 
 // Hard conflicts only. A tight supply, a memory kit faster than the
@@ -73,7 +75,9 @@ export type BuildStatusChecks = {
 // different sockets, a form factor the parts do not list, memory size
 // the parts do not list,
 // a memory speed the parts do not list, cooler sockets the parts do not
-// list, power connectors the parts do not list, a power supply size the
+// list, graphics-card power connectors the parts do not list, a CPU
+// power connector the supply leaves empty, CPU power connectors the
+// parts do not list, a power supply size the
 // parts do not list, a power supply length or a maximum power supply
 // length the parts do not list, a radiator size the parts do not list,
 // a cooler rating or processor TDP the parts do not list, a processor that
@@ -108,6 +112,9 @@ export type BuildStatusChecks = {
 // that includes no fans does not need a chassis fan header. A
 // liquid cooler does not use this RAM clearance check. The CPU
 // fan header is reserved for the cooler and is not part of this count.
+// One EPS cable starts a board that has an 8-pin socket. An empty
+// extra CPU power socket does not count. A supply with no EPS cable
+// for that socket does.
 const compatibilityIssueCodes = new Set<string>([
   'socket-mismatch',
   'chipset-unsupported',
@@ -126,6 +133,7 @@ const compatibilityIssueCodes = new Set<string>([
   'cooler-socket-unsupported',
   'cooler-tdp-insufficient',
   'gpu-connectors-insufficient',
+  'cpu-power-insufficient',
   'psu-form-factor-unsupported',
   'psu-too-long',
   'radiator-unsupported',
@@ -178,6 +186,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.gpuPcie?.issues,
     checks.fanHeaders?.issues,
     checks.ramClearance?.issues,
+    checks.cpuPower?.issues,
   ]
 
   let count = 0

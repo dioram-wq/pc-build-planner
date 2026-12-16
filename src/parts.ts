@@ -89,6 +89,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 7600,
     frontUsbCHeader: true,
     fanHeaders: 4,
+    cpuPower: { eightPin: 1, fourPin: 1 },
   },
   {
     id: 'board-b550',
@@ -108,6 +109,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 5100,
     frontUsbCHeader: true,
     fanHeaders: 6,
+    cpuPower: { eightPin: 1, fourPin: 0 },
   },
   {
     id: 'board-b550m',
@@ -127,6 +129,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 4733,
     frontUsbCHeader: false,
     fanHeaders: 2,
+    cpuPower: { eightPin: 1, fourPin: 0 },
   },
   {
     id: 'board-b450',
@@ -147,6 +150,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 4133,
     frontUsbCHeader: false,
     fanHeaders: 4,
+    cpuPower: { eightPin: 1, fourPin: 0 },
   },
   {
     id: 'board-z790',
@@ -167,6 +171,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 7600,
     frontUsbCHeader: true,
     fanHeaders: 4,
+    cpuPower: { eightPin: 2, fourPin: 0 },
   },
   {
     id: 'board-z890',
@@ -186,6 +191,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 9066,
     frontUsbCHeader: true,
     fanHeaders: 5,
+    cpuPower: { eightPin: 2, fourPin: 0 },
   },
   {
     id: 'board-b650m',
@@ -205,6 +211,7 @@ const motherboardCatalog = [
     maxMemorySpeedMt: 7200,
     frontUsbCHeader: true,
     fanHeaders: 3,
+    cpuPower: { eightPin: 1, fourPin: 0 },
   },
 ] as const satisfies readonly Motherboard[]
 
@@ -483,6 +490,7 @@ const psuCatalog = [
     powerConnectors: { eightPin: 2, twelveVhpwr: 0 },
     formFactor: 'ATX',
     lengthMm: 140,
+    epsCables: 1,
   },
   {
     id: 'psu-650',
@@ -491,6 +499,7 @@ const psuCatalog = [
     powerConnectors: { eightPin: 4, twelveVhpwr: 0 },
     formFactor: 'ATX',
     lengthMm: 160,
+    epsCables: 2,
   },
   {
     id: 'psu-750',
@@ -499,6 +508,7 @@ const psuCatalog = [
     powerConnectors: { eightPin: 4, twelveVhpwr: 0 },
     formFactor: 'ATX',
     lengthMm: 140,
+    epsCables: 2,
   },
   {
     id: 'psu-850',
@@ -507,6 +517,7 @@ const psuCatalog = [
     powerConnectors: { eightPin: 3, twelveVhpwr: 1 },
     formFactor: 'ATX',
     lengthMm: 160,
+    epsCables: 2,
   },
   {
     id: 'psu-1000',
@@ -515,6 +526,7 @@ const psuCatalog = [
     powerConnectors: { eightPin: 4, twelveVhpwr: 1 },
     formFactor: 'ATX',
     lengthMm: 160,
+    epsCables: 2,
   },
   {
     id: 'psu-sf750',
@@ -523,6 +535,7 @@ const psuCatalog = [
     powerConnectors: { eightPin: 4, twelveVhpwr: 0 },
     formFactor: 'SFX',
     lengthMm: 100,
+    epsCables: 2,
   },
 ] as const satisfies readonly Psu[]
 

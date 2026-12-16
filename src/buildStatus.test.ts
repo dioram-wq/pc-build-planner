@@ -5,6 +5,7 @@ import {
   checkCoolerSocket,
   checkCoolerTdp,
   checkChipsetSupport,
+  checkCpuPowerConnectors,
   checkCpuSocket,
   checkDisplayOutput,
   checkGpuPowerConnectors,
@@ -200,6 +201,7 @@ function checksFor(parts: {
     gpuPcie: checkGpuPcie(parts.gpu, parts.motherboard),
     fanHeaders: checkFanHeaders(parts.motherboard, parts.pcCase),
     ramClearance: checkRamClearance(parts.memory, parts.cooler),
+    cpuPower: checkCpuPowerConnectors(parts.motherboard, parts.psu),
     driveBays: checkDriveBays(
       parts.storage ? [parts.storage] : [],
       parts.pcCase,
@@ -249,6 +251,7 @@ describe('buildStatusSummary', () => {
           gpuPcie: null,
           fanHeaders: null,
           ramClearance: null,
+          cpuPower: null,
         },
       ),
     ).toEqual({
@@ -284,6 +287,7 @@ describe('buildStatusSummary', () => {
       gpuPcie: null,
       fanHeaders: null,
       ramClearance: null,
+      cpuPower: null,
     }
 
     expect(
@@ -335,6 +339,7 @@ describe('buildStatusSummary', () => {
         gpuPcie: null,
         fanHeaders: null,
         ramClearance: null,
+        cpuPower: null,
       },
     )
 

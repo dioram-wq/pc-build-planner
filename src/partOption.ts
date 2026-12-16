@@ -3,6 +3,7 @@ import {
   checkChipsetSupport,
   checkCoolerSocket,
   checkCoolerTdp,
+  checkCpuPowerConnectors,
   checkCpuSocket,
   checkDisplayOutput,
   checkDriveBays,
@@ -18,7 +19,9 @@ import {
   checkStorageInterface,
   formatCpuGeneration,
   formatDimmSlots,
+  formatCpuPowerSockets,
   formatDriveBayCount,
+  formatEpsCables,
   formatExpansionSlots,
   formatFormFactorList,
   formatModuleCount,
@@ -217,6 +220,11 @@ function motherboardConflicts(
     if (formFactor) conflicts.push(formFactor)
   }
 
+  if (build.psu) {
+    const cpuPower = boardCpuPowerConflict(candidate, build.psu)
+    if (cpuPower) conflicts.push(cpuPower)
+  }
+
   return optionResult(conflicts)
 }
 
@@ -337,6 +345,11 @@ function psuConflicts(candidate: Psu, build: SelectedBuild): PartOptionCheck {
   if (build.gpu) {
     const connectors = psuConnectorConflict(build.gpu, candidate)
     if (connectors) conflicts.push(connectors)
+  }
+
+  if (build.motherboard) {
+    const cpuPower = psuCpuPowerConflict(candidate, build.motherboard)
+    if (cpuPower) conflicts.push(cpuPower)
   }
 
   if (build.case) {
@@ -540,6 +553,28 @@ function psuConnectorConflict(gpu: Gpu, psu: Psu): string | null {
   const result = checkGpuPowerConnectors(gpu, psu)
   if (result.status !== 'unsupported') return null
   return `GPU needs ${formatRequiredPowerConnectors(gpu.powerConnectors)}`
+}
+
+function boardCpuPowerConflict(board: Motherboard, psu: Psu): string | null {
+  const result = checkCpuPowerConnectors(board, psu)
+  if (result.status !== 'insufficient' || typeof psu.epsCables !== 'number') {
+    return null
+  }
+  return `supply has ${formatEpsCables(psu.epsCables)}`
+}
+
+function psuCpuPowerConflict(psu: Psu, board: Motherboard): string | null {
+  const result = checkCpuPowerConnectors(board, psu)
+  const sockets = board.cpuPower
+  if (
+    result.status !== 'insufficient' ||
+    !sockets ||
+    typeof sockets.eightPin !== 'number' ||
+    typeof sockets.fourPin !== 'number'
+  ) {
+    return null
+  }
+  return `board needs ${formatCpuPowerSockets(sockets.eightPin, sockets.fourPin)}`
 }
 
 function storageSlotConflict(

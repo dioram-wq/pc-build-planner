@@ -252,7 +252,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: case supports Mini-ITX',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179 — incompatible: case supports Mini-ITX',
       }),
     ).toBeTruthy()
     expect(
@@ -273,7 +273,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -345,7 +345,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 4 modules',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · 8-pin · $99 — incompatible: 4 modules',
       }),
     ).toBeTruthy()
     expect(
@@ -402,7 +402,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · $99 — incompatible: 128GB memory',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · 8-pin · $99 — incompatible: 128GB memory',
       }),
     ).toBeTruthy()
 
@@ -491,7 +491,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -521,7 +521,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
       }),
     ).toBeTruthy()
 
@@ -567,7 +567,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -597,7 +597,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair SF750 · 750W · SFX · 100mm · 4x 8-pin · $169 — incompatible: case supports ATX PSU',
+        name: 'Corsair SF750 · 750W · SFX · 100mm · 4x 8-pin · 2x 4+4-pin EPS · $169 — incompatible: case supports ATX PSU',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -607,7 +607,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
       }).className,
     ).not.toContain('incompatible')
 
@@ -634,7 +634,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair SF750 · 750W · SFX · 100mm · 4x 8-pin · $169',
+        name: 'Corsair SF750 · 750W · SFX · 100mm · 4x 8-pin · 2x 4+4-pin EPS · $169',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -741,7 +741,7 @@ describe('App', () => {
     )
     expect(
       screen.getByRole('option', {
-        name: 'be quiet! Straight Power 12 · 1000W · ATX · 160mm · 4x 8-pin, 1x 12VHPWR · $180',
+        name: 'be quiet! Straight Power 12 · 1000W · ATX · 160mm · 4x 8-pin, 1x 12VHPWR · 2x 4+4-pin EPS · $180',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -772,7 +772,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Seasonic Focus GX-750 · 750W · ATX · 140mm · 4x 8-pin · $120',
+        name: 'Seasonic Focus GX-750 · 750W · ATX · 140mm · 4x 8-pin · 2x 4+4-pin EPS · $120',
       }).className,
     ).not.toContain('incompatible')
 
@@ -1490,7 +1490,7 @@ describe('App', () => {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · 34mm · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
-      name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: socket AM5, memory DDR5',
+      name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · 8-pin · $149 — incompatible: socket AM5, memory DDR5',
     })
 
     expect(compatibleCpu.className).not.toContain('incompatible')
@@ -1521,7 +1521,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179 — incompatible: socket AM4',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179 — incompatible: socket AM4',
       }),
     ).toBeTruthy()
   })
@@ -1614,10 +1614,10 @@ describe('App', () => {
     })
 
     const insufficient = screen.getByRole('option', {
-      name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
+      name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65 — incompatible: below 615W, GPU needs 3x 8-pin or 1x 12VHPWR',
     })
     const tight = screen.getByRole('option', {
-      name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · $110',
+      name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · 2x 4+4-pin EPS · $110',
     })
 
     expect(insufficient.className).toContain('incompatible')
@@ -2596,7 +2596,7 @@ describe('App', () => {
     expect(screen.queryByText('Power supply is too long.')).toBeNull()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2639,7 +2639,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · $110 — incompatible: 150mm PSU limit',
+        name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · 2x 4+4-pin EPS · $110 — incompatible: 150mm PSU limit',
       }),
     ).toHaveProperty('disabled', false)
     expect(
@@ -2649,7 +2649,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2670,7 +2670,7 @@ describe('App', () => {
     expect(screen.queryByText('Power supply is too long.')).toBeNull()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · $110',
+        name: 'Corsair RM650x · 650W · ATX · 160mm · 4x 8-pin · 2x 4+4-pin EPS · $110',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2692,7 +2692,7 @@ describe('App', () => {
     expect(screen.queryByText('Power supply is too long.')).toBeNull()
     expect(
       screen.getByRole('option', {
-        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · $65',
+        name: 'Corsair CX550 · 550W · ATX · 140mm · 2x 8-pin · 1x 4+4-pin EPS · $65',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3057,7 +3057,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3115,7 +3115,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · 8-pin · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3241,7 +3241,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · 8+8-pin · $229',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3303,7 +3303,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3370,7 +3370,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · 8-pin · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -3472,7 +3472,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3750,12 +3750,12 @@ describe('PriceBreakdown', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · $149 — incompatible: Zen+ processor',
+        name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · 8-pin · $149 — incompatible: Zen+ processor',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · $109',
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · 8-pin · $109',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3795,7 +3795,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · $109',
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · 8-pin · $109',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3819,7 +3819,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · $229',
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · 8+8-pin · $229',
       }).className,
     ).not.toContain('incompatible')
   })

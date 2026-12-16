@@ -48,6 +48,7 @@ export type Motherboard = {
   maxMemorySpeedMt?: number | null
   frontUsbCHeader: boolean
   fanHeaders: number
+  cpuPower?: CpuPowerSockets | null
 }
 
 export type Memory = {
@@ -941,6 +942,7 @@ export type Psu = {
   powerConnectors: PowerConnectorCount
   formFactor: PsuFormFactor
   lengthMm?: number | null
+  epsCables?: number | null
 }
 
 export const PLATFORM_ALLOWANCE_WATTS = 100
@@ -2884,4 +2886,215 @@ export function checkSataPorts(
   }
 
   return sataPortResult('ok', [], counts)
+}
+
+export type CpuPowerSockets = {
+  eightPin: number
+  fourPin: number
+}
+
+export type CpuPowerStatus = 'ok' | 'short' | 'insufficient' | 'missing'
+
+export type CpuPowerIssue = {
+  code: 'cpu-power-short' | 'cpu-power-insufficient' | 'cpu-power-missing'
+  message: string
+}
+
+export type CpuPowerCheck = {
+  status: CpuPowerStatus
+  issues: CpuPowerIssue[]
+}
+
+export type CpuPowerBoard = {
+  name: string
+  cpuPower?: unknown
+}
+
+export type CpuPowerSupply = {
+  name: string
+  epsCables?: number | null
+}
+
+export function formatCpuPowerSockets(eightPin: number, fourPin: number): string {
+  if (eightPin === 0 && fourPin === 0) return 'no CPU power connector'
+  if (eightPin === 0) {
+    return fourPin === 1 ? '4-pin' : `${fourPin}x 4-pin`
+  }
+
+  const pins = [
+    ...Array.from({ length: eightPin }, () => '8'),
+    ...Array.from({ length: fourPin }, () => '4'),
+  ]
+  return `${pins.join('+')}-pin`
+}
+
+export function formatEpsCables(count: number): string {
+  if (count === 0) return 'no EPS cable'
+  return `${count}x 4+4-pin EPS`
+}
+
+function listedEpsCount(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+function listedCpuPower(value: unknown): CpuPowerSockets | null {
+  if (!isRecord(value)) return null
+  const eightPin = listedEpsCount(value.eightPin)
+  const fourPin = listedEpsCount(value.fourPin)
+  if (eightPin == null || fourPin == null) return null
+  return { eightPin, fourPin }
+}
+
+function requiredEpsCables(eightPin: number, fourPin: number): number {
+  if (eightPin > 0) return 1
+  return fourPin
+}
+
+function missingCpuPowerCheck(message: string): CpuPowerCheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'cpu-power-missing', message }],
+  }
+}
+
+function missingCpuPowerMessage(
+  boardName: string,
+  psuName: string,
+  boardListed: boolean,
+  psuListed: boolean,
+): string {
+  if (!boardListed && !psuListed) {
+    return `${boardName} does not list CPU power connectors, and ${psuName} does not list EPS cables.`
+  }
+
+  if (!boardListed) {
+    return `${boardName} does not list CPU power connectors.`
+  }
+
+  return `${psuName} does not list EPS cables.`
+}
+
+function emptyCpuPowerSentence(
+  unfilledEight: number,
+  unfilledFour: number,
+): string {
+  if (unfilledEight === 0 && unfilledFour === 1) {
+    return 'The extra 4-pin connector is not connected.'
+  }
+  if (unfilledEight === 1 && unfilledFour === 0) {
+    return 'The extra 8-pin connector is not connected.'
+  }
+  if (unfilledEight === 0 && unfilledFour > 1) {
+    return 'The extra 4-pin connectors are not connected.'
+  }
+  if (unfilledFour === 0 && unfilledEight > 1) {
+    return 'The extra 8-pin connectors are not connected.'
+  }
+  return 'The extra CPU power connectors are not connected.'
+}
+
+function shortCpuPowerMessage(
+  boardName: string,
+  sockets: CpuPowerSockets,
+  psuName: string,
+  supplied: number,
+): string {
+  const filledEight = Math.min(supplied, sockets.eightPin)
+  const filledFour = Math.min(sockets.fourPin, Math.max(0, supplied - filledEight))
+  const cable = supplied === 1 ? 'EPS cable' : 'EPS cables'
+  return `${boardName} (${formatCpuPowerSockets(sockets.eightPin, sockets.fourPin)}) can run on the ${cable} from ${psuName} (${formatEpsCables(supplied)}). ${emptyCpuPowerSentence(sockets.eightPin - filledEight, sockets.fourPin - filledFour)}`
+}
+
+function insufficientCpuPowerMessage(
+  boardName: string,
+  sockets: CpuPowerSockets,
+  psuName: string,
+  supplied: number,
+  required: number,
+): string {
+  const need = required === 1 ? 'an EPS cable' : formatEpsCables(required)
+  return `${boardName} (${formatCpuPowerSockets(sockets.eightPin, sockets.fourPin)}) needs ${need} to start, and ${psuName} provides ${formatEpsCables(supplied)}.`
+}
+
+/**
+ * Motherboard CPU power sockets against the supply's EPS cables.
+ * Each cable is a 4+4-pin EPS plug and fills one socket: an 8-pin
+ * socket uses both halves, and a 4-pin socket uses one half. One
+ * cable cannot fill two sockets. A board with an 8-pin socket can
+ * start on one cable. Further 8-pin sockets, and a 4-pin socket
+ * beside an 8-pin, are extra. Leaving an extra socket empty is a
+ * warning. Fewer cables than the board needs to start is a conflict.
+ * A board with only 4-pin sockets needs a cable for each of them.
+ * A missing count is not treated as zero.
+ */
+export function checkCpuPowerConnectors(
+  motherboard: CpuPowerBoard | null,
+  psu: CpuPowerSupply | null,
+): CpuPowerCheck {
+  if (!motherboard) {
+    return missingCpuPowerCheck(
+      'Select a motherboard to check CPU power connectors.',
+    )
+  }
+
+  if (!psu) {
+    return missingCpuPowerCheck(
+      'Select a power supply to check CPU power connectors.',
+    )
+  }
+
+  const sockets = listedCpuPower(motherboard.cpuPower)
+  const supplied = listedEpsCount(psu.epsCables)
+  if (!sockets || supplied == null) {
+    return missingCpuPowerCheck(
+      missingCpuPowerMessage(
+        motherboard.name,
+        psu.name,
+        sockets != null,
+        supplied != null,
+      ),
+    )
+  }
+
+  const total = sockets.eightPin + sockets.fourPin
+  const required = requiredEpsCables(sockets.eightPin, sockets.fourPin)
+  if (supplied < required) {
+    return {
+      status: 'insufficient',
+      issues: [
+        {
+          code: 'cpu-power-insufficient',
+          message: insufficientCpuPowerMessage(
+            motherboard.name,
+            sockets,
+            psu.name,
+            supplied,
+            required,
+          ),
+        },
+      ],
+    }
+  }
+
+  if (supplied < total) {
+    return {
+      status: 'short',
+      issues: [
+        {
+          code: 'cpu-power-short',
+          message: shortCpuPowerMessage(
+            motherboard.name,
+            sockets,
+            psu.name,
+            supplied,
+          ),
+        },
+      ],
+    }
+  }
+
+  return { status: 'ok', issues: [] }
 }
