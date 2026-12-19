@@ -47,6 +47,7 @@ export type Motherboard = {
   maxMemoryGb: number
   maxMemorySpeedMt?: number | null
   frontUsbCHeader: boolean
+  usb32Gen1Headers: number
   fanHeaders: number
   cpuPower?: CpuPowerSockets | null
 }
@@ -932,6 +933,7 @@ export type Case = {
   bays35: number
   expansionSlots: number
   frontUsbC: boolean
+  frontUsbAHeaders: number
   includedFans: number
 }
 
@@ -2234,6 +2236,141 @@ function missingFrontUsbCMessage(
   }
 
   return `${boardName} does not list an internal USB-C header.`
+}
+
+export function formatUsb32Gen1Headers(count: number): string {
+  if (count === 0) return 'no USB 3.2 Gen 1 header'
+  return `${count} USB 3.2 Gen 1 ${count === 1 ? 'header' : 'headers'}`
+}
+
+export type FrontUsbAStatus = 'ok' | 'short' | 'missing'
+
+export type FrontUsbAIssue = {
+  code: 'front-usb-a-short' | 'front-usb-a-missing'
+  message: string
+}
+
+export type FrontUsbACheck = {
+  status: FrontUsbAStatus
+  issues: FrontUsbAIssue[]
+}
+
+export type FrontUsbABoard = {
+  name: string
+  usb32Gen1Headers?: number | null
+}
+
+export type FrontUsbACase = {
+  name: string
+  frontUsbAHeaders?: number | null
+}
+
+function listedUsb32Gen1HeaderCount(
+  value: number | null | undefined,
+): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    return null
+  }
+  return value
+}
+
+function missingFrontUsbACheck(message: string): FrontUsbACheck {
+  return {
+    status: 'missing',
+    issues: [{ code: 'front-usb-a-missing', message }],
+  }
+}
+
+function frontUsbAShortMessage(
+  caseName: string,
+  boardName: string,
+  required: number,
+  provided: number,
+): string {
+  const unmet = required - provided
+  const consequence =
+    provided === 0
+      ? 'The front USB-A ports will not work.'
+      : unmet === 1
+        ? 'One front USB-A header will not connect.'
+        : 'The extra front USB-A headers will not connect.'
+  return `${caseName} (${formatUsb32Gen1Headers(required)}) needs more USB 3.2 Gen 1 headers than ${boardName} provides (${formatUsb32Gen1Headers(provided)}). ${consequence}`
+}
+
+export function checkFrontUsbA(
+  motherboard: FrontUsbABoard | null,
+  pcCase: FrontUsbACase | null,
+): FrontUsbACheck {
+  if (!pcCase) {
+    return missingFrontUsbACheck(
+      'Select a case to check the front USB-A ports.',
+    )
+  }
+
+  const required = listedUsb32Gen1HeaderCount(pcCase.frontUsbAHeaders)
+  if (required === 0) {
+    return { status: 'ok', issues: [] }
+  }
+
+  if (!motherboard) {
+    if (required == null) {
+      return missingFrontUsbACheck(
+        `${pcCase.name} does not list how many USB 3.2 Gen 1 headers its front USB-A ports need.`,
+      )
+    }
+
+    return missingFrontUsbACheck(
+      'Select a motherboard to check the USB 3.2 Gen 1 headers.',
+    )
+  }
+
+  const provided = listedUsb32Gen1HeaderCount(motherboard.usb32Gen1Headers)
+  if (required == null || provided == null) {
+    return missingFrontUsbACheck(
+      missingFrontUsbAMessage(
+        motherboard.name,
+        pcCase.name,
+        provided != null,
+        required != null,
+      ),
+    )
+  }
+
+  if (required <= provided) {
+    return { status: 'ok', issues: [] }
+  }
+
+  return {
+    status: 'short',
+    issues: [
+      {
+        code: 'front-usb-a-short',
+        message: frontUsbAShortMessage(
+          pcCase.name,
+          motherboard.name,
+          required,
+          provided,
+        ),
+      },
+    ],
+  }
+}
+
+function missingFrontUsbAMessage(
+  boardName: string,
+  caseName: string,
+  boardListed: boolean,
+  caseListed: boolean,
+): string {
+  if (!caseListed && !boardListed) {
+    return `${caseName} does not list how many USB 3.2 Gen 1 headers its front USB-A ports need, and ${boardName} does not list internal USB 3.2 Gen 1 headers.`
+  }
+
+  if (!caseListed) {
+    return `${caseName} does not list how many USB 3.2 Gen 1 headers its front USB-A ports need.`
+  }
+
+  return `${boardName} does not list internal USB 3.2 Gen 1 headers.`
 }
 
 export function formatPcieGeneration(generation: number): string {

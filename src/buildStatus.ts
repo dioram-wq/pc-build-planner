@@ -21,6 +21,7 @@ import type {
   DriveBayCheck,
   GpuSlotWidthCheck,
   FrontUsbCCheck,
+  FrontUsbACheck,
   NvmePcieCheck,
   GpuPcieCheck,
   FanHeaderCheck,
@@ -61,6 +62,7 @@ export type BuildStatusChecks = {
   radiator: RadiatorCheck | null
   displayOutput: DisplayOutputCheck | null
   frontUsbC: FrontUsbCCheck | null
+  frontUsbA: FrontUsbACheck | null
   nvmePcie: NvmePcieCheck | null
   gpuPcie: GpuPcieCheck | null
   fanHeaders: FanHeaderCheck | null
@@ -85,7 +87,9 @@ export type BuildStatusChecks = {
 // 2.5" or 3.5" drive, drive bays the parts do not list, a graphics
 // card slot width or case expansion slot count the parts do not list,
 // a front USB-C port the motherboard cannot connect, front USB-C
-// data the parts do not list, an NVMe drive newer than the
+// data the parts do not list, a front USB-A header the motherboard
+// does not provide, a USB 3.2 Gen 1 header count the parts do not
+// list, an NVMe drive newer than the
 // motherboard's M.2 slots, an NVMe PCIe generation the parts do
 // not list, a graphics card newer than the motherboard's
 // primary x16 slot, a graphics-card PCIe generation the parts
@@ -104,7 +108,9 @@ export type BuildStatusChecks = {
 // A build with no cooler selected skips the thermal check. A build
 // with no graphics card selected skips the slot-width check. A
 // selected graphics card covers display output. A case with no front
-// USB-C port does not need a motherboard header. A SATA drive does
+// USB-C port does not need a motherboard header. A case whose front
+// USB-A ports need no USB 3.2 Gen 1 header does not need one. A
+// shortfall on that header stays a warning. A SATA drive does
 // not use an M.2 PCIe lane. An NVMe drive that is no newer than the
 // motherboard's fastest M.2 slot runs at its own generation. A
 // graphics card that is no newer than the motherboard's primary
@@ -182,6 +188,7 @@ function countCompatibilityIssues(checks: BuildStatusChecks): number {
     checks.radiator?.issues,
     checks.displayOutput?.issues,
     checks.frontUsbC?.issues,
+    checks.frontUsbA?.issues,
     checks.nvmePcie?.issues,
     checks.gpuPcie?.issues,
     checks.fanHeaders?.issues,

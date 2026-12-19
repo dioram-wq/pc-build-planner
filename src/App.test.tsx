@@ -247,17 +247,17 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 135mm PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · 2 2.5" bays · 1 3.5" bay · 3 expansion slots · front USB-C · 2 fans · $110 — incompatible: ATX motherboard, ATX power supply, 140mm power supply',
+        name: 'Cooler Master NR200P · Mini-ITX · SFX, SFX-L PSU · 135mm PSU · 120mm, 140mm, 240mm, 280mm radiator · 330mm GPU · 155mm cooler · 2 2.5" bays · 1 3.5" bay · 3 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $110 — incompatible: ATX motherboard, ATX power supply, 140mm power supply',
       }),
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179 — incompatible: case supports Mini-ITX',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179 — incompatible: case supports Mini-ITX',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -273,7 +273,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -345,7 +345,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · 8-pin · $99 — incompatible: 4 modules',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 2 USB 3.2 Gen 1 headers · 3 fan headers · 8-pin · $99 — incompatible: 4 modules',
       }),
     ).toBeTruthy()
     expect(
@@ -402,7 +402,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 3 fan headers · 8-pin · $99 — incompatible: 128GB memory',
+        name: 'ASRock B650M-HDV/M.2 · AM5 · B650 · DDR5 · Micro-ATX · PCIe 4.0 x16 · 2 DIMM slots · 96GB · 7200 MT/s · 1 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 2 USB 3.2 Gen 1 headers · 3 fan headers · 8-pin · $99 — incompatible: 128GB memory',
       }),
     ).toBeTruthy()
 
@@ -572,7 +572,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -602,7 +602,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140 — incompatible: SFX power supply',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140 — incompatible: SFX power supply',
       }),
     ).toBeTruthy()
     expect(
@@ -655,7 +655,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1490,7 +1490,7 @@ describe('App', () => {
       name: 'Corsair Vengeance LPX 32GB DDR4-3600 · DDR4 · 3600 MT/s · 2 modules · 32GB · 34mm · $69 — incompatible: memory DDR5',
     })
     const b550 = screen.getByRole('option', {
-      name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · 8-pin · $149 — incompatible: socket AM5, memory DDR5',
+      name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 6 fan headers · 8-pin · $149 — incompatible: socket AM5, memory DDR5',
     })
 
     expect(compatibleCpu.className).not.toContain('incompatible')
@@ -1521,7 +1521,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179 — incompatible: socket AM4',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179 — incompatible: socket AM4',
       }),
     ).toBeTruthy()
   })
@@ -1565,7 +1565,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · 1 USB 3.2 Gen 1 header · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 70mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1586,7 +1586,7 @@ describe('App', () => {
     )
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 304mm GPU, 3 slots GPU, 165mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · 1 USB 3.2 Gen 1 header · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 304mm GPU, 3 slots GPU, 165mm cooler',
       }),
     ).toBeTruthy()
 
@@ -1679,7 +1679,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -1712,7 +1712,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 200mm PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · 3 2.5" bays · 3 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $90 — incompatible: 360mm radiator',
+        name: 'NZXT H510 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 200mm PSU · 120mm, 140mm, 240mm, 280mm radiator · 381mm GPU · 165mm cooler · 3 2.5" bays · 3 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $90 — incompatible: 360mm radiator',
       }),
     ).toBeTruthy()
     expect(
@@ -1722,7 +1722,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -2601,7 +2601,7 @@ describe('App', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
     expect(
@@ -2644,7 +2644,7 @@ describe('App', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · 1 USB 3.2 Gen 1 header · no fans · $70 — incompatible: ATX motherboard, 160mm power supply, 70mm cooler',
       }),
     ).toBeTruthy()
     expect(
@@ -2956,7 +2956,7 @@ describe('PriceBreakdown', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 2.5 slots GPU, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · 1 USB 3.2 Gen 1 header · no fans · $70 — incompatible: ATX motherboard, 2.5 slots GPU, 70mm cooler',
       }),
     ).toBeTruthy()
     expect(
@@ -3057,12 +3057,12 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3081,7 +3081,7 @@ describe('PriceBreakdown', () => {
     expect(screen.queryByText('Front USB-C will not work.')).toBeNull()
     expect(
       screen.getByRole('option', {
-        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · no fans · $70 — incompatible: ATX motherboard, 70mm cooler',
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · 1 USB 3.2 Gen 1 header · no fans · $70 — incompatible: ATX motherboard, 70mm cooler',
       }),
     ).toBeTruthy()
   })
@@ -3115,12 +3115,12 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · 8-pin · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 1 USB 3.2 Gen 1 header · 2 fan headers · 8-pin · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3241,7 +3241,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · 8+8-pin · $229',
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+8-pin · $229',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3303,12 +3303,12 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 2 fans · $140',
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3370,12 +3370,12 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 2 fan headers · 8-pin · $89',
+        name: 'Gigabyte B550M DS3H · AM4 · B550 · DDR4 · Micro-ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 4733 MT/s · 2 M.2 · PCIe 4.0 · 4 SATA · no USB-C header · 1 USB 3.2 Gen 1 header · 2 fan headers · 8-pin · $89',
       }).className,
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'Lian Li Lancool 216 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 220mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 392mm GPU · 180mm cooler · 6 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 3 fans · $100',
+        name: 'Lian Li Lancool 216 · ATX, Micro-ATX, Mini-ITX · ATX PSU · 220mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 392mm GPU · 180mm cooler · 6 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 3 fans · $100',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3472,7 +3472,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3750,12 +3750,12 @@ describe('PriceBreakdown', () => {
     ).toHaveProperty('disabled', false)
     expect(
       screen.getByRole('option', {
-        name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 6 fan headers · 8-pin · $149 — incompatible: Zen+ processor',
+        name: 'MSI MAG B550 Tomahawk · AM4 · B550 · DDR4 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 128GB · 5100 MT/s · 2 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 6 fan headers · 8-pin · $149 — incompatible: Zen+ processor',
       }),
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · 8-pin · $109',
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8-pin · $109',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3795,7 +3795,7 @@ describe('PriceBreakdown', () => {
     ).not.toContain('incompatible')
     expect(
       screen.getByRole('option', {
-        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 4 fan headers · 8-pin · $109',
+        name: 'MSI B450 Tomahawk MAX II · AM4 · B450 · DDR4 · ATX · PCIe 3.0 x16 · 4 DIMM slots · 128GB · 4133 MT/s · 1 M.2 · PCIe 3.0 · 6 SATA, 2 off with M.2 · no USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8-pin · $109',
       }).className,
     ).not.toContain('incompatible')
 
@@ -3819,7 +3819,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 4 fan headers · 8+8-pin · $229',
+        name: 'Gigabyte Z790 Aorus Elite · LGA1700 · Z790 · DDR5 · ATX · PCIe 5.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 4 M.2 · PCIe 4.0 · 6 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+8-pin · $229',
       }).className,
     ).not.toContain('incompatible')
   })
@@ -3890,7 +3890,7 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
     expect(
       screen.getByRole('option', {
-        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 4 fan headers · 8+4-pin · $179',
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179',
       }).className,
     ).not.toContain('incompatible')
     expect(

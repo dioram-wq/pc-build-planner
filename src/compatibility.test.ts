@@ -73,6 +73,7 @@ function board(
   maxMemoryGb = 192,
   frontUsbCHeader = true,
   fanHeaders = 4,
+  usb32Gen1Headers = 1,
 ): Motherboard {
   return {
     id: `board-${socket}`,
@@ -85,6 +86,7 @@ function board(
     dimmSlots,
     maxMemoryGb,
     frontUsbCHeader,
+    usb32Gen1Headers,
     fanHeaders,
   }
 }
@@ -154,6 +156,7 @@ function chassis(
   expansionSlots = 7,
   frontUsbC = true,
   includedFans = 2,
+  frontUsbAHeaders = 1,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -167,6 +170,7 @@ function chassis(
     bays35,
     expansionSlots,
     frontUsbC,
+    frontUsbAHeaders,
     includedFans,
   }
 }

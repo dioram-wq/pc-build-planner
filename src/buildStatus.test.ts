@@ -17,6 +17,7 @@ import {
   checkPsuFormFactor,
   checkPsuLength,
   checkDriveBays,
+  checkFrontUsbA,
   checkFrontUsbC,
   checkGpuSlotWidth,
   checkNvmePcie,
@@ -60,6 +61,7 @@ function board(
   maxMemoryGb = 192,
   frontUsbCHeader = true,
   fanHeaders = 4,
+  usb32Gen1Headers = 1,
 ): Motherboard {
   return {
     id: `board-${socket}`,
@@ -72,6 +74,7 @@ function board(
     dimmSlots,
     maxMemoryGb,
     frontUsbCHeader,
+    usb32Gen1Headers,
     fanHeaders,
   }
 }
@@ -126,6 +129,7 @@ function chassis(
   expansionSlots = 7,
   frontUsbC = true,
   includedFans = 2,
+  frontUsbAHeaders = 1,
 ): Case {
   return {
     id: `case-${maxGpuLengthMm}-${maxCoolerHeightMm}`,
@@ -139,6 +143,7 @@ function chassis(
     bays35,
     expansionSlots,
     frontUsbC,
+    frontUsbAHeaders,
     includedFans,
   }
 }
@@ -197,6 +202,7 @@ function checksFor(parts: {
     displayOutput: checkDisplayOutput(parts.cpu, parts.gpu),
     gpuSlotWidth: checkGpuSlotWidth(parts.gpu, parts.pcCase),
     frontUsbC: checkFrontUsbC(parts.motherboard, parts.pcCase),
+    frontUsbA: checkFrontUsbA(parts.motherboard, parts.pcCase),
     nvmePcie: checkNvmePcie(parts.storage, parts.motherboard),
     gpuPcie: checkGpuPcie(parts.gpu, parts.motherboard),
     fanHeaders: checkFanHeaders(parts.motherboard, parts.pcCase),
@@ -247,6 +253,7 @@ describe('buildStatusSummary', () => {
           gpuSlotWidth: null,
           driveBays: null,
           frontUsbC: null,
+          frontUsbA: null,
           nvmePcie: null,
           gpuPcie: null,
           fanHeaders: null,
@@ -283,6 +290,7 @@ describe('buildStatusSummary', () => {
       gpuSlotWidth: null,
       driveBays: null,
       frontUsbC: null,
+      frontUsbA: null,
       nvmePcie: null,
       gpuPcie: null,
       fanHeaders: null,
@@ -335,6 +343,7 @@ describe('buildStatusSummary', () => {
         gpuSlotWidth: null,
         driveBays: null,
         frontUsbC: null,
+        frontUsbA: null,
         nvmePcie: null,
         gpuPcie: null,
         fanHeaders: null,

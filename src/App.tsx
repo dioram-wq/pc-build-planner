@@ -13,6 +13,7 @@ import {
   checkDisplayOutput,
   checkDriveBays,
   checkFanHeaders,
+  checkFrontUsbA,
   checkFrontUsbC,
   checkGpuPcie,
   checkGpuPowerConnectors,
@@ -38,6 +39,7 @@ import {
   formatExpansionSlots,
   formatFanHeaders,
   formatIncludedFans,
+  formatUsb32Gen1Headers,
   formatFormFactorList,
   formatPcieGeneration,
   formatMemorySpeed,
@@ -1361,6 +1363,59 @@ function FrontUsbCStatus({
   )
 }
 
+function FrontUsbAStatus({
+  motherboard,
+  pcCase,
+}: {
+  motherboard: Motherboard | null
+  pcCase: Case | null
+}) {
+  const result = checkFrontUsbA(motherboard, pcCase)
+
+  if (result.status === 'ok' && pcCase && pcCase.frontUsbAHeaders === 0) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${pcCase.name} has no front USB-A ports that need a USB 3.2 Gen 1 header.`}
+      </p>
+    )
+  }
+
+  if (
+    result.status === 'ok' &&
+    pcCase &&
+    motherboard &&
+    pcCase.frontUsbAHeaders > 0
+  ) {
+    return (
+      <p className="status ok" role="status">
+        {`Compatible. ${pcCase.name} (${formatUsb32Gen1Headers(pcCase.frontUsbAHeaders)}) connects to ${motherboard.name} (${formatUsb32Gen1Headers(motherboard.usb32Gen1Headers)}).`}
+      </p>
+    )
+  }
+
+  let heading = 'Front USB-A unknown.'
+  let tone = 'missing'
+  if (result.status === 'short') {
+    heading = 'Not enough USB 3.2 Gen 1 headers.'
+    tone = 'warn'
+  } else if (!pcCase) {
+    heading = 'No case for the front USB-A ports.'
+  } else if (!motherboard) {
+    heading = 'No motherboard for the front USB-A ports.'
+  }
+
+  return (
+    <div className={`status ${tone}`} role="status">
+      <p>{heading}</p>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.code}>{issue.message}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function DriveBayStatus({
   drive,
   pcCase,
@@ -1756,6 +1811,7 @@ export default function App() {
       radiator: checkRadiatorSize(cooler, pcCase),
       displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
       frontUsbC: checkFrontUsbC(motherboard, pcCase),
+      frontUsbA: checkFrontUsbA(motherboard, pcCase),
       nvmePcie:
         motherboard != null ? checkNvmePcie(drive, motherboard) : null,
       gpuPcie:
@@ -1966,7 +2022,8 @@ export default function App() {
           the motherboard and the power supply form factor, that the power
           supply is no longer than the case allows, that a front
           USB-C port on the case connects to an internal USB-C header on the
-          motherboard, that the fans included with the case fit the
+          motherboard, that the case's front USB-A ports have enough USB 3.2
+          Gen 1 headers on the motherboard, that the fans included with the case fit the
           motherboard's chassis fan headers, that the cooler
           and graphics card fit the case, that the graphics card is no wider
           than the case's expansion slots, that a graphics card newer than
@@ -1983,7 +2040,8 @@ export default function App() {
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
           supply, a front USB-C port whose motherboard has no internal
-          header, a graphics card newer than the motherboard's primary
+          header, a front USB-A port whose motherboard is short a USB 3.2
+          Gen 1 header, a graphics card newer than the motherboard's primary
           x16 slot, an NVMe drive newer than the motherboard's M.2
           slots, a case that includes more fans than the motherboard
           has chassis fan headers, a memory kit taller than an air
@@ -2082,7 +2140,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${sataPortOptionLabel(part.sataPorts, part.m2DisablesSataPorts)} · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatFanHeaders(part.fanHeaders)}${cpuPowerOptionLabel(part.cpuPower)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${part.socket}${chipsetLabel(part.chipset)} · ${part.memoryType} · ${part.formFactor}${x16PcieLabel(part.x16PcieGen)} · ${formatDimmSlots(part.dimmSlots)} · ${part.maxMemoryGb}GB${memorySpeedLabel(part.maxMemorySpeedMt)} · ${part.m2Slots} M.2${pcieGenerationLabel(part.m2PcieGen)} · ${sataPortOptionLabel(part.sataPorts, part.m2DisablesSataPorts)} · ${frontUsbCHeaderLabel(part.frontUsbCHeader)} · ${formatUsb32Gen1Headers(part.usb32Gen1Headers)} · ${formatFanHeaders(part.fanHeaders)}${cpuPowerOptionLabel(part.cpuPower)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={
                     checkPartOption('motherboard', part, selected).conflicts
                   }
@@ -2176,7 +2234,7 @@ export default function App() {
                 <CatalogOption
                   key={part.id}
                   id={part.id}
-                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU${maxPsuLengthLabel(part.maxPsuLengthMm)} · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatIncludedFans(part.includedFans)} · ${formatUsd(part.priceUsd)}`}
+                  label={`${part.name} · ${formatFormFactorList(part.supportedFormFactors)} · ${formatPsuFormFactorList(part.supportedPsuFormFactors)} PSU${maxPsuLengthLabel(part.maxPsuLengthMm)} · ${formatRadiatorList(part.supportedRadiatorsMm)} radiator · ${part.maxGpuLengthMm}mm GPU · ${part.maxCoolerHeightMm}mm cooler · ${formatDriveBayCount(part.bays25, '2.5"')} · ${formatDriveBayCount(part.bays35, '3.5"')} · ${formatExpansionSlots(part.expansionSlots)} · ${frontUsbCPortLabel(part.frontUsbC)} · ${formatUsb32Gen1Headers(part.frontUsbAHeaders)} · ${formatIncludedFans(part.includedFans)} · ${formatUsd(part.priceUsd)}`}
                   conflicts={checkPartOption('case', part, selected).conflicts}
                 />
               ))}
@@ -2298,6 +2356,7 @@ export default function App() {
           <FormFactorStatus motherboard={part} pcCase={pcCase} />
         ))}
         <FrontUsbCStatus motherboard={motherboard} pcCase={pcCase} />
+        <FrontUsbAStatus motherboard={motherboard} pcCase={pcCase} />
         <FanHeaderStatus motherboard={motherboard} pcCase={pcCase} />
         <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
         <PsuLengthStatus psu={psu} pcCase={pcCase} />
