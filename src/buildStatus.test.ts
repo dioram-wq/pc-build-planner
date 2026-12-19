@@ -1279,6 +1279,90 @@ describe('buildStatusSummary', () => {
     )
   })
 
+  it('ignores a front USB-A header the motherboard does not provide', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.frontUsbA = checkFrontUsbA(
+      { name: 'ASUS TUF Gaming B650-PLUS', usb32Gen1Headers: 1 },
+      { name: 'Four-port case', frontUsbAHeaders: 2 },
+    )
+    expect(checks.frontUsbA.status).toBe('short')
+    expect(checks.frontUsbA.issues.map((issue) => issue.code)).toEqual([
+      'front-usb-a-short',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.frontUsbA = checkFrontUsbA(
+      { name: 'Bare board', usb32Gen1Headers: 0 },
+      { name: 'Fractal Design North', frontUsbAHeaders: 1 },
+    )
+    expect(checks.frontUsbA.status).toBe('short')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.frontUsbA = checkFrontUsbA(
+      { name: 'ASUS ROG Strix Z890-F', usb32Gen1Headers: 2 },
+      { name: 'Fractal Design North', frontUsbAHeaders: 1 },
+    )
+    expect(checks.frontUsbA.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.frontUsbA = checkFrontUsbA(
+      { name: 'Bare board', usb32Gen1Headers: 0 },
+      { name: 'USB 2.0 case', frontUsbAHeaders: 0 },
+    )
+    expect(checks.frontUsbA.status).toBe('ok')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('ignores missing front USB-A header data', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)
+    const checks = passing()
+
+    checks.frontUsbA = checkFrontUsbA(
+      { name: 'Mystery board' },
+      { name: 'Mystery case' },
+    )
+    expect(checks.frontUsbA.status).toBe('missing')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+
+    checks.frontUsbA = checkFrontUsbA(null, null)
+    expect(checks.frontUsbA.issues.map((issue) => issue.code)).toEqual([
+      'front-usb-a-missing',
+    ])
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b650 }, checks)).toEqual(
+      { level: 'ok', text: 'All checks pass' },
+    )
+  })
+
+  it('still counts another conflict when a front USB-A header is missing', () => {
+    const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
+    const b550 = board('AM4', 'MSI MAG B550 Tomahawk', 'DDR4', 2, 6)
+    const checks = passing()
+    checks.socket = checkCpuSocket(ryzen, b550)
+    checks.frontUsbA = checkFrontUsbA(
+      { name: 'Bare board', usb32Gen1Headers: 0 },
+      { name: 'Fractal Design North', frontUsbAHeaders: 1 },
+    )
+
+    expect(checks.frontUsbA.status).toBe('short')
+    expect(buildStatusSummary({ cpu: ryzen, motherboard: b550 }, checks)).toEqual(
+      { level: 'issue', text: '1 compatibility issue' },
+    )
+  })
+
   it('ignores an NVMe drive newer than the motherboard M.2 slots', () => {
     const ryzen = cpu('AM5', 'AMD Ryzen 5 7600', 65)
     const b650 = board('AM5', 'ASUS TUF Gaming B650-PLUS', 'DDR5', 2, 4)

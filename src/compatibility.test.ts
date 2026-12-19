@@ -11,6 +11,7 @@ import {
   checkDisplayOutput,
   checkDriveBays,
   checkFanHeaders,
+  checkFrontUsbA,
   checkFrontUsbC,
   checkGpuPcie,
   checkRamClearance,
@@ -4436,6 +4437,282 @@ describe('sample front USB-C', () => {
       if (!part.frontUsbCHeader) continue
       expect(checkFrontUsbC(part, north).status).toBe('ok')
     }
+  })
+})
+
+describe('checkFrontUsbA', () => {
+  const north = (frontUsbAHeaders?: number | null) => ({
+    name: 'Fractal Design North',
+    frontUsbAHeaders,
+  })
+  const pcCase = (frontUsbAHeaders?: number | null, name = 'Sample case') => ({
+    name,
+    frontUsbAHeaders,
+  })
+  const board = (
+    usb32Gen1Headers?: number | null,
+    name = 'Sample motherboard',
+  ) => ({
+    name,
+    usb32Gen1Headers,
+  })
+
+  it('connects front USB-A ports when the motherboard has the header', () => {
+    expect(checkFrontUsbA(board(1, 'ASUS TUF Gaming B650-PLUS'), north(1))).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('accepts an exact header count and extra headers on the motherboard', () => {
+    expect(checkFrontUsbA(board(1), north(1)).status).toBe('ok')
+    expect(
+      checkFrontUsbA(board(2, 'ASUS ROG Strix Z890-F'), north(1)),
+    ).toEqual({ status: 'ok', issues: [] })
+  })
+
+  it('accepts a case that needs no USB 3.2 Gen 1 header without asking for a motherboard', () => {
+    expect(checkFrontUsbA(null, pcCase(0, 'USB 2.0 case'))).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+    expect(
+      checkFrontUsbA(board(undefined, 'Mystery board'), pcCase(0, 'USB 2.0 case')),
+    ).toEqual({ status: 'ok', issues: [] })
+    expect(checkFrontUsbA(board(0, 'Bare board'), pcCase(0, 'USB 2.0 case'))).toEqual({
+      status: 'ok',
+      issues: [],
+    })
+  })
+
+  it('warns when the case needs more headers than the motherboard provides', () => {
+    expect(
+      checkFrontUsbA(
+        board(1, 'ASUS TUF Gaming B650-PLUS'),
+        pcCase(2, 'Four-port case'),
+      ),
+    ).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'front-usb-a-short',
+          message:
+            'Four-port case (2 USB 3.2 Gen 1 headers) needs more USB 3.2 Gen 1 headers than ASUS TUF Gaming B650-PLUS provides (1 USB 3.2 Gen 1 header). One front USB-A header will not connect.',
+        },
+      ],
+    })
+  })
+
+  it('warns when the motherboard has no internal USB 3.2 Gen 1 header', () => {
+    expect(
+      checkFrontUsbA(board(0, 'Bare board'), north(1)),
+    ).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'front-usb-a-short',
+          message:
+            'Fractal Design North (1 USB 3.2 Gen 1 header) needs more USB 3.2 Gen 1 headers than Bare board provides (no USB 3.2 Gen 1 header). The front USB-A ports will not work.',
+        },
+      ],
+    })
+    expect(
+      checkFrontUsbA(board(1, 'One-header board'), pcCase(3, 'Six-port case')),
+    ).toEqual({
+      status: 'short',
+      issues: [
+        {
+          code: 'front-usb-a-short',
+          message:
+            'Six-port case (3 USB 3.2 Gen 1 headers) needs more USB 3.2 Gen 1 headers than One-header board provides (1 USB 3.2 Gen 1 header). The extra front USB-A headers will not connect.',
+        },
+      ],
+    })
+  })
+
+  it('asks for a case when none is selected', () => {
+    expect(checkFrontUsbA(board(1), null)).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-a-missing',
+          message: 'Select a case to check the front USB-A ports.',
+        },
+      ],
+    })
+    expect(checkFrontUsbA(null, null).issues[0]?.message).toBe(
+      'Select a case to check the front USB-A ports.',
+    )
+  })
+
+  it('asks for a motherboard when the case needs a header and none is selected', () => {
+    expect(checkFrontUsbA(null, north(1))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-a-missing',
+          message: 'Select a motherboard to check the USB 3.2 Gen 1 headers.',
+        },
+      ],
+    })
+  })
+
+  it('reports a case that does not list how many headers its front USB-A ports need', () => {
+    expect(checkFrontUsbA(board(1), pcCase(undefined, 'Mystery case'))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-a-missing',
+          message:
+            'Mystery case does not list how many USB 3.2 Gen 1 headers its front USB-A ports need.',
+        },
+      ],
+    })
+    expect(
+      checkFrontUsbA(board(1), pcCase(null, 'Mystery case')).issues[0]?.message,
+    ).toBe(
+      'Mystery case does not list how many USB 3.2 Gen 1 headers its front USB-A ports need.',
+    )
+    expect(
+      checkFrontUsbA(null, pcCase(undefined, 'Mystery case')).issues[0]?.message,
+    ).toBe(
+      'Mystery case does not list how many USB 3.2 Gen 1 headers its front USB-A ports need.',
+    )
+  })
+
+  it('reports a motherboard that does not list internal USB 3.2 Gen 1 headers', () => {
+    expect(checkFrontUsbA(board(undefined, 'Mystery board'), north(1))).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-a-missing',
+          message:
+            'Mystery board does not list internal USB 3.2 Gen 1 headers.',
+        },
+      ],
+    })
+    expect(
+      checkFrontUsbA(board(null, 'Mystery board'), north(1)).issues[0]?.message,
+    ).toBe('Mystery board does not list internal USB 3.2 Gen 1 headers.')
+  })
+
+  it('reports both parts when neither lists a USB 3.2 Gen 1 header count', () => {
+    expect(
+      checkFrontUsbA(
+        board(undefined, 'Mystery board'),
+        pcCase(undefined, 'Mystery case'),
+      ),
+    ).toEqual({
+      status: 'missing',
+      issues: [
+        {
+          code: 'front-usb-a-missing',
+          message:
+            'Mystery case does not list how many USB 3.2 Gen 1 headers its front USB-A ports need, and Mystery board does not list internal USB 3.2 Gen 1 headers.',
+        },
+      ],
+    })
+  })
+
+  it('treats a count that is not a whole number of zero or more as missing data', () => {
+    for (const frontUsbAHeaders of [
+      -1,
+      1.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '1',
+    ] as unknown as number[]) {
+      const result = checkFrontUsbA(board(1), pcCase(frontUsbAHeaders, 'Odd case'))
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.code).toBe('front-usb-a-missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd case does not list how many USB 3.2 Gen 1 headers its front USB-A ports need.',
+      )
+    }
+
+    for (const usb32Gen1Headers of [
+      -1,
+      2.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '2',
+    ] as unknown as number[]) {
+      const result = checkFrontUsbA(
+        board(usb32Gen1Headers, 'Odd board'),
+        north(1),
+      )
+      expect(result.status).toBe('missing')
+      expect(result.issues[0]?.message).toBe(
+        'Odd board does not list internal USB 3.2 Gen 1 headers.',
+      )
+    }
+  })
+})
+
+describe('sample front USB-A headers', () => {
+  it('records a header requirement on every case and a header count on every board', () => {
+    const headers: Record<string, number> = {
+      'board-b650': 1,
+      'board-b550': 1,
+      'board-b550m': 1,
+      'board-b450': 1,
+      'board-z790': 1,
+      'board-z890': 2,
+      'board-b650m': 2,
+    }
+    const required: Record<string, number> = {
+      'case-north': 1,
+      'case-lancool': 1,
+      'case-h510': 1,
+      'case-nr200': 1,
+      'case-sg13': 1,
+    }
+
+    expect(Object.keys(headers)).toEqual(motherboards.map((part) => part.id))
+    for (const part of motherboards) {
+      expect(part.usb32Gen1Headers).toBe(headers[part.id])
+    }
+
+    expect(Object.keys(required)).toEqual(cases.map((part) => part.id))
+    for (const part of cases) {
+      expect(part.frontUsbAHeaders).toBe(required[part.id])
+    }
+  })
+
+  it('connects every sample case to every sample motherboard', () => {
+    const b650 = motherboards.find((part) => part.id === 'board-b650')
+    const z890 = motherboards.find((part) => part.id === 'board-z890')
+    const hdv = motherboards.find((part) => part.id === 'board-b650m')
+    const north = cases.find((part) => part.id === 'case-north')
+    const sg13 = cases.find((part) => part.id === 'case-sg13')
+    if (!b650 || !z890 || !hdv || !north || !sg13) {
+      throw new Error('expected the sample USB-A cases and motherboards')
+    }
+
+    expect(checkFrontUsbA(b650, north)).toEqual({ status: 'ok', issues: [] })
+    expect(z890.usb32Gen1Headers).toBe(2)
+    expect(hdv.usb32Gen1Headers).toBe(2)
+    expect(sg13.frontUsbC).toBe(false)
+    expect(sg13.frontUsbAHeaders).toBe(1)
+
+    for (const board of motherboards) {
+      for (const pcCase of cases) {
+        expect(checkFrontUsbA(board, pcCase)).toEqual({
+          status: 'ok',
+          issues: [],
+        })
+      }
+    }
+
+    expect(
+      checkFrontUsbA(b650, { name: 'Four-port case', frontUsbAHeaders: 2 }).status,
+    ).toBe('short')
+    expect(
+      checkFrontUsbA(z890, { name: 'Four-port case', frontUsbAHeaders: 2 }).status,
+    ).toBe('ok')
+    expect(
+      checkFrontUsbA(hdv, { name: 'Four-port case', frontUsbAHeaders: 2 }).status,
+    ).toBe('ok')
   })
 })
 

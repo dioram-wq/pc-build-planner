@@ -3173,6 +3173,105 @@ describe('PriceBreakdown', () => {
     ).toBeTruthy()
   })
 
+  it('connects front USB-A ports when the motherboard has the header', () => {
+    render(<App />)
+
+    const connected = screen.getByText(
+      'Compatible. Fractal Design North (1 USB 3.2 Gen 1 header) connects to ASUS TUF Gaming B650-PLUS (1 USB 3.2 Gen 1 header).',
+    )
+    expect(connected.className).toContain('ok')
+    expect(screen.queryByText('Not enough USB 3.2 Gen 1 headers.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('option', {
+        name: 'ASUS TUF Gaming B650-PLUS · AM5 · B650 · DDR5 · ATX · PCIe 4.0 x16 · 4 DIMM slots · 192GB · 7600 MT/s · 3 M.2 · PCIe 5.0 · 4 SATA · USB-C header · 1 USB 3.2 Gen 1 header · 4 fan headers · 8+4-pin · $179',
+      }).className,
+    ).not.toContain('incompatible')
+    expect(
+      screen.getByRole('option', {
+        name: 'Fractal Design North · ATX, Micro-ATX, Mini-ITX · ATX PSU · 255mm PSU · 120mm, 140mm, 240mm, 280mm, 360mm radiator · 355mm GPU · 170mm cooler · 4 2.5" bays · 2 3.5" bays · 7 expansion slots · front USB-C · 1 USB 3.2 Gen 1 header · 2 fans · $140',
+      }).className,
+    ).not.toContain('incompatible')
+  })
+
+  it('connects a front USB-A header to a motherboard that has one spare', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-265k' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: 'board-z890' },
+    })
+
+    const connected = screen.getByText(
+      'Compatible. Fractal Design North (1 USB 3.2 Gen 1 header) connects to ASUS ROG Strix Z890-F (2 USB 3.2 Gen 1 headers).',
+    )
+    expect(connected.className).toContain('ok')
+    expect(screen.queryByText('Not enough USB 3.2 Gen 1 headers.')).toBeNull()
+    expect(
+      screen.getByRole('option', { name: /^ASUS ROG Strix Z890-F/ }).textContent,
+    ).toContain('2 USB 3.2 Gen 1 headers')
+  })
+
+  it('still checks front USB-A on a case with no front USB-C port', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-sg13' },
+    })
+
+    const note = screen.getByText(
+      'Compatible. SilverStone SUGO SG13 (1 USB 3.2 Gen 1 header) connects to ASUS TUF Gaming B650-PLUS (1 USB 3.2 Gen 1 header).',
+    )
+    expect(note.className).toContain('ok')
+    expect(screen.queryByText('Not enough USB 3.2 Gen 1 headers.')).toBeNull()
+    expect(
+      screen.getByRole('option', {
+        name: 'SilverStone SUGO SG13 · Mini-ITX · ATX, SFX PSU · 150mm PSU · 120mm, 140mm radiator · 270mm GPU · 61mm cooler · 3 2.5" bays · 1 3.5" bay · 2 expansion slots · no front USB-C · 1 USB 3.2 Gen 1 header · no fans · $70 — incompatible: ATX motherboard, 70mm cooler',
+      }),
+    ).toBeTruthy()
+  })
+
+  it('asks for the case or the motherboard when front USB-A data is missing', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: '' },
+    })
+
+    expect(screen.getByText('No case for the front USB-A ports.')).toBeTruthy()
+    expect(
+      screen.getByText('Select a case to check the front USB-A ports.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Case'), {
+      target: { value: 'case-north' },
+    })
+    fireEvent.change(screen.getByLabelText('Motherboard'), {
+      target: { value: '' },
+    })
+
+    expect(
+      screen.getByText('No motherboard for the front USB-A ports.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Select a motherboard to check the USB 3.2 Gen 1 headers.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', {
+        name: 'Build status: Pick a CPU and motherboard to start',
+      }),
+    ).toBeTruthy()
+  })
+
   it('accepts an NVMe drive that is no newer than the motherboard M.2 slots', () => {
     render(<App />)
 

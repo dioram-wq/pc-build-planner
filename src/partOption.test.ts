@@ -546,6 +546,62 @@ describe('checkPartOption', () => {
       ).toEqual(compatible)
     })
 
+    it('leaves a front USB-A header shortfall unmarked', () => {
+      const motherboard = {
+        ...board('AM5', 'ASUS TUF Gaming B650-PLUS'),
+        usb32Gen1Headers: 1,
+      }
+      const short = {
+        ...chassis(355, 170, 'Four-port case'),
+        frontUsbAHeaders: 2,
+      }
+      const north = {
+        ...chassis(355, 170, 'Fractal Design North'),
+        frontUsbAHeaders: 1,
+      }
+      const none = {
+        ...chassis(270, 61, 'USB 2.0 case'),
+        frontUsbAHeaders: 0,
+      }
+      const bare = {
+        ...board('AM4', 'Bare board', 'DDR4'),
+        usb32Gen1Headers: 0,
+      }
+      const unlistedCase = {
+        ...chassis(355, 170, 'Mystery case'),
+        frontUsbAHeaders: undefined,
+      } as unknown as Case
+      const unlistedBoard = {
+        ...board('AM5', 'Mystery board'),
+        usb32Gen1Headers: undefined,
+      } as unknown as Motherboard
+      const build = selected({ motherboard, case: short })
+
+      expect(checkPartOption('case', short, build)).toEqual(compatible)
+      expect(checkPartOption('motherboard', motherboard, build)).toEqual(
+        compatible,
+      )
+      expect(
+        checkPartOption('case', north, selected({ motherboard })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', none, selected({ motherboard: bare })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('motherboard', bare, selected({ case: north })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption('case', unlistedCase, selected({ motherboard })),
+      ).toEqual(compatible)
+      expect(
+        checkPartOption(
+          'motherboard',
+          unlistedBoard,
+          selected({ case: short }),
+        ),
+      ).toEqual(compatible)
+    })
+
     it('leaves a fan header shortfall unmarked', () => {
       const motherboard = {
         ...board('AM4', 'Gigabyte B550M DS3H', 'DDR4'),
