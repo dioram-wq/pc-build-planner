@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, checking that they fit, totaling sample prices, comparing them with an optional budget, sharing the build with a link, resetting it to an empty selection, and copying the parts as plain text.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, totaling sample prices, comparing them with an optional budget, sharing the build with a link, resetting it to an empty selection, and copying the parts as plain text.
 
 ## Scripts
 
@@ -131,6 +131,7 @@ CPU, motherboard, and memory each have an empty choice, so one of those can be c
 - [x] SATA port count against the motherboard, including ports an M.2 slot disables
 - [x] CPU power connectors (EPS 8-pin / 4+4) against the power supply
 - [x] Front USB-A ports against the motherboard's USB 3.2 Gen 1 headers
+- [x] Curated starter builds
 
 ## Note
 
