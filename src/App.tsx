@@ -76,6 +76,7 @@ import {
   type SelectedBuild,
 } from './partOption.ts'
 import { formatBuildAsText } from './partsList.ts'
+import { starterBuilds, type StarterBuild } from './presets.ts'
 import { missingPartPrompt, resetBuild } from './resetBuild.ts'
 import {
   buildPriceBreakdown,
@@ -89,6 +90,7 @@ import {
 } from './price.ts'
 import {
   allowsEmptyRequiredParts,
+  buildSlots,
   decodeBudgetUsd,
   decodeBuild,
   encodePlannerQuery,
@@ -361,6 +363,49 @@ function checkedOrMissing<T>(
     return <MissingStatus heading={message.heading} detail={message.detail} />
   }
   return render(value)
+}
+
+function presetIsLoaded(preset: StarterBuild, build: BuildSelection): boolean {
+  return buildSlots.every((slot) => build[slot] === preset.selection[slot])
+}
+
+function StarterBuilds({
+  build,
+  onSelect,
+}: {
+  build: BuildSelection
+  onSelect: (preset: StarterBuild) => void
+}) {
+  return (
+    <div className="starter-builds">
+      <p id="starter-builds-label" className="starter-builds-label">
+        Starter builds
+      </p>
+      <div
+        className="starter-build-list"
+        role="group"
+        aria-labelledby="starter-builds-label"
+      >
+        {starterBuilds.map((preset) => {
+          const pressed = presetIsLoaded(preset, build)
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              className={pressed ? 'starter-build is-selected' : 'starter-build'}
+              aria-pressed={pressed}
+              onClick={() => {
+                onSelect(preset)
+              }}
+            >
+              <span className="starter-build-name">{preset.label}</span>
+              <span className="starter-build-detail">{preset.description}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 function BuildSummary({ summary }: { summary: BuildStatusSummary }) {
@@ -1977,6 +2022,13 @@ export default function App() {
     resetButtonRef.current?.focus()
   }
 
+  function applyPreset(preset: StarterBuild) {
+    setCopyNote('')
+    setConfirmingReset(false)
+    setBuild({ ...preset.selection })
+    setBudgetInput(preset.budgetUsd == null ? '' : String(preset.budgetUsd))
+  }
+
   function copyLink() {
     const encoded = encodePlannerQuery(build, sharedBudgetUsd(budgetInput))
     const url = new URL(window.location.href)
@@ -2007,7 +2059,8 @@ export default function App() {
         <h1>PC Build Planner</h1>
         <p className="lede">
           Choose a processor, a motherboard, memory, a graphics card, a CPU
-          cooler, a case, a power supply, and storage. The planner checks that
+          cooler, a case, a power supply, and storage. Starter builds fill
+          those lists and a suggested budget in one click. The planner checks that
           the CPU socket matches the board, that the motherboard chipset
           supports the processor generation, that the memory type matches
           the board, that the memory
@@ -2104,6 +2157,7 @@ export default function App() {
             </button>
           </div>
         ) : null}
+        <StarterBuilds build={build} onSelect={applyPreset} />
         <BuildSummary summary={summary} />
         <div className="fields">
           <div className="field">

@@ -349,3 +349,60 @@ option.incompatible {
   margin: 0 0 1rem;
   font-weight: 600;
 }
+
+.starter-builds {
+  margin: 0 0 1rem;
+}
+
+.starter-builds-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.starter-build-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem;
+}
+
+.starter-build {
+  display: grid;
+  gap: 0.12rem;
+  text-align: left;
+  font: inherit;
+  color: #1c1915;
+  background: #fff;
+  border: 1px solid #d6cec2;
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  cursor: pointer;
+}
+
+.starter-build:hover {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.starter-build:focus-visible {
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+
+.starter-build.is-selected {
+  background: #fff7ed;
+  border-color: #9a3412;
+}
+
+.starter-build-name {
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.starter-build-detail {
+  color: #44403c;
+  font-size: 0.88rem;
+}
