@@ -11,6 +11,14 @@ import {
   psus,
   storage,
 } from './parts.ts'
+import { starterBuilds } from './presets.ts'
+import {
+  compareBudget,
+  formatBudgetComparison,
+  formatUsd,
+  totalPriceUsd,
+} from './price.ts'
+import { buildSlots, type BuildSlot } from './share/buildUrl.ts'
 
 describe('App', () => {
   it('starts on a compatible AM5 build whose supply covers the draw', () => {
@@ -4099,5 +4107,127 @@ describe('PriceBreakdown', () => {
     expect(
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
+  })
+
+  it('loads a starter build into the lists, the total, and the share link', () => {
+    const slotLabel: Record<BuildSlot, string> = {
+      cpu: 'CPU',
+      motherboard: 'Motherboard',
+      memory: 'Memory',
+      gpu: 'Graphics card',
+      cooler: 'CPU cooler',
+      case: 'Case',
+      psu: 'Power supply',
+      storage: 'Storage',
+    }
+    const catalog = {
+      cpu: cpus,
+      motherboard: motherboards,
+      memory,
+      gpu: gpus,
+      cooler: coolers,
+      case: cases,
+      psu: psus,
+      storage,
+    }
+
+    render(<App />)
+
+    expect(screen.getByText('Faster than supported.')).toBeTruthy()
+    for (const preset of starterBuilds) {
+      expect(
+        screen.getByRole('button', { name: new RegExp(preset.label) }).getAttribute(
+          'aria-pressed',
+        ),
+      ).toBe('false')
+    }
+
+    for (const preset of starterBuilds) {
+      fireEvent.click(
+        screen.getByRole('button', { name: new RegExp(preset.label) }),
+      )
+
+      for (const slot of buildSlots) {
+        expect(screen.getByLabelText(slotLabel[slot])).toHaveProperty(
+          'value',
+          preset.selection[slot],
+        )
+      }
+
+      const parts = buildSlots.map(
+        (slot) =>
+          catalog[slot].find((part) => part.id === preset.selection[slot]) ??
+          null,
+      )
+      const total = totalPriceUsd(parts)
+      expect(screen.getByText(`Total ${formatUsd(total)}`)).toBeTruthy()
+      expect(screen.getByLabelText('Budget')).toHaveProperty(
+        'value',
+        preset.budgetUsd == null ? '' : String(preset.budgetUsd),
+      )
+      if (preset.budgetUsd != null) {
+        expect(
+          screen.getByText(
+            formatBudgetComparison(compareBudget(total, preset.budgetUsd, 0)),
+          ),
+        ).toBeTruthy()
+      }
+      expect(
+        screen.getByRole('status', { name: 'Build status: All checks pass' }),
+      ).toBeTruthy()
+      expect(screen.queryByText('Faster than supported.')).toBeNull()
+      expect(screen.queryByText('CPU power connector left empty.')).toBeNull()
+      expect(
+        screen.getByRole('button', { name: new RegExp(preset.label) }).getAttribute(
+          'aria-pressed',
+        ),
+      ).toBe('true')
+
+      const search = window.location.search
+      expect(search).toContain(`c=${preset.selection.cpu}`)
+      expect(search).toContain(`b=${preset.selection.motherboard}`)
+      expect(search).toContain(`m=${preset.selection.memory}`)
+      expect(search).toContain(`g=${preset.selection.gpu}`)
+      expect(search).toContain(`h=${preset.selection.cooler}`)
+      expect(search).toContain(`e=${preset.selection.case}`)
+      expect(search).toContain(`p=${preset.selection.psu}`)
+      expect(search).toContain(`d=${preset.selection.storage}`)
+      expect(search).not.toContain('empty=1')
+      if (preset.budgetUsd != null) {
+        expect(search).toContain(`budget=${preset.budgetUsd}`)
+      }
+    }
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-7600' },
+    })
+    for (const preset of starterBuilds) {
+      expect(
+        screen.getByRole('button', { name: new RegExp(preset.label) }).getAttribute(
+          'aria-pressed',
+        ),
+      ).toBe('false')
+    }
+  })
+
+  it('closes the reset confirmation when a starter build is loaded', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    expect(
+      screen.getByText(
+        'Reset this build? This clears every part and the budget.',
+      ),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Budget 1080p/ }))
+
+    expect(
+      screen.queryByText(
+        'Reset this build? This clears every part and the budget.',
+      ),
+    ).toBeNull()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
   })
 })
