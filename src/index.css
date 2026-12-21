@@ -162,6 +162,28 @@ h2 {
   font-size: 0.9rem;
 }
 
+.hide-incompatible {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hide-incompatible input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #9a3412;
+  cursor: pointer;
+}
+
+.hide-incompatible input:focus-visible {
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+
 .fields {
   display: grid;
   gap: 0.9rem;

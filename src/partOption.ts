@@ -57,6 +57,19 @@ export type PartOptionCheck = {
   conflicts: readonly string[]
 }
 
+type PartBySlot = {
+  cpu: Cpu
+  motherboard: Motherboard
+  memory: Memory
+  gpu: Gpu
+  cooler: CpuCooler
+  case: Case
+  psu: Psu
+  storage: StorageDrive
+}
+
+export type PartSlot = keyof PartBySlot
+
 type PartCandidate =
   | Cpu
   | Motherboard
@@ -147,6 +160,30 @@ export function checkPartOption(
       throw new Error(`Unknown part slot: ${String(unexpected)}`)
     }
   }
+}
+
+const checkAnyPartOption = checkPartOption as (
+  slot: PartSlot,
+  candidate: PartCandidate,
+  build: SelectedBuild,
+) => PartOptionCheck
+
+export function filterPartOptions<
+  Slot extends PartSlot,
+  T extends PartBySlot[Slot],
+>(
+  slot: Slot,
+  candidates: readonly T[],
+  build: SelectedBuild,
+  selectedId: string,
+  hideIncompatible: boolean,
+): readonly T[] {
+  if (!hideIncompatible) return candidates
+
+  return candidates.filter((candidate) => {
+    if (candidate.id === selectedId) return true
+    return checkAnyPartOption(slot, candidate, build).compatible
+  })
 }
 
 function optionResult(conflicts: string[]): PartOptionCheck {

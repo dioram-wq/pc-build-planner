@@ -72,6 +72,7 @@ import {
 } from './parts.ts'
 import {
   checkPartOption,
+  filterPartOptions,
   formatIncompatibleOption,
   type SelectedBuild,
 } from './partOption.ts'
@@ -1790,6 +1791,7 @@ function CatalogOption({
 export default function App() {
   const [build, setBuild] = useState(selectionFromLocation)
   const [budgetInput, setBudgetInput] = useState(budgetFromLocation)
+  const [hideIncompatible, setHideIncompatible] = useState(false)
   const [copyNote, setCopyNote] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const resetButtonRef = useRef<HTMLButtonElement>(null)
@@ -1803,6 +1805,8 @@ export default function App() {
   const drive = build.storage ? findPart(storage, build.storage) : null
   const processorNeedsGraphicsCard =
     cpu != null && checkDisplayOutput(cpu, null).status === 'no-output'
+  const showIntegratedGraphicsOption =
+    !hideIncompatible || build.gpu === '' || !processorNeedsGraphicsCard
   const selected: SelectedBuild = {
     cpu,
     motherboard,
@@ -2101,7 +2105,10 @@ export default function App() {
           cooler's RAM clearance, an occupied M.2 slot that disables SATA
           ports while the selected drives still fit, and a processor the
           chipset supports only after a BIOS update. Options that conflict with the parts already
-          chosen are marked in each list and can still be selected. Sample
+          chosen are marked in each list and can still be selected. Hide
+          incompatible parts, off until it is checked, removes those marked
+          options from each list and keeps the selected part visible when it
+          already conflicts. Sample
           prices for the selected parts are listed and totaled below. An
           optional budget shows how much of it the build uses, what is left,
           or how far over it is. Copy
@@ -2159,6 +2166,16 @@ export default function App() {
         ) : null}
         <StarterBuilds build={build} onSelect={applyPreset} />
         <BuildSummary summary={summary} />
+        <label className="hide-incompatible">
+          <input
+            type="checkbox"
+            checked={hideIncompatible}
+            onChange={(event) => {
+              setHideIncompatible(event.target.checked)
+            }}
+          />
+          Hide incompatible parts
+        </label>
         <div className="fields">
           <div className="field">
             <label htmlFor="cpu">CPU</label>
@@ -2170,7 +2187,13 @@ export default function App() {
               }}
             >
               <option value="">No CPU</option>
-              {cpus.map((part) => (
+              {filterPartOptions(
+                'cpu',
+                cpus,
+                selected,
+                build.cpu,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2190,7 +2213,13 @@ export default function App() {
               }}
             >
               <option value="">No motherboard</option>
-              {motherboards.map((part) => (
+              {filterPartOptions(
+                'motherboard',
+                motherboards,
+                selected,
+                build.motherboard,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2212,7 +2241,13 @@ export default function App() {
               }}
             >
               <option value="">No memory</option>
-              {memory.map((part) => (
+              {filterPartOptions(
+                'memory',
+                memory,
+                selected,
+                build.memory,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2231,20 +2266,28 @@ export default function App() {
                 update('gpu', event.target.value)
               }}
             >
-              <option
-                value=""
-                className={
-                  processorNeedsGraphicsCard ? 'incompatible' : undefined
-                }
-              >
-                Integrated graphics
-                {formatIncompatibleOption(
-                  processorNeedsGraphicsCard
-                    ? ['processor has no integrated graphics']
-                    : [],
-                )}
-              </option>
-              {gpus.map((part) => (
+              {showIntegratedGraphicsOption ? (
+                <option
+                  value=""
+                  className={
+                    processorNeedsGraphicsCard ? 'incompatible' : undefined
+                  }
+                >
+                  Integrated graphics
+                  {formatIncompatibleOption(
+                    processorNeedsGraphicsCard
+                      ? ['processor has no integrated graphics']
+                      : [],
+                  )}
+                </option>
+              ) : null}
+              {filterPartOptions(
+                'gpu',
+                gpus,
+                selected,
+                build.gpu,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2264,7 +2307,13 @@ export default function App() {
               }}
             >
               <option value="">No CPU cooler</option>
-              {coolers.map((part) => (
+              {filterPartOptions(
+                'cooler',
+                coolers,
+                selected,
+                build.cooler,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2284,7 +2333,13 @@ export default function App() {
               }}
             >
               <option value="">No case</option>
-              {cases.map((part) => (
+              {filterPartOptions(
+                'case',
+                cases,
+                selected,
+                build.case,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2304,7 +2359,13 @@ export default function App() {
               }}
             >
               <option value="">No power supply</option>
-              {psus.map((part) => (
+              {filterPartOptions(
+                'psu',
+                psus,
+                selected,
+                build.psu,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
@@ -2324,7 +2385,13 @@ export default function App() {
               }}
             >
               <option value="">No storage</option>
-              {storage.map((part) => (
+              {filterPartOptions(
+                'storage',
+                storage,
+                selected,
+                build.storage,
+                hideIncompatible,
+              ).map((part) => (
                 <CatalogOption
                   key={part.id}
                   id={part.id}
