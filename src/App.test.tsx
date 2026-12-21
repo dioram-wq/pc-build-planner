@@ -2723,6 +2723,111 @@ describe('App', () => {
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
   })
+
+  it('hides incompatible parts, keeps a conflicting selection, and restores the lists', () => {
+    render(<App />)
+
+    const toggle = screen.getByRole('checkbox', {
+      name: 'Hide incompatible parts',
+    })
+    expect(toggle).toHaveProperty('checked', false)
+    expect(screen.getByRole('option', { name: /DDR4-3600/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Ryzen 7 5800X/ })).toBeTruthy()
+    expect(optionCount('CPU')).toBe(cpus.length + 1)
+    expect(optionCount('Storage')).toBe(storage.length + 1)
+
+    fireEvent.click(toggle)
+
+    expect(toggle).toHaveProperty('checked', true)
+    expect(screen.queryByRole('option', { name: /DDR4-3600/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /Ryzen 7 5800X/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /RTX 4090/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /Corsair SF750/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /NR200P/ })).toBeNull()
+    expect(screen.getByRole('option', { name: /Ryzen 5 7600/ })).toBeTruthy()
+    expect(
+      screen.getByRole('option', { name: /^Integrated graphics$/ }),
+    ).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Memory')).toHaveProperty(
+      'value',
+      'mem-ddr5-6000',
+    )
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(screen.getByLabelText('Power supply')).toHaveProperty(
+      'value',
+      'psu-550',
+    )
+    expect(screen.getByLabelText('Case')).toHaveProperty('value', 'case-north')
+    expect(screen.getByLabelText('Storage')).toHaveProperty(
+      'value',
+      'drive-sn770',
+    )
+    expect(optionCount('Storage')).toBe(storage.length + 1)
+
+    fireEvent.click(toggle)
+
+    expect(toggle).toHaveProperty('checked', false)
+    expect(screen.getByRole('option', { name: /DDR4-3600/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Ryzen 7 5800X/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /RTX 4090/ })).toBeTruthy()
+    expect(optionCount('CPU')).toBe(cpus.length + 1)
+    expect(optionCount('Motherboard')).toBe(motherboards.length + 1)
+    expect(optionCount('Memory')).toBe(memory.length + 1)
+    expect(optionCount('Graphics card')).toBe(gpus.length + 1)
+    expect(optionCount('CPU cooler')).toBe(coolers.length + 1)
+    expect(optionCount('Case')).toBe(cases.length + 1)
+    expect(optionCount('Power supply')).toBe(psus.length + 1)
+    expect(optionCount('Storage')).toBe(storage.length + 1)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.click(toggle)
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByRole('option', { name: /Ryzen 7 5800X/ })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: /Core i5-14600K ·/ })).toBeNull()
+    expect(screen.getByRole('option', { name: /Ryzen 5 7600/ })).toBeTruthy()
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b650',
+    )
+    expect(
+      screen.getByRole('option', { name: /TUF Gaming B650-PLUS/ }),
+    ).toBeTruthy()
+    expect(screen.queryByRole('option', { name: /B550 Tomahawk/ })).toBeNull()
+    expect(screen.getByLabelText('CPU cooler')).toHaveProperty(
+      'value',
+      'cooler-l12s',
+    )
+    expect(screen.getByRole('option', { name: /NH-L12S/ })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: /NH-L9a/ })).toBeNull()
+    expect(
+      screen.queryByRole('option', { name: /^Integrated graphics/ }),
+    ).toBeNull()
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(screen.queryByRole('option', { name: /DDR4-3600/ })).toBeNull()
+
+    fireEvent.click(toggle)
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByRole('option', { name: /Core i5-14600K ·/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /NH-L9a/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /DDR4-3600/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /B550 Tomahawk/ })).toBeTruthy()
+    expect(
+      screen.getByRole('option', { name: /^Integrated graphics/ }),
+    ).toBeTruthy()
+    expect(optionCount('CPU')).toBe(cpus.length + 1)
+    expect(optionCount('Graphics card')).toBe(gpus.length + 1)
+  })
 })
 
 describe('PriceBreakdown', () => {
@@ -4231,3 +4336,7 @@ describe('PriceBreakdown', () => {
     expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
   })
 })
+
+function optionCount(label: string): number {
+  return within(screen.getByLabelText(label)).getAllByRole('option').length
+}

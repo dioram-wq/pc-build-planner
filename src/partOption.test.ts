@@ -15,6 +15,7 @@ import type {
 } from './compatibility.ts'
 import {
   checkPartOption,
+  filterPartOptions,
   formatIncompatibleOption,
   type SelectedBuild,
 } from './partOption.ts'
@@ -2469,3 +2470,177 @@ describe('checkPartOption', () => {
     })
   })
 })
+
+describe('filterPartOptions', () => {
+  const am5 = cpu('AM5', 'AMD Ryzen 5 7600', 65, true)
+  const am4 = cpu('AM4', 'AMD Ryzen 7 5800X', 105, false)
+  const intel = cpu('LGA1700', 'Intel Core i5-14600K', 125, true)
+  const processors = [intel, am5, am4]
+  const am5Build = () =>
+    selected({
+      motherboard: board('AM5', 'ASUS TUF Gaming B650-PLUS'),
+      gpu: card(115, 'NVIDIA GeForce RTX 4060', 240),
+    })
+
+  it('returns every candidate when hiding is off', () => {
+    expect(
+      filterPartOptions('cpu', processors, am5Build(), am5.id, false),
+    ).toEqual(processors)
+  })
+
+  it('hides incompatible candidates when hiding is on', () => {
+    expect(
+      filterPartOptions('cpu', processors, am5Build(), am5.id, true),
+    ).toEqual([am5])
+  })
+
+  it('keeps an incompatible selected part and drops the other conflicts', () => {
+    const build = selected({ ...am5Build(), cpu: am4 })
+
+    expect(
+      filterPartOptions('cpu', processors, build, am4.id, true),
+    ).toEqual([am5, am4])
+    expect(checkPartOption('cpu', am4, build).compatible).toBe(false)
+  })
+
+  it('keeps a compatible selected part once', () => {
+    const visible = filterPartOptions(
+      'cpu',
+      processors,
+      am5Build(),
+      am5.id,
+      true,
+    )
+
+    expect(visible).toEqual([am5])
+    expect(visible.filter((part) => part.id === am5.id)).toHaveLength(1)
+  })
+
+  it('hides every incompatible candidate when nothing in that slot is selected', () => {
+    expect(filterPartOptions('cpu', processors, am5Build(), '', true)).toEqual([
+      am5,
+    ])
+  })
+
+  it('filters each slot with checkPartOption and still keeps the selection', () => {
+    const ddr5 = { ...kit('DDR5', 'DDR5 kit'), id: 'ddr5' }
+    const ddr4 = { ...kit('DDR4', 'DDR4 kit'), id: 'ddr4' }
+    const otherDdr4 = { ...kit('DDR4', 'Other DDR4 kit'), id: 'ddr4-b' }
+    const memoryBoard = board('AM5', 'DDR5 board', 'DDR5')
+
+    const am5Board = { ...board('AM5', 'AM5 board'), id: 'board-am5' }
+    const am4Board = { ...board('AM4', 'AM4 board', 'DDR4'), id: 'board-am4' }
+
+    const shortCard = { ...card(115, 'Short card', 200), id: 'gpu-short' }
+    const longCard = { ...card(115, 'Long card', 400), id: 'gpu-long' }
+    const gpuCase = chassis(300, 170, 'GPU case')
+
+    const shortCooler = {
+      ...tower(40, 'Short cooler', ['AM5']),
+      id: 'cooler-short',
+    }
+    const tallCooler = {
+      ...tower(200, 'Tall cooler', ['AM5']),
+      id: 'cooler-tall',
+    }
+    const coolerCase = chassis(400, 100, 'Cooler case')
+
+    const roomyCase = { ...chassis(400, 200, 'Roomy case'), id: 'case-roomy' }
+    const tinyCase = { ...chassis(100, 200, 'Tiny case'), id: 'case-tiny' }
+    const longGpu = card(115, 'Long GPU', 300)
+
+    const strongSupply = { ...supply(650, 'Strong supply'), id: 'psu-strong' }
+    const weakSupply = { ...supply(100, 'Weak supply'), id: 'psu-weak' }
+    const drawingCpu = cpu('AM5', 'Drawing CPU', 65, true)
+
+    const sata = { ...drive('SATA', 'SATA drive'), id: 'drive-sata' }
+    const nvme = { ...drive('M.2 NVMe', 'NVMe drive'), id: 'drive-nvme' }
+    const noM2 = board('AM5', 'No M.2', 'DDR5', 0, 4)
+
+    const boardBuild = selected({ cpu: am5 })
+    const memoryBuild = selected({ motherboard: memoryBoard })
+    const gpuBuild = selected({ case: gpuCase })
+    const coolerBuild = selected({ case: coolerCase })
+    const caseBuild = selected({ gpu: longGpu })
+    const psuBuild = selected({ cpu: drawingCpu })
+    const storageBuild = selected({ motherboard: noM2 })
+
+    expect(checkPartOption('motherboard', am4Board, boardBuild).compatible).toBe(
+      false,
+    )
+    expect(checkPartOption('memory', ddr4, memoryBuild).compatible).toBe(false)
+    expect(checkPartOption('gpu', longCard, gpuBuild).compatible).toBe(false)
+    expect(checkPartOption('cooler', tallCooler, coolerBuild).compatible).toBe(
+      false,
+    )
+    expect(checkPartOption('case', tinyCase, caseBuild).compatible).toBe(false)
+    expect(checkPartOption('psu', weakSupply, psuBuild).compatible).toBe(false)
+    expect(checkPartOption('storage', nvme, storageBuild).compatible).toBe(
+      false,
+    )
+
+    expectKept(
+      [am4Board, am5Board],
+      am4Board.id,
+      [am4Board.id, am5Board.id],
+      (parts, hiding) =>
+        filterPartOptions('motherboard', parts, boardBuild, am4Board.id, hiding),
+    )
+    expectKept(
+      [ddr5, ddr4, otherDdr4],
+      ddr4.id,
+      [ddr5.id, ddr4.id],
+      (parts, hiding) =>
+        filterPartOptions('memory', parts, memoryBuild, ddr4.id, hiding),
+    )
+    expectKept(
+      [shortCard, longCard],
+      longCard.id,
+      [shortCard.id, longCard.id],
+      (parts, hiding) =>
+        filterPartOptions('gpu', parts, gpuBuild, longCard.id, hiding),
+    )
+    expectKept(
+      [tallCooler, shortCooler],
+      tallCooler.id,
+      [tallCooler.id, shortCooler.id],
+      (parts, hiding) =>
+        filterPartOptions('cooler', parts, coolerBuild, tallCooler.id, hiding),
+    )
+    expectKept(
+      [tinyCase, roomyCase],
+      tinyCase.id,
+      [tinyCase.id, roomyCase.id],
+      (parts, hiding) =>
+        filterPartOptions('case', parts, caseBuild, tinyCase.id, hiding),
+    )
+    expectKept(
+      [weakSupply, strongSupply],
+      weakSupply.id,
+      [weakSupply.id, strongSupply.id],
+      (parts, hiding) =>
+        filterPartOptions('psu', parts, psuBuild, weakSupply.id, hiding),
+    )
+    expectKept(
+      [sata, nvme],
+      nvme.id,
+      [sata.id, nvme.id],
+      (parts, hiding) =>
+        filterPartOptions('storage', parts, storageBuild, nvme.id, hiding),
+    )
+  })
+})
+
+function expectKept<T extends { id: string }>(
+  candidates: readonly T[],
+  selectedId: string,
+  visibleIds: readonly string[],
+  listed: (parts: readonly T[], hideIncompatible: boolean) => readonly T[],
+) {
+  expect(listed(candidates, false).map((part) => part.id)).toEqual(
+    candidates.map((part) => part.id),
+  )
+  const visible = listed(candidates, true)
+  expect(visible.map((part) => part.id)).toEqual(visibleIds)
+  expect(visible.some((part) => part.id === selectedId)).toBe(true)
+}
