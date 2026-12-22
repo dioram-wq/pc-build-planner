@@ -80,6 +80,12 @@ import { formatBuildAsText } from './partsList.ts'
 import { starterBuilds, type StarterBuild } from './presets.ts'
 import { missingPartPrompt, resetBuild } from './resetBuild.ts'
 import {
+  deleteSavedBuild,
+  listSavedBuilds,
+  saveBuild,
+  type SavedBuild,
+} from './savedBuilds.ts'
+import {
   buildPriceBreakdown,
   compareBudget,
   countUnpricedParts,
@@ -94,6 +100,7 @@ import {
   buildSlots,
   decodeBudgetUsd,
   decodeBuild,
+  emptyBuild,
   encodePlannerQuery,
   isEmptyBuild,
   type BuildCatalog,
@@ -334,6 +341,49 @@ function findPart<T extends { id: string }>(
   return part
 }
 
+function knownPart<T extends { id: string }>(
+  parts: readonly T[],
+  id: string,
+): T | null {
+  if (!id) return null
+  return parts.find((item) => item.id === id) ?? null
+}
+
+function selectionFromSaved(saved: SavedBuild): BuildSelection {
+  const selection = emptyBuild()
+  for (const slot of buildSlots) {
+    const id = saved.selection[slot]
+    if (id && buildCatalog[slot].includes(id)) selection[slot] = id
+  }
+  return selection
+}
+
+function savedBuildSummary(saved: SavedBuild): {
+  partCount: number
+  totalUsd: number
+} {
+  const parts = [
+    knownPart(cpus, saved.selection.cpu),
+    knownPart(motherboards, saved.selection.motherboard),
+    knownPart(memory, saved.selection.memory),
+    knownPart(gpus, saved.selection.gpu),
+    knownPart(coolers, saved.selection.cooler),
+    knownPart(cases, saved.selection.case),
+    knownPart(psus, saved.selection.psu),
+    knownPart(storage, saved.selection.storage),
+  ]
+  return {
+    partCount: parts.filter((part) => part != null).length,
+    totalUsd: totalPriceUsd(parts),
+  }
+}
+
+function savedBuildDetail(saved: SavedBuild): string {
+  const { partCount, totalUsd } = savedBuildSummary(saved)
+  const parts = partCount === 1 ? '1 part' : `${partCount} parts`
+  return `${parts} · ${formatUsd(totalUsd)}`
+}
+
 function MissingStatus({
   heading,
   detail,
@@ -368,6 +418,99 @@ function checkedOrMissing<T>(
 
 function presetIsLoaded(preset: StarterBuild, build: BuildSelection): boolean {
   return buildSlots.every((slot) => build[slot] === preset.selection[slot])
+}
+
+function SavedBuilds({
+  builds,
+  name,
+  note,
+  canSave,
+  onNameChange,
+  onSave,
+  onLoad,
+  onDelete,
+}: {
+  builds: readonly SavedBuild[]
+  name: string
+  note: string
+  canSave: boolean
+  onNameChange: (value: string) => void
+  onSave: () => void
+  onLoad: (build: SavedBuild) => void
+  onDelete: (build: SavedBuild) => void
+}) {
+  return (
+    <div className="saved-builds">
+      <p id="saved-builds-label" className="saved-builds-label">
+        Saved builds
+      </p>
+      <form
+        className="saved-build-form"
+        aria-labelledby="saved-builds-label"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSave()
+        }}
+      >
+        <label className="saved-build-name-field" htmlFor="saved-build-name">
+          Name
+          <input
+            id="saved-build-name"
+            autoComplete="off"
+            placeholder="Office PC"
+            value={name}
+            onChange={(event) => {
+              onNameChange(event.target.value)
+            }}
+          />
+        </label>
+        <button type="submit" className="copy-link" disabled={!canSave}>
+          Save build
+        </button>
+      </form>
+      {note ? (
+        <p className="saved-build-note" role="status">
+          {note}
+        </p>
+      ) : null}
+      {builds.length > 0 ? (
+        <ul className="saved-build-list" aria-label="Saved builds">
+          {builds.map((saved) => (
+            <li key={saved.name} className="saved-build">
+              <div className="saved-build-copy">
+                <span className="saved-build-title">{saved.name}</span>
+                <span className="saved-build-detail">
+                  {savedBuildDetail(saved)}
+                </span>
+              </div>
+              <div className="saved-build-actions">
+                <button
+                  type="button"
+                  className="copy-link"
+                  onClick={() => {
+                    onLoad(saved)
+                  }}
+                >
+                  {`Load ${saved.name}`}
+                </button>
+                <button
+                  type="button"
+                  className="copy-link saved-build-delete"
+                  onClick={() => {
+                    onDelete(saved)
+                  }}
+                >
+                  {`Delete ${saved.name}`}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="saved-build-empty">No saved builds yet.</p>
+      )}
+    </div>
+  )
 }
 
 function StarterBuilds({
@@ -1793,6 +1936,9 @@ export default function App() {
   const [budgetInput, setBudgetInput] = useState(budgetFromLocation)
   const [hideIncompatible, setHideIncompatible] = useState(false)
   const [copyNote, setCopyNote] = useState('')
+  const [savedBuilds, setSavedBuilds] = useState(listSavedBuilds)
+  const [savedBuildName, setSavedBuildName] = useState('')
+  const [savedBuildNote, setSavedBuildNote] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const resetButtonRef = useRef<HTMLButtonElement>(null)
   const cpu = findPart(cpus, build.cpu)
@@ -1976,6 +2122,7 @@ export default function App() {
 
   function update(slot: keyof BuildSelection, value: string) {
     setCopyNote('')
+    setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild((current) => {
       if (current[slot] === value) return current
@@ -2003,12 +2150,14 @@ export default function App() {
 
   function updateBudget(value: string) {
     setCopyNote('')
+    setSavedBuildNote('')
     setConfirmingReset(false)
     setBudgetInput(value)
   }
 
   function askReset() {
     setCopyNote('')
+    setSavedBuildNote('')
     setConfirmingReset(true)
   }
 
@@ -2020,6 +2169,7 @@ export default function App() {
   function applyReset() {
     const cleared = resetBuild()
     setCopyNote('')
+    setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild(cleared.selection)
     setBudgetInput(cleared.budgetInput)
@@ -2028,9 +2178,50 @@ export default function App() {
 
   function applyPreset(preset: StarterBuild) {
     setCopyNote('')
+    setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild({ ...preset.selection })
     setBudgetInput(preset.budgetUsd == null ? '' : String(preset.budgetUsd))
+  }
+
+  function applySavedBuild(saved: SavedBuild) {
+    setCopyNote('')
+    setSavedBuildNote('')
+    setConfirmingReset(false)
+    setBuild(selectionFromSaved(saved))
+    setBudgetInput(saved.budgetUsd == null ? '' : String(saved.budgetUsd))
+  }
+
+  function saveCurrentBuild() {
+    setCopyNote('')
+    setConfirmingReset(false)
+    const parsedBudget = parseBudgetUsd(budgetInput)
+    const result = saveBuild(
+      savedBuildName,
+      build,
+      parsedBudget.state === 'set' ? parsedBudget.budgetUsd : null,
+    )
+    if (!result.ok) {
+      if (result.reason === 'empty-name') {
+        setSavedBuildNote('Enter a name to save this build.')
+      } else if (result.reason === 'empty-build') {
+        setSavedBuildNote('Select at least one part to save this build.')
+      } else {
+        setSavedBuildNote('Could not save this build.')
+      }
+      return
+    }
+
+    setSavedBuilds(result.builds)
+    setSavedBuildName('')
+    setSavedBuildNote(`Saved ${result.build.name}`)
+  }
+
+  function removeSavedBuild(saved: SavedBuild) {
+    setCopyNote('')
+    setConfirmingReset(false)
+    setSavedBuilds(deleteSavedBuild(saved.name))
+    setSavedBuildNote(`Deleted ${saved.name}`)
   }
 
   function copyLink() {
@@ -2114,7 +2305,8 @@ export default function App() {
           or how far over it is. Copy
           parts list copies those parts, the total, and the build status as
           plain text. Reset build clears every selected part and the optional
-          budget after a confirmation. The address bar keeps a link to this
+          budget after a confirmation. A named build can be saved in this
+          browser and loaded later. The address bar keeps a link to this
           build, and an empty build stays empty when that link is opened again.
         </p>
       </header>
@@ -2165,6 +2357,19 @@ export default function App() {
           </div>
         ) : null}
         <StarterBuilds build={build} onSelect={applyPreset} />
+        <SavedBuilds
+          builds={savedBuilds}
+          name={savedBuildName}
+          note={savedBuildNote}
+          canSave={!isEmptyBuild(build)}
+          onNameChange={(value) => {
+            setSavedBuildName(value)
+            setSavedBuildNote('')
+          }}
+          onSave={saveCurrentBuild}
+          onLoad={applySavedBuild}
+          onDelete={removeSavedBuild}
+        />
         <BuildSummary summary={summary} />
         <label className="hide-incompatible">
           <input

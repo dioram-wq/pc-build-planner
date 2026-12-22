@@ -428,3 +428,115 @@ option.incompatible {
   color: #44403c;
   font-size: 0.88rem;
 }
+
+.saved-builds {
+  margin: 0 0 1rem;
+}
+
+.saved-builds-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.saved-build-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.saved-build-name-field {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.saved-build-name-field input {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #d6cec2;
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+}
+
+.saved-build-name-field input:focus-visible {
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+
+.saved-build-form .copy-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.saved-build-note,
+.saved-build-empty {
+  margin: 0.45rem 0 0;
+  color: #44403c;
+  font-size: 0.9rem;
+}
+
+.saved-build-note {
+  color: #9a3412;
+}
+
+.saved-build-list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.saved-build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding: 0.5rem 0.7rem;
+  background: #fff;
+  border: 1px solid #d6cec2;
+  border-radius: 8px;
+}
+
+.saved-build-copy {
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.saved-build-title {
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.saved-build-detail {
+  color: #44403c;
+  font-size: 0.88rem;
+}
+
+.saved-build-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.saved-build-delete {
+  color: #9f1239;
+  background: #fff;
+  border-color: #fecdd3;
+}
+
+.saved-build-delete:hover {
+  background: #fff1f2;
+}
