@@ -2828,6 +2828,203 @@ describe('App', () => {
     expect(optionCount('CPU')).toBe(cpus.length + 1)
     expect(optionCount('Graphics card')).toBe(gpus.length + 1)
   })
+
+  it('saves the current build under a name and lists its parts and total', () => {
+    render(<App />)
+
+    expect(screen.getByText('No saved builds yet.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '1500' },
+    })
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: '  Office PC  ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+
+    expect(screen.getByText('Saved Office PC')).toBeTruthy()
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', '')
+    const saved = screen.getByRole('list', { name: 'Saved builds' })
+    expect(within(saved).getByText('Office PC')).toBeTruthy()
+    expect(within(saved).getByText('8 parts · $1,131')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Load Office PC' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Delete Office PC' }),
+    ).toBeTruthy()
+  })
+
+  it('lists saved builds newest first', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'First' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Second' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+
+    const items = within(
+      screen.getByRole('list', { name: 'Saved builds' }),
+    ).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Second'),
+      expect.stringContaining('First'),
+    ])
+    expect(within(items[0]).getByText('8 parts · $2,431')).toBeTruthy()
+    expect(within(items[1]).getByText('8 parts · $1,131')).toBeTruthy()
+  })
+
+  it('loads a saved build into the lists, the budget, and the share link', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Budget 1080p/ }))
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Travel' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(window.location.search).toBe('?empty=1')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Travel' }))
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b550',
+    )
+    expect(screen.getByLabelText('Memory')).toHaveProperty(
+      'value',
+      'mem-ddr4-3200',
+    )
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
+    expect(screen.getByText('Total $961')).toBeTruthy()
+    expect(window.location.search).toContain('c=cpu-5800x')
+    expect(window.location.search).toContain('b=board-b550')
+    expect(window.location.search).toContain('budget=1000')
+    expect(window.location.search).not.toContain('empty=1')
+    expect(
+      screen.getByRole('button', { name: /Budget 1080p/ }).getAttribute(
+        'aria-pressed',
+      ),
+    ).toBe('true')
+  })
+
+  it('deletes a saved build without changing the planner', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Office PC' }))
+
+    expect(screen.getByText('Deleted Office PC')).toBeTruthy()
+    expect(screen.getByText('No saved builds yet.')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Saved builds' })).toBeNull()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+  })
+
+  it('asks for a name and refuses to save an empty build', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    expect(screen.getByText('Enter a name to save this build.')).toBeTruthy()
+    expect(screen.getByText('No saved builds yet.')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: '   ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    expect(screen.getByText('Enter a name to save this build.')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }))
+    expect(screen.getByRole('button', { name: 'Save build' })).toHaveProperty(
+      'disabled',
+      true,
+    )
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Empty' },
+    })
+    expect(screen.queryByText('Saved Empty')).toBeNull()
+    expect(screen.getByText('No saved builds yet.')).toBeTruthy()
+  })
+
+  it('overwrites a saved build that already uses that name', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+
+    const items = within(
+      screen.getByRole('list', { name: 'Saved builds' }),
+    ).getAllByRole('listitem')
+    expect(items).toHaveLength(1)
+    expect(within(items[0]).getByText('Office PC')).toBeTruthy()
+    expect(within(items[0]).getByText('8 parts · $2,431')).toBeTruthy()
+  })
+
+  it('starts with no saved builds when storage is corrupt', () => {
+    window.localStorage.setItem('pc-build-planner.saved-builds', '{not json')
+
+    render(<App />)
+
+    expect(screen.getByText('No saved builds yet.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Recovered' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    expect(screen.getByText('Saved Recovered')).toBeTruthy()
+    expect(
+      within(screen.getByRole('list', { name: 'Saved builds' })).getByText(
+        'Recovered',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('closes the reset confirmation when a saved build is loaded', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.click(screen.getByRole('button', { name: /Budget 1080p/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Load Office PC' }))
+
+    expect(
+      screen.queryByText(
+        'Reset this build? This clears every part and the budget.',
+      ),
+    ).toBeNull()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+  })
 })
 
 describe('PriceBreakdown', () => {
