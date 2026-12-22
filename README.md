@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, sharing the build with a link, resetting it to an empty selection, and copying the parts as plain text.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, sharing the build with a link, saving and loading named builds in this browser, resetting it to an empty selection, and copying the parts as plain text.
 
 ## Scripts
 
@@ -93,6 +93,10 @@ Reset build clears every selected part and the optional budget. The planner asks
 
 CPU, motherboard, and memory each have an empty choice, so one of those can be cleared without resetting the rest. That omission is kept on the shared link. A link that simply leaves the processor, motherboard, or memory out, and does not mark the build as empty, still fills the missing part from the starter build.
 
+## Saved builds
+
+Saved builds sits under the starter builds. Type a name and save the current parts and optional budget in this browser. A blank name is not saved, and an empty build cannot be saved. Each saved build lists its name, how many parts it holds, and the total of those parts. Newest saves appear first. Load puts that selection and budget back into the planner and updates the share link, the same way a starter build does. Saving the same name again replaces the earlier build. Delete removes that saved build and leaves the planner as it is. The list is kept in `localStorage`. Empty, malformed, or unavailable storage is treated as no saved builds.
+
 ## Roadmap
 
 - [x] Vite + React + TypeScript app, with Vitest
@@ -135,6 +139,7 @@ CPU, motherboard, and memory each have an empty choice, so one of those can be c
 - [x] Front USB-A ports against the motherboard's USB 3.2 Gen 1 headers
 - [x] Curated starter builds
 - [x] Hide incompatible parts in the dropdowns
+- [x] Save and load named builds locally
 
 ## Note
 
