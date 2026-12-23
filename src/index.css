@@ -569,6 +569,11 @@ option.incompatible {
   overflow-x: auto;
 }
 
+.compare-table-wrap:focus-visible {
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+
 .compare-table {
   width: 100%;
   border-collapse: collapse;
@@ -602,9 +607,28 @@ option.incompatible {
   background: #fff7ed;
 }
 
-.compare-table tbody th {
+.compare-table tbody th,
+.compare-table tfoot th {
   font-weight: 600;
   white-space: nowrap;
+}
+
+.compare-table th[scope='row'] {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 1;
+  box-shadow: 1px 0 0 #e4dccf;
+}
+
+.compare-table thead th:first-child,
+.compare-table tr.is-different th[scope='row'],
+.compare-table tfoot th[scope='row'] {
+  background: #fff7ed;
+}
+
+.compare-table tfoot th[scope='row'] {
+  background: #fffdf8;
 }
 
 .compare-table tfoot th,
@@ -620,6 +644,7 @@ option.incompatible {
 
 .compare-part {
   display: block;
+  min-width: 8.5rem;
 }
 
 .compare-price {

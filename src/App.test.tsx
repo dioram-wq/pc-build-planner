@@ -4532,6 +4532,145 @@ describe('PriceBreakdown', () => {
     expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
     expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
   })
+
+  it('compares the current build with a starter or saved build and clears the comparison', () => {
+    render(<App />)
+
+    const compare = screen.getByLabelText('Compare with...')
+    expect(compare).toHaveProperty('value', '')
+    expect(
+      screen.queryByRole('table', {
+        name: /Current build compared with/,
+      }),
+    ).toBeNull()
+    expect(
+      within(compare).getByRole('option', { name: 'None' }),
+    ).toBeTruthy()
+    expect(
+      within(compare).getByRole('option', { name: 'Budget 1080p' }),
+    ).toBeTruthy()
+    expect(
+      within(compare).queryByRole('option', { name: 'Office PC' }),
+    ).toBeNull()
+
+    fireEvent.change(compare, { target: { value: 'starter:budget-1080p' } })
+
+    const starterTable = screen.getByRole('table', {
+      name: 'Current build compared with Budget 1080p',
+    })
+    expect(
+      screen.getByRole('status', { name: 'Comparison with Budget 1080p' })
+        .textContent,
+    ).toBe('Budget 1080p: $961 · 320W · All checks pass')
+    expect(
+      within(starterTable).getByRole('rowheader', { name: 'CPU Differs' }),
+    ).toBeTruthy()
+    expect(within(starterTable).getByText('AMD Ryzen 5 7600')).toBeTruthy()
+    expect(within(starterTable).getByText('AMD Ryzen 7 5800X')).toBeTruthy()
+    expect(
+      within(starterTable).getByRole('rowheader', { name: 'Graphics card' }),
+    ).toBeTruthy()
+    expect(
+      within(starterTable).getByRole('rowheader', { name: 'Total' }).closest(
+        'tr',
+      )?.textContent,
+    ).toContain('$1,131')
+    expect(
+      within(starterTable).getByRole('rowheader', { name: 'Total' }).closest(
+        'tr',
+      )?.textContent,
+    ).toContain('$961')
+    expect(
+      within(starterTable).getByRole('rowheader', { name: 'Total' }).closest(
+        'tr',
+      )?.textContent,
+    ).toContain('-$170')
+    expect(
+      within(starterTable)
+        .getByRole('rowheader', { name: 'Estimated wattage' })
+        .closest('tr')?.textContent,
+    ).toContain('280W')
+    expect(
+      within(starterTable)
+        .getByRole('rowheader', { name: 'Estimated wattage' })
+        .closest('tr')?.textContent,
+    ).toContain('320W')
+    expect(
+      within(starterTable)
+        .getByRole('rowheader', { name: 'Estimated wattage' })
+        .closest('tr')?.textContent,
+    ).toContain('+40W')
+    expect(
+      within(starterTable)
+        .getByRole('rowheader', { name: 'Compatibility' })
+        .closest('tr')?.textContent,
+    ).toContain('All checks pass')
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+    const updatedTable = screen.getByRole('table', {
+      name: 'Current build compared with Budget 1080p',
+    })
+    expect(
+      within(updatedTable).getByRole('rowheader', {
+        name: 'Graphics card Differs',
+      }),
+    ).toBeTruthy()
+    expect(
+      within(updatedTable)
+        .getByRole('rowheader', { name: 'Graphics card Differs' })
+        .closest('tr')?.textContent,
+    ).toContain('None')
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    expect(
+      within(screen.getByLabelText('Compare with...')).getByRole('option', {
+        name: 'Office PC',
+      }),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Compare with...'), {
+      target: { value: 'saved:Office PC' },
+    })
+    const savedTable = screen.getByRole('table', {
+      name: 'Current build compared with Office PC',
+    })
+    expect(
+      within(savedTable).getByRole('rowheader', { name: 'CPU' }),
+    ).toBeTruthy()
+    expect(
+      within(savedTable).queryByRole('rowheader', { name: 'CPU Differs' }),
+    ).toBeNull()
+    expect(
+      within(savedTable).getByRole('rowheader', { name: 'Total' }).closest('tr')
+        ?.textContent,
+    ).toContain('$0')
+
+    fireEvent.change(screen.getByLabelText('Compare with...'), {
+      target: { value: '' },
+    })
+    expect(screen.getByLabelText('Compare with...')).toHaveProperty('value', '')
+    expect(
+      screen.queryByRole('table', {
+        name: /Current build compared with/,
+      }),
+    ).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Compare with...'), {
+      target: { value: 'saved:Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Office PC' }))
+    expect(screen.getByLabelText('Compare with...')).toHaveProperty('value', '')
+    expect(
+      screen.queryByRole('table', {
+        name: /Current build compared with/,
+      }),
+    ).toBeNull()
+  })
 })
 
 function optionCount(label: string): number {

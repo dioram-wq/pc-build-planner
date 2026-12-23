@@ -617,7 +617,12 @@ function CompareBuilds({
           >
             {`${comparisonLabel}: ${formatUsd(comparison.comparisonTotalUsd)} · ${formatWattage(comparison.comparisonWattage)} · ${comparison.comparisonStatus.text}`}
           </p>
-          <div className="compare-table-wrap">
+          <div
+            className="compare-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label={`Comparison table for ${comparisonLabel}`}
+          >
             <table className="compare-table">
               <caption>
                 {`Current build compared with ${comparisonLabel}`}
@@ -639,7 +644,10 @@ function CompareBuilds({
                     <th scope="row">
                       {row.category}
                       {row.differs ? (
-                        <span className="compare-differs">Differs</span>
+                        <>
+                          {' '}
+                          <span className="compare-differs">Differs</span>
+                        </>
                       ) : null}
                     </th>
                     <td>
