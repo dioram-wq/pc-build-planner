@@ -4,6 +4,13 @@ import {
   type BuildStatusSummary,
 } from './buildStatus.ts'
 import {
+  compareBuilds,
+  formatPriceDelta,
+  formatWattage,
+  formatWattageDelta,
+  type BuildComparison,
+} from './compareBuilds.ts'
+import {
   checkCaseClearance,
   checkChipsetSupport,
   checkCoolerSocket,
@@ -509,6 +516,189 @@ function SavedBuilds({
       ) : (
         <p className="saved-build-empty">No saved builds yet.</p>
       )}
+    </div>
+  )
+}
+
+type CompareTarget =
+  | { kind: 'starter'; id: string }
+  | { kind: 'saved'; name: string }
+
+function compareTargetValue(target: CompareTarget | null): string {
+  if (!target) return ''
+  if (target.kind === 'starter') return `starter:${target.id}`
+  return `saved:${target.name}`
+}
+
+function parseCompareTarget(value: string): CompareTarget | null {
+  if (value.startsWith('starter:')) {
+    const id = value.slice('starter:'.length)
+    return id ? { kind: 'starter', id } : null
+  }
+  if (value.startsWith('saved:')) {
+    const name = value.slice('saved:'.length)
+    return name ? { kind: 'saved', name } : null
+  }
+  return null
+}
+
+function comparisonSelection(
+  target: CompareTarget | null,
+  saved: readonly SavedBuild[],
+): { label: string; selection: BuildSelection } | null {
+  if (!target) return null
+  if (target.kind === 'starter') {
+    const preset = starterBuilds.find((item) => item.id === target.id)
+    if (!preset) return null
+    return { label: preset.label, selection: { ...preset.selection } }
+  }
+  const savedBuild = saved.find((item) => item.name === target.name)
+  if (!savedBuild) return null
+  return {
+    label: savedBuild.name,
+    selection: selectionFromSaved(savedBuild),
+  }
+}
+
+function formatComparedPrice(priceUsd: number | null): string {
+  if (priceUsd == null) return '—'
+  return formatUsd(priceUsd)
+}
+
+function CompareBuilds({
+  savedBuilds,
+  target,
+  comparison,
+  comparisonLabel,
+  onTargetChange,
+}: {
+  savedBuilds: readonly SavedBuild[]
+  target: CompareTarget | null
+  comparison: BuildComparison | null
+  comparisonLabel: string
+  onTargetChange: (target: CompareTarget | null) => void
+}) {
+  return (
+    <div className="compare-builds">
+      <label className="compare-with" htmlFor="compare-with">
+        Compare with...
+        <select
+          id="compare-with"
+          value={compareTargetValue(target)}
+          onChange={(event) => {
+            onTargetChange(parseCompareTarget(event.target.value))
+          }}
+        >
+          <option value="">None</option>
+          <optgroup label="Starter builds">
+            {starterBuilds.map((preset) => (
+              <option key={preset.id} value={`starter:${preset.id}`}>
+                {preset.label}
+              </option>
+            ))}
+          </optgroup>
+          {savedBuilds.length > 0 ? (
+            <optgroup label="Saved builds">
+              {savedBuilds.map((saved) => (
+                <option key={saved.name} value={`saved:${saved.name}`}>
+                  {saved.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+        </select>
+      </label>
+      {comparison ? (
+        <div className="compare-panel">
+          <p
+            className="compare-summary"
+            role="status"
+            aria-label={`Comparison with ${comparisonLabel}`}
+          >
+            {`${comparisonLabel}: ${formatUsd(comparison.comparisonTotalUsd)} · ${formatWattage(comparison.comparisonWattage)} · ${comparison.comparisonStatus.text}`}
+          </p>
+          <div className="compare-table-wrap">
+            <table className="compare-table">
+              <caption>
+                {`Current build compared with ${comparisonLabel}`}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Part</th>
+                  <th scope="col">Current build</th>
+                  <th scope="col">{comparisonLabel}</th>
+                  <th scope="col">Difference</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.rows.map((row) => (
+                  <tr
+                    key={row.slot}
+                    className={row.differs ? 'is-different' : undefined}
+                  >
+                    <th scope="row">
+                      {row.category}
+                      {row.differs ? (
+                        <span className="compare-differs">Differs</span>
+                      ) : null}
+                    </th>
+                    <td>
+                      <span className="compare-part">{row.currentName}</span>
+                      {row.currentName !== 'None' ? (
+                        <span className="compare-price">
+                          {formatComparedPrice(row.currentPriceUsd)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <span className="compare-part">{row.comparisonName}</span>
+                      {row.comparisonName !== 'None' ? (
+                        <span className="compare-price">
+                          {formatComparedPrice(row.comparisonPriceUsd)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="compare-delta">
+                      {row.priceDeltaUsd == null
+                        ? '—'
+                        : formatPriceDelta(row.priceDeltaUsd)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  <td>{formatUsd(comparison.currentTotalUsd)}</td>
+                  <td>{formatUsd(comparison.comparisonTotalUsd)}</td>
+                  <td className="compare-delta">
+                    {formatPriceDelta(comparison.priceDifferenceUsd)}
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Estimated wattage</th>
+                  <td>{formatWattage(comparison.currentWattage)}</td>
+                  <td>{formatWattage(comparison.comparisonWattage)}</td>
+                  <td className="compare-delta">
+                    {formatWattageDelta(comparison.wattageDifference)}
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Compatibility</th>
+                  <td>{comparison.currentStatus.text}</td>
+                  <td>{comparison.comparisonStatus.text}</td>
+                  <td className="compare-delta">
+                    {comparison.currentStatus.text ===
+                    comparison.comparisonStatus.text
+                      ? 'Same'
+                      : 'Differs'}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -1940,6 +2130,9 @@ export default function App() {
   const [savedBuildName, setSavedBuildName] = useState('')
   const [savedBuildNote, setSavedBuildNote] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [compareTarget, setCompareTarget] = useState<CompareTarget | null>(
+    null,
+  )
   const resetButtonRef = useRef<HTMLButtonElement>(null)
   const cpu = findPart(cpus, build.cpu)
   const motherboard = findPart(motherboards, build.motherboard)
@@ -2090,6 +2283,8 @@ export default function App() {
     { category: 'Power supply', part: psu },
     { category: 'Storage', part: drive },
   ]
+  const compared = comparisonSelection(compareTarget, savedBuilds)
+  const comparison = compared ? compareBuilds(build, compared.selection) : null
 
   useEffect(() => {
     if (!confirmingReset) return
@@ -2222,6 +2417,10 @@ export default function App() {
     setConfirmingReset(false)
     setSavedBuilds(deleteSavedBuild(saved.name))
     setSavedBuildNote(`Deleted ${saved.name}`)
+    setCompareTarget((current) => {
+      if (current?.kind === 'saved' && current.name === saved.name) return null
+      return current
+    })
   }
 
   function copyLink() {
@@ -2248,7 +2447,7 @@ export default function App() {
   }
 
   return (
-    <main className="page">
+    <main className={comparison ? 'page is-comparing' : 'page'}>
       <header className="masthead">
         <p className="eyebrow">Parts desk</p>
         <h1>PC Build Planner</h1>
@@ -2284,7 +2483,9 @@ export default function App() {
           slots still runs at the slower speed, that 2.5" and 3.5" drives
           fit the case's drive bays,
           and that the processor or a graphics card can drive a
-          display. A line at the top of the build counts any
+          display. Compare with... puts the current build beside a
+          starter build or a saved build, with the part, price, wattage,
+          and compatibility differences. A line at the top of the build counts any
           compatibility issues. A kit that is only faster than the supported
           memory speed stays a warning, and so does a load above 80% of the
           supply, a front USB-C port whose motherboard has no internal
@@ -2369,6 +2570,13 @@ export default function App() {
           onSave={saveCurrentBuild}
           onLoad={applySavedBuild}
           onDelete={removeSavedBuild}
+        />
+        <CompareBuilds
+          savedBuilds={savedBuilds}
+          target={compared ? compareTarget : null}
+          comparison={comparison}
+          comparisonLabel={compared?.label ?? ''}
+          onTargetChange={setCompareTarget}
         />
         <BuildSummary summary={summary} />
         <label className="hide-incompatible">
