@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, sharing the build with a link, saving and loading named builds in this browser, resetting it to an empty selection, and copying the parts as plain text.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, resetting it to an empty selection, and copying the parts as plain text.
 
 ## Scripts
 
@@ -97,6 +97,10 @@ CPU, motherboard, and memory each have an empty choice, so one of those can be c
 
 Saved builds sits under the starter builds. Type a name and save the current parts and optional budget in this browser. A blank name is not saved, and an empty build cannot be saved. Each saved build lists its name, how many parts it holds, and the total of those parts. Newest saves appear first. Load puts that selection and budget back into the planner and updates the share link, the same way a starter build does. Saving the same name again replaces the earlier build. Delete removes that saved build and leaves the planner as it is. The list is kept in `localStorage`. Empty, malformed, or unavailable storage is treated as no saved builds.
 
+## Compare builds
+
+Compare with... sits under the saved builds. Choose a curated starter build or a build saved in this browser to place it beside the current selection. None closes the comparison. The table lists every part slot for both builds, or None when a slot is empty, and marks a slot that differs. A priced slot shows the comparison price minus the current price. The total, the estimated system wattage, and the compatibility summary sit under those rows, with the same differences. Changing a part updates the current side and leaves the comparison build in place. Deleting the saved build that is being compared closes the comparison.
+
 ## Roadmap
 
 - [x] Vite + React + TypeScript app, with Vitest
@@ -140,6 +144,7 @@ Saved builds sits under the starter builds. Type a name and save the current par
 - [x] Curated starter builds
 - [x] Hide incompatible parts in the dropdowns
 - [x] Save and load named builds locally
+- [x] Compare the current build with a starter or saved build
 
 ## Note
 
