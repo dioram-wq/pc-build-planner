@@ -83,7 +83,7 @@ import {
   formatIncompatibleOption,
   type SelectedBuild,
 } from './partOption.ts'
-import { formatBuildAsText } from './partsList.ts'
+import { formatBuildAsMarkdown, formatBuildAsText } from './partsList.ts'
 import { starterBuilds, type StarterBuild } from './presets.ts'
 import { missingPartPrompt, resetBuild } from './resetBuild.ts'
 import {
@@ -2351,6 +2351,29 @@ export default function App() {
     )
   }
 
+  function copyMarkdownPartsList() {
+    const text = formatBuildAsMarkdown(priceSlots, summary.text, {
+      budgetUsd: sharedBudgetUsd(budgetInput),
+      estimatedWattage: cpu
+        ? checkPowerSupply(cpu, gpu, psu).estimatedDrawWatts
+        : null,
+    })
+    const writeText = navigator.clipboard?.writeText
+    if (!writeText) {
+      setCopyNote('Could not copy the Markdown parts list')
+      return
+    }
+
+    void writeText.call(navigator.clipboard, text).then(
+      () => {
+        setCopyNote('Copied')
+      },
+      () => {
+        setCopyNote('Could not copy the Markdown parts list')
+      },
+    )
+  }
+
   function updateBudget(value: string) {
     setCopyNote('')
     setSavedBuildNote('')
@@ -2513,7 +2536,9 @@ export default function App() {
           optional budget shows how much of it the build uses, what is left,
           or how far over it is. Copy
           parts list copies those parts, the total, and the build status as
-          plain text. Reset build clears every selected part and the optional
+          plain text. Copy as Markdown copies the same build as a Markdown
+          table, with the budget and estimated wattage when those apply. Reset
+          build clears every selected part and the optional
           budget after a confirmation. A named build can be saved in this
           browser and loaded later. The address bar keeps a link to this
           build, and an empty build stays empty when that link is opened again.
@@ -2526,6 +2551,13 @@ export default function App() {
           <div className="heading-actions">
             <button type="button" className="copy-link" onClick={copyPartsList}>
               Copy parts list
+            </button>
+            <button
+              type="button"
+              className="copy-link"
+              onClick={copyMarkdownPartsList}
+            >
+              Copy as Markdown
             </button>
             <button type="button" className="copy-link" onClick={copyLink}>
               Copy link
