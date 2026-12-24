@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, resetting it to an empty selection, and copying the parts as plain text.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, resetting it to an empty selection, and copying the parts as plain text or as a Markdown table.
 
 ## Scripts
 
@@ -87,9 +87,30 @@ Total: $1,131
 All checks pass
 ```
 
+Copy as Markdown writes the same selected parts as a Markdown table with the columns Type, Item, and Price. A selected part that does not carry a price is shown as — and left out of the total. A graphics card, cooler, case, power supply, or drive that was left empty is left off the table. A `|` in a part name is escaped so the table stays intact. Below the table, the total of the priced parts is listed, then the budget comparison when an optional budget is set, then the estimated wattage when a processor is selected, then the same build status line as the plain-text list. An empty build copies a short note, the $0 total, and "Pick a CPU and motherboard to start". The button copies that Markdown and shows Copied. If the clipboard is unavailable, or the copy is rejected, the planner says the Markdown parts list could not be copied.
+
+The starter build copies as Markdown:
+
+```
+| Type | Item | Price |
+| --- | --- | --- |
+| CPU | AMD Ryzen 5 7600 | $199 |
+| Motherboard | ASUS TUF Gaming B650-PLUS | $179 |
+| Memory | Corsair Vengeance 32GB DDR5-6000 | $109 |
+| Graphics card | NVIDIA GeForce RTX 4060 | $299 |
+| CPU cooler | Noctua NH-L12S | $70 |
+| Case | Fractal Design North | $140 |
+| Power supply | Corsair CX550 | $65 |
+| Storage | WD Black SN770 1TB | $70 |
+
+Total: $1,131
+Estimated wattage: 280W
+All checks pass
+```
+
 ## Reset
 
-Reset build clears every selected part and the optional budget. The planner asks for confirmation first. Cancel, or Escape, leaves the build as it was. Changing a part or the budget dismisses the confirmation without clearing anything. The address bar then points at that empty build, and opening the link later stays empty instead of loading the starter build. Copy parts list then writes the total as $0 and the line "Pick a CPU and motherboard to start".
+Reset build clears every selected part and the optional budget. The planner asks for confirmation first. Cancel, or Escape, leaves the build as it was. Changing a part or the budget dismisses the confirmation without clearing anything. The address bar then points at that empty build, and opening the link later stays empty instead of loading the starter build. Copy parts list then writes the total as $0 and the line "Pick a CPU and motherboard to start". Copy as Markdown then writes "No parts selected.", that same total, and that same status line.
 
 CPU, motherboard, and memory each have an empty choice, so one of those can be cleared without resetting the rest. That omission is kept on the shared link. A link that simply leaves the processor, motherboard, or memory out, and does not mark the build as empty, still fills the missing part from the starter build.
 
@@ -145,6 +166,7 @@ Compare with... sits under the saved builds. Choose a curated starter build or a
 - [x] Hide incompatible parts in the dropdowns
 - [x] Save and load named builds locally
 - [x] Compare the current build with a starter or saved build
+- [x] Copy the build as a Markdown table
 
 ## Note
 
