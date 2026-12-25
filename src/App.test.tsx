@@ -3237,6 +3237,281 @@ describe('App', () => {
     ).toBeNull()
     expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
   })
+
+  it('exports the current build as a pretty-printed JSON file', async () => {
+    const created: Blob[] = []
+    const createObjectURL = vi.fn((blob: Blob) => {
+      created.push(blob)
+      return 'blob:pc-build'
+    })
+    const revokeObjectURL = vi.fn()
+    const originalCreate = URL.createObjectURL
+    const originalRevoke = URL.revokeObjectURL
+    URL.createObjectURL = createObjectURL
+    URL.revokeObjectURL = revokeObjectURL
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+
+    try {
+      render(<App />)
+      fireEvent.change(screen.getByLabelText('Budget'), {
+        target: { value: '1500' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Export JSON' }))
+
+      expect(screen.getByText('Exported JSON')).toBeTruthy()
+      expect(click).toHaveBeenCalledOnce()
+      expect(created).toHaveLength(1)
+      const text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          resolve(typeof reader.result === 'string' ? reader.result : '')
+        }
+        reader.onerror = () => {
+          reject(reader.error ?? new Error('Could not read exported JSON'))
+        }
+        reader.readAsText(created[0])
+      })
+      expect(text.startsWith('{\n  "version": 1,')).toBe(true)
+      expect(JSON.parse(text)).toEqual({
+        version: 1,
+        selection: {
+          cpu: 'cpu-7600',
+          motherboard: 'board-b650',
+          memory: 'mem-ddr5-6000',
+          gpu: 'gpu-4060',
+          cooler: 'cooler-l12s',
+          case: 'case-north',
+          psu: 'psu-550',
+          storage: 'drive-sn770',
+        },
+        budgetUsd: 1500,
+      })
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:pc-build')
+    } finally {
+      URL.createObjectURL = originalCreate
+      URL.revokeObjectURL = originalRevoke
+      click.mockRestore()
+    }
+  })
+
+  it('imports a valid JSON build, budget, and share link', async () => {
+    render(<App />)
+
+    const file = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          selection: {
+            cpu: 'cpu-5800x',
+            motherboard: 'board-b550',
+            memory: 'mem-ddr4-3200',
+            gpu: 'gpu-4060',
+            cooler: 'cooler-pa120',
+            case: 'case-h510',
+            psu: 'psu-550',
+            storage: 'drive-sn770',
+          },
+          budgetUsd: 1000,
+        }),
+      ],
+      'office.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(screen.getByLabelText('JSON build file'), {
+      target: { files: [file] },
+    })
+
+    expect(await screen.findByText('Imported JSON')).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b550',
+    )
+    expect(screen.getByLabelText('Memory')).toHaveProperty(
+      'value',
+      'mem-ddr4-3200',
+    )
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(screen.getByLabelText('CPU cooler')).toHaveProperty(
+      'value',
+      'cooler-pa120',
+    )
+    expect(screen.getByLabelText('Case')).toHaveProperty('value', 'case-h510')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
+    expect(screen.getByText('Total $961')).toBeTruthy()
+    expect(window.location.search).toContain('c=cpu-5800x')
+    expect(window.location.search).toContain('budget=1000')
+  })
+
+  it('leaves the build alone when imported JSON is invalid', async () => {
+    render(<App />)
+
+    const file = new File(['{'], 'broken.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('JSON build file'), {
+      target: { files: [file] },
+    })
+
+    expect(await screen.findByText('This file is not valid JSON.')).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+  })
+
+  it('reports unknown part ids and keeps the current build', async () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '1500' },
+    })
+
+    const file = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          selection: {
+            cpu: 'cpu-missing',
+            motherboard: 'board-b650',
+            memory: 'mem-ddr5-6000',
+            gpu: 'gpu-4060',
+            cooler: 'cooler-l12s',
+            case: 'case-north',
+            psu: 'psu-550',
+            storage: 'drive-sn770',
+          },
+          budgetUsd: 900,
+        }),
+      ],
+      'unknown.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(screen.getByLabelText('JSON build file'), {
+      target: { files: [file] },
+    })
+
+    expect(
+      await screen.findByText('Unknown part ID: cpu-missing.'),
+    ).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+  })
+
+  it('imports a blank budget and rejects a budget that is not whole dollars', async () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '2000' },
+    })
+
+    const cleared = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          selection: {
+            cpu: 'cpu-7600',
+            motherboard: 'board-b650',
+            memory: 'mem-ddr5-6000',
+            gpu: 'gpu-4060',
+            cooler: 'cooler-l12s',
+            case: 'case-north',
+            psu: 'psu-550',
+            storage: 'drive-sn770',
+          },
+          budgetUsd: null,
+        }),
+      ],
+      'no-budget.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(screen.getByLabelText('JSON build file'), {
+      target: { files: [cleared] },
+    })
+
+    expect(await screen.findByText('Imported JSON')).toBeTruthy()
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+    expect(window.location.search).not.toContain('budget=')
+
+    const invalid = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          selection: {
+            cpu: 'cpu-5800x',
+            motherboard: 'board-b550',
+            memory: 'mem-ddr4-3200',
+            gpu: 'gpu-4060',
+            cooler: 'cooler-pa120',
+            case: 'case-h510',
+            psu: 'psu-550',
+            storage: 'drive-sn770',
+          },
+          budgetUsd: 12.5,
+        }),
+      ],
+      'bad-budget.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(screen.getByLabelText('JSON build file'), {
+      target: { files: [invalid] },
+    })
+
+    expect(
+      await screen.findByText('The budget must be a whole-dollar amount.'),
+    ).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+  })
+
+  it('replaces the JSON status when the link is copied', async () => {
+    const writeText = vi.fn<(href: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      render(<App />)
+      const file = new File(
+        [
+          JSON.stringify({
+            version: 1,
+            selection: {
+              cpu: 'cpu-5800x',
+              motherboard: 'board-b550',
+              memory: 'mem-ddr4-3200',
+              gpu: 'gpu-4060',
+              cooler: 'cooler-pa120',
+              case: 'case-h510',
+              psu: 'psu-550',
+              storage: 'drive-sn770',
+            },
+            budgetUsd: 1000,
+          }),
+        ],
+        'office.json',
+        { type: 'application/json' },
+      )
+      fireEvent.change(screen.getByLabelText('JSON build file'), {
+        target: { files: [file] },
+      })
+
+      expect(await screen.findByText('Imported JSON')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+
+      expect(await screen.findByText('Link copied')).toBeTruthy()
+      expect(screen.queryByText('Imported JSON')).toBeNull()
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
 })
 
 describe('PriceBreakdown', () => {
