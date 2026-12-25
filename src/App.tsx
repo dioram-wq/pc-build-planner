@@ -83,6 +83,7 @@ import {
   formatIncompatibleOption,
   type SelectedBuild,
 } from './partOption.ts'
+import { parseBuildJson, serializeBuildJson } from './buildJson.ts'
 import { formatBuildAsMarkdown, formatBuildAsText } from './partsList.ts'
 import { starterBuilds, type StarterBuild } from './presets.ts'
 import { missingPartPrompt, resetBuild } from './resetBuild.ts'
@@ -297,6 +298,34 @@ const defaultBuild: BuildSelection = {
   case: cases[0].id,
   psu: psus[0].id,
   storage: storage[0].id,
+}
+
+function downloadJsonFile(filename: string, contents: string) {
+  const blob = new Blob([contents], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.rel = 'noopener'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+function readFileText(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text()
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      resolve(typeof reader.result === 'string' ? reader.result : '')
+    }
+    reader.onerror = () => {
+      reject(reader.error ?? new Error('Could not read file'))
+    }
+    reader.readAsText(file)
+  })
 }
 
 function locationSource(): string {
@@ -2134,6 +2163,7 @@ export default function App() {
   const [budgetInput, setBudgetInput] = useState(budgetFromLocation)
   const [hideIncompatible, setHideIncompatible] = useState(false)
   const [copyNote, setCopyNote] = useState('')
+  const [jsonNote, setJsonNote] = useState('')
   const [savedBuilds, setSavedBuilds] = useState(listSavedBuilds)
   const [savedBuildName, setSavedBuildName] = useState('')
   const [savedBuildNote, setSavedBuildNote] = useState('')
@@ -2142,6 +2172,7 @@ export default function App() {
     null,
   )
   const resetButtonRef = useRef<HTMLButtonElement>(null)
+  const importInputRef = useRef<HTMLInputElement>(null)
   const cpu = findPart(cpus, build.cpu)
   const motherboard = findPart(motherboards, build.motherboard)
   const selectedMemory = findPart(memory, build.memory)
@@ -2325,6 +2356,7 @@ export default function App() {
 
   function update(slot: keyof BuildSelection, value: string) {
     setCopyNote('')
+    setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild((current) => {
@@ -2334,6 +2366,7 @@ export default function App() {
   }
 
   function copyPartsList() {
+    setJsonNote('')
     const text = formatBuildAsText(priceSlots, summary.text)
     const writeText = navigator.clipboard?.writeText
     if (!writeText) {
@@ -2352,6 +2385,7 @@ export default function App() {
   }
 
   function copyMarkdownPartsList() {
+    setJsonNote('')
     const text = formatBuildAsMarkdown(priceSlots, summary.text, {
       budgetUsd: sharedBudgetUsd(budgetInput),
       estimatedWattage: cpu
@@ -2376,6 +2410,7 @@ export default function App() {
 
   function updateBudget(value: string) {
     setCopyNote('')
+    setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
     setBudgetInput(value)
@@ -2383,6 +2418,7 @@ export default function App() {
 
   function askReset() {
     setCopyNote('')
+    setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(true)
   }
@@ -2395,6 +2431,7 @@ export default function App() {
   function applyReset() {
     const cleared = resetBuild()
     setCopyNote('')
+    setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild(cleared.selection)
@@ -2404,6 +2441,7 @@ export default function App() {
 
   function applyPreset(preset: StarterBuild) {
     setCopyNote('')
+    setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild({ ...preset.selection })
@@ -2412,6 +2450,7 @@ export default function App() {
 
   function applySavedBuild(saved: SavedBuild) {
     setCopyNote('')
+    setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
     setBuild(selectionFromSaved(saved))
@@ -2420,6 +2459,7 @@ export default function App() {
 
   function saveCurrentBuild() {
     setCopyNote('')
+    setJsonNote('')
     setConfirmingReset(false)
     const parsedBudget = parseBudgetUsd(budgetInput)
     const result = saveBuild(
@@ -2445,6 +2485,7 @@ export default function App() {
 
   function removeSavedBuild(saved: SavedBuild) {
     setCopyNote('')
+    setJsonNote('')
     setConfirmingReset(false)
     setSavedBuilds(deleteSavedBuild(saved.name))
     setSavedBuildNote(`Deleted ${saved.name}`)
@@ -2455,6 +2496,7 @@ export default function App() {
   }
 
   function copyLink() {
+    setJsonNote('')
     const encoded = encodePlannerQuery(build, sharedBudgetUsd(budgetInput))
     const url = new URL(window.location.href)
     url.search = encoded
@@ -2475,6 +2517,48 @@ export default function App() {
         setCopyNote('Could not copy the link')
       },
     )
+  }
+
+  function exportBuildJson() {
+    setCopyNote('')
+    setSavedBuildNote('')
+    setConfirmingReset(false)
+    try {
+      downloadJsonFile(
+        'pc-build.json',
+        serializeBuildJson(build, sharedBudgetUsd(budgetInput)),
+      )
+      setJsonNote('Exported JSON')
+    } catch {
+      setJsonNote('Could not export this build as JSON.')
+    }
+  }
+
+  async function importBuildJson(file: File | undefined) {
+    setCopyNote('')
+    setSavedBuildNote('')
+    setConfirmingReset(false)
+    if (!file) {
+      setJsonNote('')
+      return
+    }
+
+    try {
+      const text = await readFileText(file)
+      const result = parseBuildJson(text, buildCatalog)
+      if (!result.ok) {
+        setJsonNote(result.error)
+        return
+      }
+
+      setBuild(result.selection)
+      setBudgetInput(result.budgetUsd == null ? '' : String(result.budgetUsd))
+      setJsonNote('Imported JSON')
+    } catch {
+      setJsonNote('Could not read that JSON file.')
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = ''
+    }
   }
 
   return (
@@ -2537,7 +2621,9 @@ export default function App() {
           or how far over it is. Copy
           parts list copies those parts, the total, and the build status as
           plain text. Copy as Markdown copies the same build as a Markdown
-          table, with the budget and estimated wattage when those apply. Reset
+          table, with the budget and estimated wattage when those apply. Export
+          JSON downloads the current parts and optional budget, and Import
+          JSON loads a chosen file back into the planner. Reset
           build clears every selected part and the optional
           budget after a confirmation. A named build can be saved in this
           browser and loaded later. The address bar keeps a link to this
@@ -2564,6 +2650,32 @@ export default function App() {
             </button>
             <button
               type="button"
+              className="copy-link"
+              onClick={exportBuildJson}
+            >
+              Export JSON
+            </button>
+            <button
+              type="button"
+              className="copy-link"
+              onClick={() => {
+                importInputRef.current?.click()
+              }}
+            >
+              Import JSON
+            </button>
+            <input
+              ref={importInputRef}
+              className="visually-hidden"
+              type="file"
+              accept="application/json,.json"
+              aria-label="JSON build file"
+              onChange={(event) => {
+                void importBuildJson(event.target.files?.[0])
+              }}
+            />
+            <button
+              type="button"
               className="copy-link reset-build"
               ref={resetButtonRef}
               aria-expanded={confirmingReset}
@@ -2577,6 +2689,11 @@ export default function App() {
         {copyNote ? (
           <p className="copy-note" role="status">
             {copyNote}
+          </p>
+        ) : null}
+        {jsonNote ? (
+          <p className="copy-note" role="status">
+            {jsonNote}
           </p>
         ) : null}
         {confirmingReset ? (
