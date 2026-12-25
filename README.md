@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, resetting it to an empty selection, and copying the parts as plain text or as a Markdown table.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, and copying the parts as plain text or as a Markdown table.
 
 ## Scripts
 
@@ -118,6 +118,10 @@ CPU, motherboard, and memory each have an empty choice, so one of those can be c
 
 Saved builds sits under the starter builds. Type a name and save the current parts and optional budget in this browser. A blank name is not saved, and an empty build cannot be saved. Each saved build lists its name, how many parts it holds, and the total of those parts. Newest saves appear first. Load puts that selection and budget back into the planner and updates the share link, the same way a starter build does. Saving the same name again replaces the earlier build. Delete removes that saved build and leaves the planner as it is. The list is kept in `localStorage`. Empty, malformed, or unavailable storage is treated as no saved builds.
 
+## JSON file
+
+Export JSON downloads the current part IDs and optional budget as `pc-build.json`. The file is pretty-printed and includes `version: 1`. A blank budget is stored as `null`. Import JSON reads a chosen `.json` file, checks the part IDs against the sample catalog, and loads a valid build into the planner, including the budget. The share link updates the same way a saved build does. Invalid JSON, an unexpected shape, an unsupported version, an unknown part ID, or a budget that is not a whole-dollar amount leaves the current build as it is and shows a short error. Empty slots in a valid file stay empty.
+
 ## Compare builds
 
 Compare with... sits under the saved builds. Choose a curated starter build or a build saved in this browser to place it beside the current selection. None closes the comparison. The table lists every part slot for both builds, or None when a slot is empty, and marks a slot that differs. A priced slot shows the comparison price minus the current price. The total, the estimated system wattage, and the compatibility summary sit under those rows, with the same differences. Changing a part updates the current side and leaves the comparison build in place. Deleting the saved build that is being compared closes the comparison.
@@ -167,6 +171,7 @@ Compare with... sits under the saved builds. Choose a curated starter build or a
 - [x] Save and load named builds locally
 - [x] Compare the current build with a starter or saved build
 - [x] Copy the build as a Markdown table
+- [x] Export and import a build as a JSON file
 
 ## Note
 
