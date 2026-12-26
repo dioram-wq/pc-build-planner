@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, and copying the parts as plain text or as a Markdown table.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, and copying the parts as plain text or as a Markdown table.
 
 ## Scripts
 
@@ -16,6 +16,8 @@ npm run build  # typecheck and production build
 Node.js 22 and npm 11 install cleanly. npm 10 can fail while resolving Vitest's optional peer dependencies.
 
 ## Compatibility
+
+The planner currently checks twenty-six rules. Compatibility sits under the price total, with All and Issues & warnings. All is selected first and lists every check, including passing lines and checks that still need a part. Issues & warnings keeps conflicts and warnings, and hides passing and missing lines. Each button shows how many checks that mode lists. When Issues & warnings hides every line, the planner says "No compatibility issues or warnings for the current build."
 
 The planner currently checks twenty-six rules:
 
@@ -172,6 +174,7 @@ Compare with... sits under the saved builds. Choose a curated starter build or a
 - [x] Compare the current build with a starter or saved build
 - [x] Copy the build as a Markdown table
 - [x] Export and import a build as a JSON file
+- [x] Filter compatibility checks to issues and warnings
 
 ## Note
 
