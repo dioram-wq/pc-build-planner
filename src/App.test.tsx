@@ -5158,6 +5158,106 @@ describe('PriceBreakdown', () => {
       }),
     ).toBeNull()
   })
+
+  it('filters compatibility checks to issues and warnings and restores the full list', () => {
+    render(<App />)
+
+    const all = screen.getByRole('button', { name: 'All (26)' })
+    const attention = screen.getByRole('button', {
+      name: 'Issues & warnings (2)',
+    })
+    expect(all).toHaveProperty('ariaPressed', 'true')
+    expect(attention).toHaveProperty('ariaPressed', 'false')
+    expect(screen.getByText('Compatible. Both parts use AM5.')).toBeTruthy()
+    expect(screen.getByText('Faster than supported.')).toBeTruthy()
+    expect(screen.getByText('CPU power connector left empty.')).toBeTruthy()
+    expect(
+      screen.queryByText(
+        'No compatibility issues or warnings for the current build.',
+      ),
+    ).toBeNull()
+
+    fireEvent.click(attention)
+
+    expect(all).toHaveProperty('ariaPressed', 'false')
+    expect(attention).toHaveProperty('ariaPressed', 'true')
+    expect(screen.queryByText('Compatible. Both parts use AM5.')).toBeNull()
+    expect(screen.queryByText('Compatible. Both parts use DDR5.')).toBeNull()
+    expect(screen.getByText('Faster than supported.')).toBeTruthy()
+    expect(screen.getByText('CPU power connector left empty.')).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.click(all)
+
+    expect(all).toHaveProperty('ariaPressed', 'true')
+    expect(screen.getByText('Compatible. Both parts use AM5.')).toBeTruthy()
+    expect(screen.getByText('Faster than supported.')).toBeTruthy()
+  })
+
+  it('updates compatibility filter counts and shows issues beside warnings', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Issues & warnings (2)' }))
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+
+    expect(
+      screen.getByRole('button', { name: /Issues & warnings \([1-9]/ }),
+    ).toBeTruthy()
+    expect(screen.getByText('Incompatible.')).toBeTruthy()
+    expect(screen.queryByText('Compatible. Both parts use AM5.')).toBeNull()
+    expect(
+      screen.getByRole('status', { name: /Build status: \d+ compatibility/ }),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'All (26)' }))
+    expect(screen.getByText('Incompatible.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'AMD Ryzen 7 5800X (AM4) does not fit ASUS TUF Gaming B650-PLUS (AM5).',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('shows an empty state when attention mode has no issues or warnings', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /High-End 4K/ }))
+    fireEvent.change(screen.getByLabelText('Memory'), {
+      target: { value: 'mem-ddr5-5600' },
+    })
+
+    expect(screen.getByRole('button', { name: 'All (26)' })).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Issues & warnings (0)' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('status', { name: 'Build status: All checks pass' }),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Issues & warnings (0)' }))
+
+    expect(
+      screen.getByText(
+        'No compatibility issues or warnings for the current build.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Compatible. Both parts use LGA1851.')).toBeNull()
+    expect(screen.queryByText('Faster than supported.')).toBeNull()
+    expect(screen.queryByText('Liquid cooler.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'All (26)' }))
+    expect(
+      screen.queryByText(
+        'No compatibility issues or warnings for the current build.',
+      ),
+    ).toBeNull()
+    expect(screen.getByText('Compatible. Both parts use LGA1851.')).toBeTruthy()
+    expect(screen.getByText('Liquid cooler.')).toBeTruthy()
+  })
 })
 
 function optionCount(label: string): number {
