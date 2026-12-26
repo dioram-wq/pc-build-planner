@@ -4,6 +4,18 @@ import {
   type BuildStatusSummary,
 } from './buildStatus.ts'
 import {
+  checkMatchesFilter,
+  classifyCompatibilityChecks,
+  countCompatibilityChecks,
+  defaultCheckFilter,
+  emptyAttentionMessage,
+  filterCompatibilityChecks,
+  formatCheckFilterLabel,
+  type CheckFilterMode,
+  type CompatibilityCheckId,
+  type CompatibilityCheckItem,
+} from './checkFilter.ts'
+import {
   compareBuilds,
   formatPriceDelta,
   formatWattage,
@@ -777,6 +789,69 @@ function StarterBuilds({
       </div>
     </div>
   )
+}
+
+function CheckFilter({
+  mode,
+  items,
+  onModeChange,
+}: {
+  mode: CheckFilterMode
+  items: readonly CompatibilityCheckItem[]
+  onModeChange: (mode: CheckFilterMode) => void
+}) {
+  const counts = countCompatibilityChecks(items)
+  const modes: readonly CheckFilterMode[] = ['all', 'attention']
+
+  return (
+    <div className="check-filter">
+      <p id="check-filter-label" className="check-filter-label">
+        Compatibility
+      </p>
+      <div
+        className="check-filter-list"
+        role="group"
+        aria-labelledby="check-filter-label"
+      >
+        {modes.map((option) => {
+          const pressed = option === mode
+          return (
+            <button
+              key={option}
+              type="button"
+              className={
+                pressed
+                  ? 'check-filter-option is-selected'
+                  : 'check-filter-option'
+              }
+              aria-pressed={pressed}
+              onClick={() => {
+                onModeChange(option)
+              }}
+            >
+              {formatCheckFilterLabel(option, counts)}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function FilteredCheck({
+  id,
+  items,
+  mode,
+  children,
+}: {
+  id: CompatibilityCheckId
+  items: readonly CompatibilityCheckItem[]
+  mode: CheckFilterMode
+  children: ReactNode
+}) {
+  const item = items.find((entry) => entry.id === id)
+  if (!item || !checkMatchesFilter(item.tone, mode)) return null
+  return children
 }
 
 function BuildSummary({ summary }: { summary: BuildStatusSummary }) {
@@ -2171,6 +2246,9 @@ export default function App() {
   const [compareTarget, setCompareTarget] = useState<CompareTarget | null>(
     null,
   )
+  const [checkFilter, setCheckFilter] = useState<CheckFilterMode>(
+    defaultCheckFilter,
+  )
   const resetButtonRef = useRef<HTMLButtonElement>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
   const cpu = findPart(cpus, build.cpu)
@@ -2195,59 +2273,64 @@ export default function App() {
     psu,
     storage: drive,
   }
-  const summary = buildStatusSummary(
-    { cpu, motherboard },
-    {
-      socket:
-        cpu && motherboard ? checkCpuSocket(cpu, motherboard) : null,
-      chipset:
-        cpu && motherboard ? checkChipsetSupport(cpu, motherboard) : null,
-      memory:
-        selectedMemory && motherboard
-          ? checkMemoryType(selectedMemory, motherboard)
-          : null,
-      memoryCapacity:
-        selectedMemory && motherboard
-          ? checkMemoryCapacity(selectedMemory, motherboard)
-          : null,
-      memorySpeed:
-        selectedMemory && motherboard && cpu
-          ? checkMemorySpeed(selectedMemory, motherboard, cpu)
-          : null,
-      power: cpu ? checkPowerSupply(cpu, gpu, psu) : null,
-      clearance: checkCaseClearance(pcCase, gpu, cooler),
-      gpuSlotWidth: checkGpuSlotWidth(gpu, pcCase),
-      storage:
-        motherboard != null
-          ? checkStorageInterface(drive, motherboard)
-          : null,
-      sataPorts:
-        motherboard != null
-          ? checkSataPorts(drive ? [drive] : [], motherboard)
-          : null,
-      driveBays: checkDriveBays(drive ? [drive] : [], pcCase),
-      formFactor:
-        motherboard != null
-          ? checkMotherboardFormFactor(motherboard, pcCase)
-          : null,
-      coolerSocket: cpu ? checkCoolerSocket(cooler, cpu) : null,
-      coolerTdp: cpu ? checkCoolerTdp(cooler, cpu) : null,
-      gpuConnectors: checkGpuPowerConnectors(gpu, psu),
-      psuFormFactor: checkPsuFormFactor(psu, pcCase),
-      psuLength: checkPsuLength(psu, pcCase),
-      radiator: checkRadiatorSize(cooler, pcCase),
-      displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
-      frontUsbC: checkFrontUsbC(motherboard, pcCase),
-      frontUsbA: checkFrontUsbA(motherboard, pcCase),
-      nvmePcie:
-        motherboard != null ? checkNvmePcie(drive, motherboard) : null,
-      gpuPcie:
-        motherboard != null ? checkGpuPcie(gpu, motherboard) : null,
-      fanHeaders: checkFanHeaders(motherboard, pcCase),
-      ramClearance: checkRamClearance(selectedMemory, cooler),
-      cpuPower: checkCpuPowerConnectors(motherboard, psu),
-    },
-  )
+  const checks = {
+    socket: cpu && motherboard ? checkCpuSocket(cpu, motherboard) : null,
+    chipset:
+      cpu && motherboard ? checkChipsetSupport(cpu, motherboard) : null,
+    memory:
+      selectedMemory && motherboard
+        ? checkMemoryType(selectedMemory, motherboard)
+        : null,
+    memoryCapacity:
+      selectedMemory && motherboard
+        ? checkMemoryCapacity(selectedMemory, motherboard)
+        : null,
+    memorySpeed:
+      selectedMemory && motherboard && cpu
+        ? checkMemorySpeed(selectedMemory, motherboard, cpu)
+        : null,
+    power: cpu ? checkPowerSupply(cpu, gpu, psu) : null,
+    clearance: checkCaseClearance(pcCase, gpu, cooler),
+    gpuSlotWidth: checkGpuSlotWidth(gpu, pcCase),
+    storage:
+      motherboard != null ? checkStorageInterface(drive, motherboard) : null,
+    sataPorts:
+      motherboard != null
+        ? checkSataPorts(drive ? [drive] : [], motherboard)
+        : null,
+    driveBays: checkDriveBays(drive ? [drive] : [], pcCase),
+    formFactor:
+      motherboard != null
+        ? checkMotherboardFormFactor(motherboard, pcCase)
+        : null,
+    coolerSocket: cpu ? checkCoolerSocket(cooler, cpu) : null,
+    coolerTdp: cpu ? checkCoolerTdp(cooler, cpu) : null,
+    gpuConnectors: checkGpuPowerConnectors(gpu, psu),
+    psuFormFactor: checkPsuFormFactor(psu, pcCase),
+    psuLength: checkPsuLength(psu, pcCase),
+    radiator: checkRadiatorSize(cooler, pcCase),
+    displayOutput: cpu ? checkDisplayOutput(cpu, gpu) : null,
+    frontUsbC: checkFrontUsbC(motherboard, pcCase),
+    frontUsbA: checkFrontUsbA(motherboard, pcCase),
+    nvmePcie: motherboard != null ? checkNvmePcie(drive, motherboard) : null,
+    gpuPcie: motherboard != null ? checkGpuPcie(gpu, motherboard) : null,
+    fanHeaders: checkFanHeaders(motherboard, pcCase),
+    ramClearance: checkRamClearance(selectedMemory, cooler),
+    cpuPower: checkCpuPowerConnectors(motherboard, psu),
+  }
+  const summary = buildStatusSummary({ cpu, motherboard }, checks)
+  const checkItems = classifyCompatibilityChecks({
+    ...checks,
+    powerLoad: checks.power
+      ? psuLoadIndicator(
+          checks.power.estimatedDrawWatts,
+          psu ? psu.wattage : null,
+        )
+      : null,
+    caseSelected: pcCase != null,
+    driveSelected: drive != null,
+  })
+  const visibleChecks = filterCompatibilityChecks(checkItems, checkFilter)
   const socketPrompt = missingPartPrompt(
     [
       { name: 'CPU', selected: cpu != null },
@@ -2977,94 +3060,160 @@ export default function App() {
           budgetInput={budgetInput}
           onBudgetChange={updateBudget}
         />
-        {checkedOrMissing(
-          socketPrompt,
-          cpu && motherboard ? { cpu, motherboard } : null,
-          (parts) => (
-            <SocketStatus cpu={parts.cpu} motherboard={parts.motherboard} />
-          ),
-        )}
-        {checkedOrMissing(
-          chipsetPrompt,
-          cpu && motherboard ? { cpu, motherboard } : null,
-          (parts) => (
-            <ChipsetStatus cpu={parts.cpu} motherboard={parts.motherboard} />
-          ),
-        )}
-        {checkedOrMissing(coolerSocketPrompt, cpu, (part) => (
-          <CoolerSocketStatus cooler={cooler} cpu={part} />
-        ))}
-        {checkedOrMissing(coolerTdpPrompt, cpu, (part) => (
-          <CoolerTdpStatus cooler={cooler} cpu={part} />
-        ))}
-        {checkedOrMissing(
-          memoryTypePrompt,
-          selectedMemory && motherboard
-            ? { memory: selectedMemory, motherboard }
-            : null,
-          (parts) => (
-            <MemoryStatus
-              memory={parts.memory}
-              motherboard={parts.motherboard}
-            />
-          ),
-        )}
-        {checkedOrMissing(
-          memoryCapacityPrompt,
-          selectedMemory && motherboard
-            ? { memory: selectedMemory, motherboard }
-            : null,
-          (parts) => (
-            <MemoryCapacityStatus
-              memory={parts.memory}
-              motherboard={parts.motherboard}
-            />
-          ),
-        )}
-        {checkedOrMissing(
-          memorySpeedPrompt,
-          selectedMemory && motherboard && cpu
-            ? { memory: selectedMemory, motherboard, cpu }
-            : null,
-          (parts) => (
-            <MemorySpeedStatus
-              memory={parts.memory}
-              motherboard={parts.motherboard}
-              cpu={parts.cpu}
-            />
-          ),
-        )}
-        <RamClearanceStatus memory={selectedMemory} cooler={cooler} />
-        {checkedOrMissing(powerPrompt, cpu, (part) => (
-          <PowerSupplyStatus cpu={part} gpu={gpu} psu={psu} />
-        ))}
-        <GpuConnectorStatus gpu={gpu} psu={psu} />
-        <CpuPowerStatus motherboard={motherboard} psu={psu} />
-        {checkedOrMissing(displayPrompt, cpu, (part) => (
-          <DisplayOutputStatus cpu={part} gpu={gpu} />
-        ))}
-        {checkedOrMissing(formFactorPrompt, motherboard, (part) => (
-          <FormFactorStatus motherboard={part} pcCase={pcCase} />
-        ))}
-        <FrontUsbCStatus motherboard={motherboard} pcCase={pcCase} />
-        <FrontUsbAStatus motherboard={motherboard} pcCase={pcCase} />
-        <FanHeaderStatus motherboard={motherboard} pcCase={pcCase} />
-        <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
-        <PsuLengthStatus psu={psu} pcCase={pcCase} />
-        <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
-        <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
-        {checkedOrMissing(gpuPciePrompt, motherboard, (part) => (
-          <GpuPcieStatus gpu={gpu} motherboard={part} />
-        ))}
-        <RadiatorStatus cooler={cooler} pcCase={pcCase} />
-        {checkedOrMissing(storagePrompt, motherboard, (part) => (
+        <CheckFilter
+          mode={checkFilter}
+          items={checkItems}
+          onModeChange={setCheckFilter}
+        />
+        {checkFilter === 'attention' && visibleChecks.length === 0 ? (
+          <p className="check-filter-empty" role="status">
+            {emptyAttentionMessage}
+          </p>
+        ) : null}
+        <FilteredCheck id="socket" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(
+            socketPrompt,
+            cpu && motherboard ? { cpu, motherboard } : null,
+            (parts) => (
+              <SocketStatus cpu={parts.cpu} motherboard={parts.motherboard} />
+            ),
+          )}
+        </FilteredCheck>
+        <FilteredCheck id="chipset" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(
+            chipsetPrompt,
+            cpu && motherboard ? { cpu, motherboard } : null,
+            (parts) => (
+              <ChipsetStatus cpu={parts.cpu} motherboard={parts.motherboard} />
+            ),
+          )}
+        </FilteredCheck>
+        <FilteredCheck id="coolerSocket" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(coolerSocketPrompt, cpu, (part) => (
+            <CoolerSocketStatus cooler={cooler} cpu={part} />
+          ))}
+        </FilteredCheck>
+        <FilteredCheck id="coolerTdp" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(coolerTdpPrompt, cpu, (part) => (
+            <CoolerTdpStatus cooler={cooler} cpu={part} />
+          ))}
+        </FilteredCheck>
+        <FilteredCheck id="memory" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(
+            memoryTypePrompt,
+            selectedMemory && motherboard
+              ? { memory: selectedMemory, motherboard }
+              : null,
+            (parts) => (
+              <MemoryStatus
+                memory={parts.memory}
+                motherboard={parts.motherboard}
+              />
+            ),
+          )}
+        </FilteredCheck>
+        <FilteredCheck id="memoryCapacity" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(
+            memoryCapacityPrompt,
+            selectedMemory && motherboard
+              ? { memory: selectedMemory, motherboard }
+              : null,
+            (parts) => (
+              <MemoryCapacityStatus
+                memory={parts.memory}
+                motherboard={parts.motherboard}
+              />
+            ),
+          )}
+        </FilteredCheck>
+        <FilteredCheck id="memorySpeed" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(
+            memorySpeedPrompt,
+            selectedMemory && motherboard && cpu
+              ? { memory: selectedMemory, motherboard, cpu }
+              : null,
+            (parts) => (
+              <MemorySpeedStatus
+                memory={parts.memory}
+                motherboard={parts.motherboard}
+                cpu={parts.cpu}
+              />
+            ),
+          )}
+        </FilteredCheck>
+        <FilteredCheck id="ramClearance" items={checkItems} mode={checkFilter}>
+          <RamClearanceStatus memory={selectedMemory} cooler={cooler} />
+        </FilteredCheck>
+        <FilteredCheck id="power" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(powerPrompt, cpu, (part) => (
+            <PowerSupplyStatus cpu={part} gpu={gpu} psu={psu} />
+          ))}
+        </FilteredCheck>
+        <FilteredCheck id="gpuConnectors" items={checkItems} mode={checkFilter}>
+          <GpuConnectorStatus gpu={gpu} psu={psu} />
+        </FilteredCheck>
+        <FilteredCheck id="cpuPower" items={checkItems} mode={checkFilter}>
+          <CpuPowerStatus motherboard={motherboard} psu={psu} />
+        </FilteredCheck>
+        <FilteredCheck id="displayOutput" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(displayPrompt, cpu, (part) => (
+            <DisplayOutputStatus cpu={part} gpu={gpu} />
+          ))}
+        </FilteredCheck>
+        <FilteredCheck id="formFactor" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(formFactorPrompt, motherboard, (part) => (
+            <FormFactorStatus motherboard={part} pcCase={pcCase} />
+          ))}
+        </FilteredCheck>
+        <FilteredCheck id="frontUsbC" items={checkItems} mode={checkFilter}>
+          <FrontUsbCStatus motherboard={motherboard} pcCase={pcCase} />
+        </FilteredCheck>
+        <FilteredCheck id="frontUsbA" items={checkItems} mode={checkFilter}>
+          <FrontUsbAStatus motherboard={motherboard} pcCase={pcCase} />
+        </FilteredCheck>
+        <FilteredCheck id="fanHeaders" items={checkItems} mode={checkFilter}>
+          <FanHeaderStatus motherboard={motherboard} pcCase={pcCase} />
+        </FilteredCheck>
+        <FilteredCheck id="psuFormFactor" items={checkItems} mode={checkFilter}>
+          <PsuFormFactorStatus psu={psu} pcCase={pcCase} />
+        </FilteredCheck>
+        <FilteredCheck id="psuLength" items={checkItems} mode={checkFilter}>
+          <PsuLengthStatus psu={psu} pcCase={pcCase} />
+        </FilteredCheck>
+        <FilteredCheck id="clearance" items={checkItems} mode={checkFilter}>
+          <ClearanceStatus pcCase={pcCase} gpu={gpu} cooler={cooler} />
+        </FilteredCheck>
+        <FilteredCheck id="gpuSlotWidth" items={checkItems} mode={checkFilter}>
+          <GpuSlotWidthStatus gpu={gpu} pcCase={pcCase} />
+        </FilteredCheck>
+        <FilteredCheck id="gpuPcie" items={checkItems} mode={checkFilter}>
+          {checkedOrMissing(gpuPciePrompt, motherboard, (part) => (
+            <GpuPcieStatus gpu={gpu} motherboard={part} />
+          ))}
+        </FilteredCheck>
+        <FilteredCheck id="radiator" items={checkItems} mode={checkFilter}>
+          <RadiatorStatus cooler={cooler} pcCase={pcCase} />
+        </FilteredCheck>
+        {storagePrompt || !motherboard ? (
+          checkFilter === 'all' ? (
+            checkedOrMissing(storagePrompt, motherboard, () => null)
+          ) : null
+        ) : (
           <>
-            <StorageStatus drive={drive} motherboard={part} />
-            <SataPortStatus drive={drive} motherboard={part} />
-            <NvmePcieStatus drive={drive} motherboard={part} />
+            <FilteredCheck id="storage" items={checkItems} mode={checkFilter}>
+              <StorageStatus drive={drive} motherboard={motherboard} />
+            </FilteredCheck>
+            <FilteredCheck id="sataPorts" items={checkItems} mode={checkFilter}>
+              <SataPortStatus drive={drive} motherboard={motherboard} />
+            </FilteredCheck>
+            <FilteredCheck id="nvmePcie" items={checkItems} mode={checkFilter}>
+              <NvmePcieStatus drive={drive} motherboard={motherboard} />
+            </FilteredCheck>
           </>
-        ))}
-        <DriveBayStatus drive={drive} pcCase={pcCase} />
+        )}
+        <FilteredCheck id="driveBays" items={checkItems} mode={checkFilter}>
+          <DriveBayStatus drive={drive} pcCase={pcCase} />
+        </FilteredCheck>
       </section>
     </main>
   )

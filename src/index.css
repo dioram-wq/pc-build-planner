@@ -388,6 +388,61 @@ option.incompatible {
   font-weight: 600;
 }
 
+.check-filter {
+  margin: 1rem 0 0;
+}
+
+.check-filter-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.check-filter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.check-filter-option {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1c1915;
+  background: #fff;
+  border: 1px solid #d6cec2;
+  border-radius: 8px;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+
+.check-filter-option:hover {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.check-filter-option:focus-visible {
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+
+.check-filter-option.is-selected {
+  color: #9a3412;
+  background: #fff7ed;
+  border-color: #9a3412;
+}
+
+.check-filter-empty {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.85rem;
+  background: #e7f6ec;
+  color: #145c32;
+  border-radius: 8px;
+}
+
 .starter-builds {
   margin: 0 0 1rem;
 }
