@@ -714,6 +714,11 @@ describe('App', () => {
         .className,
     ).toContain('missing')
     expect(
+      screen.getByText(
+        'Recommended minimum: 350W (280W estimated draw plus 25% headroom).',
+      ).className,
+    ).toContain('hint')
+    expect(
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
   })
@@ -728,6 +733,11 @@ describe('App', () => {
     ).toBeTruthy()
     const load = screen.getByText('Estimated load: 51% of 550 W.')
     expect(load.className).toContain('ok')
+    expect(
+      screen.getByText(
+        'Recommended minimum: 350W (280W estimated draw plus 25% headroom).',
+      ).className,
+    ).toContain('hint')
     expect(
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
@@ -747,6 +757,11 @@ describe('App', () => {
     expect(screen.getByText('Estimated load: 62% of 1000 W.').className).toContain(
       'ok',
     )
+    expect(
+      screen.getByText(
+        'Recommended minimum: 769W (615W estimated draw plus 25% headroom).',
+      ).className,
+    ).toContain('hint')
     expect(
       screen.getByRole('option', {
         name: 'be quiet! Straight Power 12 · 1000W · ATX · 160mm · 4x 8-pin, 1x 12VHPWR · 2x 4+4-pin EPS · $180',
@@ -775,6 +790,11 @@ describe('App', () => {
     )
     expect(warning.className).toContain('warn')
     expect(warning.className).not.toContain('bad')
+    expect(
+      screen.getByText(
+        'Recommended minimum: 769W (615W estimated draw plus 25% headroom).',
+      ).className,
+    ).toContain('hint')
     expect(
       screen.getByRole('status', { name: 'Build status: All checks pass' }),
     ).toBeTruthy()
@@ -806,6 +826,31 @@ describe('App', () => {
     ).toBeTruthy()
   })
 
+  it('shows the recommended minimum wattage next to the PSU load', () => {
+    render(<App />)
+
+    const hint = screen.getByText(
+      'Recommended minimum: 350W (280W estimated draw plus 25% headroom).',
+    )
+    expect(hint.className).toContain('hint')
+    expect(screen.getByText('Estimated load: 51% of 550 W.')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: '' },
+    })
+    expect(
+      screen.getByText(
+        'Recommended minimum: 207W (165W estimated draw plus 25% headroom).',
+      ),
+    ).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('CPU'), { target: { value: '' } })
+    expect(screen.queryByText(/Recommended minimum:/)).toBeNull()
+    expect(
+      screen.getByText('Select a CPU to check the power supply.'),
+    ).toBeTruthy()
+  })
+
   it('recalculates the load when the graphics card is cleared', () => {
     render(<App />)
 
@@ -821,6 +866,11 @@ describe('App', () => {
     expect(screen.getByText('Estimated load: 30% of 550 W.').className).toContain(
       'ok',
     )
+    expect(
+      screen.getByText(
+        'Recommended minimum: 207W (165W estimated draw plus 25% headroom).',
+      ).className,
+    ).toContain('hint')
   })
 
   it('drops graphics card power when the build uses integrated graphics', () => {
@@ -5248,6 +5298,7 @@ describe('PriceBreakdown', () => {
     expect(screen.queryByText('Compatible. Both parts use LGA1851.')).toBeNull()
     expect(screen.queryByText('Faster than supported.')).toBeNull()
     expect(screen.queryByText('Liquid cooler.')).toBeNull()
+    expect(screen.queryByText(/Recommended minimum:/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'All (26)' }))
     expect(

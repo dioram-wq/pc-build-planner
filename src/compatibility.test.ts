@@ -27,6 +27,8 @@ import {
   checkPsuLength,
   PSU_HIGH_LOAD_PERCENT,
   psuLoadIndicator,
+  psuRecommendationHint,
+  recommendedPsuWatts,
   checkRadiatorSize,
   checkSataPorts,
   checkStorageInterface,
@@ -1608,6 +1610,65 @@ describe('psuLoadIndicator', () => {
 
     expect(psuLoadIndicator(Number.NaN, 0)).toEqual(bothUnavailable)
     expect(psuLoadIndicator(null, Number.NaN)).toEqual(bothUnavailable)
+  })
+})
+
+describe('psuRecommendationHint', () => {
+  it('rounds the estimated draw plus 25% headroom up to a whole watt', () => {
+    expect(recommendedPsuWatts(280)).toBe(350)
+    expect(recommendedPsuWatts(165)).toBe(207)
+    expect(recommendedPsuWatts(615)).toBe(769)
+    expect(recommendedPsuWatts(0)).toBe(0)
+  })
+
+  it('shows the recommended minimum beside the estimated draw', () => {
+    expect(psuRecommendationHint(280)).toEqual({
+      status: 'ok',
+      recommendedWatts: 350,
+      message:
+        'Recommended minimum: 350W (280W estimated draw plus 25% headroom).',
+    })
+    expect(psuRecommendationHint(165)).toEqual({
+      status: 'ok',
+      recommendedWatts: 207,
+      message:
+        'Recommended minimum: 207W (165W estimated draw plus 25% headroom).',
+    })
+    expect(psuRecommendationHint(615)).toEqual({
+      status: 'ok',
+      recommendedWatts: 769,
+      message:
+        'Recommended minimum: 769W (615W estimated draw plus 25% headroom).',
+    })
+  })
+
+  it('matches the recommendation used by the wattage check', () => {
+    const power = checkPowerSupply(
+      cpu('AM5', 'AMD Ryzen 5 7600', 65),
+      card(115, 'NVIDIA GeForce RTX 4060'),
+      null,
+    )
+
+    expect(psuRecommendationHint(power.estimatedDrawWatts)).toEqual({
+      status: 'ok',
+      recommendedWatts: power.recommendedWatts,
+      message: `Recommended minimum: ${power.recommendedWatts}W (${power.estimatedDrawWatts}W estimated draw plus 25% headroom).`,
+    })
+  })
+
+  it('leaves the recommended minimum out when the draw is unavailable', () => {
+    const unavailable = {
+      status: 'missing',
+      recommendedWatts: null,
+      message:
+        'The estimated system draw is unavailable, so a recommended minimum cannot be shown.',
+    }
+
+    expect(psuRecommendationHint(null)).toEqual(unavailable)
+    expect(psuRecommendationHint(undefined)).toEqual(unavailable)
+    for (const draw of [Number.NaN, Number.POSITIVE_INFINITY, -1, -0.1]) {
+      expect(psuRecommendationHint(draw)).toEqual(unavailable)
+    }
   })
 })
 
