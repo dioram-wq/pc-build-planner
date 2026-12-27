@@ -46,6 +46,7 @@ import {
   checkPsuFormFactor,
   checkPsuLength,
   psuLoadIndicator,
+  psuRecommendationHint,
   checkRadiatorSize,
   checkRamClearance,
   checkSataPorts,
@@ -1227,9 +1228,11 @@ function PowerSupplyStatus({
     result.estimatedDrawWatts,
     psu ? psu.wattage : null,
   )
+  const hint = psuRecommendationHint(result.estimatedDrawWatts)
   let loadTone = 'missing'
   if (load.status === 'high') loadTone = 'warn'
   if (load.status === 'ok') loadTone = 'ok'
+  const hintTone = hint.status === 'ok' ? 'hint' : 'missing'
 
   let wattageStatus: ReactNode
   if (result.status === 'ok' && psu) {
@@ -1266,6 +1269,9 @@ function PowerSupplyStatus({
       {wattageStatus}
       <p className={`status ${loadTone}`} role="status">
         {load.message}
+      </p>
+      <p className={`status ${hintTone}`} role="status">
+        {hint.message}
       </p>
     </>
   )
@@ -2662,7 +2668,8 @@ export default function App() {
           for its TDP, that a memory kit taller than an air cooler's RAM
           clearance may not fit under the fan, that the supply
           covers the estimated draw, shows that estimate as a percentage of
-          the supply, and covers the graphics card's power connectors, that
+          the supply, shows the recommended minimum wattage with 25%
+          headroom, and covers the graphics card's power connectors, that
           the case supports
           the motherboard and the power supply form factor, that the power
           supply is no longer than the case allows, that a front

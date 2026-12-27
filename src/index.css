@@ -383,6 +383,11 @@ option.incompatible {
   color: #44403c;
 }
 
+.status.hint {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
 .build-summary {
   margin: 0 0 1rem;
   font-weight: 600;

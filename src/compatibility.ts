@@ -965,7 +965,7 @@ export type PowerCheck = {
   issues: PowerIssue[]
 }
 
-function recommendedPsuWatts(estimatedDrawWatts: number): number {
+export function recommendedPsuWatts(estimatedDrawWatts: number): number {
   return Math.ceil(estimatedDrawWatts * (1 + RECOMMENDED_HEADROOM_RATIO))
 }
 
@@ -1118,6 +1118,38 @@ export function psuLoadIndicator(
     status: 'ok',
     loadPercent,
     message: `${summary}.`,
+  }
+}
+
+export type PsuRecommendationHint = {
+  status: 'ok' | 'missing'
+  recommendedWatts: number | null
+  message: string
+}
+
+/**
+ * Recommended minimum supply, the estimated draw plus the same 25% headroom
+ * `checkPowerSupply` uses. This sits beside the load percentage and does not
+ * change the wattage check.
+ */
+export function psuRecommendationHint(
+  estimatedDrawWatts: number | null | undefined,
+): PsuRecommendationHint {
+  const draw = listedDrawWatts(estimatedDrawWatts)
+  if (draw == null) {
+    return {
+      status: 'missing',
+      recommendedWatts: null,
+      message:
+        'The estimated system draw is unavailable, so a recommended minimum cannot be shown.',
+    }
+  }
+
+  const recommendedWatts = recommendedPsuWatts(draw)
+  return {
+    status: 'ok',
+    recommendedWatts,
+    message: `Recommended minimum: ${recommendedWatts}W (${draw}W estimated draw plus 25% headroom).`,
   }
 }
 
