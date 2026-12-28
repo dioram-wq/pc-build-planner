@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, undoing the last part change, showing a recommended minimum power-supply wattage beside the estimated load, and copying the parts as plain text or as a Markdown table.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, undoing the last part change, redoing an undone part change, showing a recommended minimum power-supply wattage beside the estimated load, and copying the parts as plain text or as a Markdown table.
 
 ## Scripts
 
@@ -120,6 +120,8 @@ CPU, motherboard, and memory each have an empty choice, so one of those can be c
 
 Undo last part change sits beside Reset build and stays disabled until a part actually changes. Choosing a different part in a list records the previous selection. Loading a starter build, loading a saved build, importing a JSON file, or confirming a reset also records the parts that were on screen. Undo puts those parts back and updates the share link, the price total, and the compatibility checks. The optional budget is left as it is. Choosing the same part again does not add a step. Changing only the budget does not add a step. Ctrl+Z, or Command+Z, undoes the last part change unless the budget field is focused. The planner keeps the last twenty part changes.
 
+Redo last part change sits beside Undo and stays disabled until a part change has been undone. Redo puts that undone selection back and updates the share link, the price total, and the compatibility checks. The optional budget is left as it is. A new part change, including loading a starter build, loading a saved build, importing a JSON file, or confirming a reset, clears the redo trail. Choosing the same part again does not clear it. Changing only the budget does not clear it. Ctrl+Shift+Z, Command+Shift+Z, or Ctrl+Y redoes the last undone part change unless the budget field is focused. The planner keeps the last twenty undone part changes.
+
 ## Saved builds
 
 Saved builds sits under the starter builds. Type a name and save the current parts and optional budget in this browser. A blank name is not saved, and an empty build cannot be saved. Each saved build lists its name, how many parts it holds, and the total of those parts. Newest saves appear first. Load puts that selection and budget back into the planner and updates the share link, the same way a starter build does. Saving the same name again replaces the earlier build. Delete removes that saved build and leaves the planner as it is. The list is kept in `localStorage`. Empty, malformed, or unavailable storage is treated as no saved builds.
@@ -181,6 +183,7 @@ Compare with... sits under the saved builds. Choose a curated starter build or a
 - [x] Filter compatibility checks to issues and warnings
 - [x] Recommended minimum PSU wattage beside the estimated load
 - [x] Undo the last part change
+- [x] Redo an undone part change
 
 ## Note
 
