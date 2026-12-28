@@ -5309,6 +5309,172 @@ describe('PriceBreakdown', () => {
     expect(screen.getByText('Compatible. Both parts use LGA1851.')).toBeTruthy()
     expect(screen.getByText('Liquid cooler.')).toBeTruthy()
   })
+
+  it('keeps undo disabled until a part actually changes', () => {
+    render(<App />)
+
+    const undo = screen.getByRole('button', { name: 'Undo last part change' })
+    expect(undo).toHaveProperty('disabled', true)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-7600' },
+    })
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '2000' },
+    })
+
+    expect(undo).toHaveProperty('disabled', true)
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '2000')
+  })
+
+  it('undoes the last part change and updates the share link', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '2000' },
+    })
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(
+      screen.getByRole('button', { name: 'Undo last part change' }),
+    ).toHaveProperty('disabled', false)
+    expect(window.location.search).toContain('c=cpu-5800x')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last part change' }))
+
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b650',
+    )
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '2000')
+    expect(screen.getByText('Total $1,131')).toBeTruthy()
+    expect(screen.getByText('Compatible. Both parts use AM5.')).toBeTruthy()
+    expect(window.location.search).toContain('c=cpu-7600')
+    expect(window.location.search).toContain('budget=2000')
+    expect(
+      screen.getByRole('button', { name: 'Undo last part change' }),
+    ).toHaveProperty('disabled', true)
+  })
+
+  it('walks back through earlier part changes', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Graphics card'), {
+      target: { value: 'gpu-4090' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last part change' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last part change' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Graphics card')).toHaveProperty(
+      'value',
+      'gpu-4060',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Undo last part change' }),
+    ).toHaveProperty('disabled', true)
+  })
+
+  it('undoes a starter build, a reset, and a JSON import without changing the budget', async () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Budget 1080p/ }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last part change' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Case')).toHaveProperty('value', 'case-north')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1000')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset build' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', '')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last part change' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Storage')).toHaveProperty(
+      'value',
+      'drive-sn770',
+    )
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '')
+
+    const file = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          selection: {
+            cpu: 'cpu-5800x',
+            motherboard: 'board-b550',
+            memory: 'mem-ddr4-3200',
+            gpu: 'gpu-4060',
+            cooler: 'cooler-pa120',
+            case: 'case-h510',
+            psu: 'psu-550',
+            storage: 'drive-sn770',
+          },
+          budgetUsd: 1500,
+        }),
+      ],
+      'office.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(screen.getByLabelText('JSON build file'), {
+      target: { files: [file] },
+    })
+
+    expect(await screen.findByText('Imported JSON')).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last part change' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Motherboard')).toHaveProperty(
+      'value',
+      'board-b650',
+    )
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+  })
+
+  it('undoes the last part change with Ctrl+Z and leaves the budget field alone', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '1800' },
+    })
+
+    fireEvent.keyDown(screen.getByLabelText('Budget'), {
+      key: 'z',
+      ctrlKey: true,
+    })
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1800')
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1800')
+    expect(
+      screen.getByRole('button', { name: 'Undo last part change' }),
+    ).toHaveProperty('disabled', true)
+  })
 })
 
 function optionCount(label: string): number {
