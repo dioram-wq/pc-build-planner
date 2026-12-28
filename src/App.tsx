@@ -108,6 +108,9 @@ import {
 } from './savedBuilds.ts'
 import {
   rememberPartChange,
+  rememberUndoneChange,
+  redoLastPartChange,
+  selectionsEqual,
   undoLastPartChange,
 } from './undoBuild.ts'
 import {
@@ -2254,6 +2257,7 @@ export default function App() {
   const [savedBuildNote, setSavedBuildNote] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [undoHistory, setUndoHistory] = useState<BuildSelection[]>([])
+  const [redoHistory, setRedoHistory] = useState<BuildSelection[]>([])
   const [compareTarget, setCompareTarget] = useState<CompareTarget | null>(
     null,
   )
@@ -2264,6 +2268,8 @@ export default function App() {
   const importInputRef = useRef<HTMLInputElement>(null)
   const undoHistoryRef = useRef(undoHistory)
   undoHistoryRef.current = undoHistory
+  const redoHistoryRef = useRef(redoHistory)
+  redoHistoryRef.current = redoHistory
   const buildRef = useRef(build)
   buildRef.current = build
   const cpu = findPart(cpus, build.cpu)
@@ -2441,10 +2447,13 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'z' && event.key !== 'Z') return
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) {
-        return
-      }
+      const key = event.key
+      const isUndoKey = (key === 'z' || key === 'Z') && !event.shiftKey
+      const isRedoKey =
+        ((key === 'z' || key === 'Z') && event.shiftKey) ||
+        ((key === 'y' || key === 'Y') && !event.shiftKey)
+      if (!isUndoKey && !isRedoKey) return
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
 
       const target = event.target
       if (target instanceof HTMLElement) {
@@ -2454,16 +2463,36 @@ export default function App() {
         }
       }
 
-      const undone = undoLastPartChange(undoHistoryRef.current)
-      if (!undone) return
+      if (isUndoKey) {
+        const undone = undoLastPartChange(undoHistoryRef.current)
+        if (!undone) return
+
+        event.preventDefault()
+        setCopyNote('')
+        setJsonNote('')
+        setSavedBuildNote('')
+        setConfirmingReset(false)
+        setRedoHistory((redo) =>
+          rememberUndoneChange(redo, buildRef.current),
+        )
+        setUndoHistory(undone.history)
+        setBuild(undone.selection)
+        return
+      }
+
+      const redone = redoLastPartChange(redoHistoryRef.current)
+      if (!redone) return
 
       event.preventDefault()
       setCopyNote('')
       setJsonNote('')
       setSavedBuildNote('')
       setConfirmingReset(false)
-      setUndoHistory(undone.history)
-      setBuild(undone.selection)
+      setUndoHistory((history) =>
+        rememberPartChange(history, buildRef.current, redone.selection),
+      )
+      setRedoHistory(redone.redo)
+      setBuild(redone.selection)
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -2486,9 +2515,9 @@ export default function App() {
   }, [build, budgetInput])
 
   function rememberCurrentParts(next: BuildSelection) {
-    setUndoHistory((history) =>
-      rememberPartChange(history, buildRef.current, next),
-    )
+    const current = buildRef.current
+    setUndoHistory((history) => rememberPartChange(history, current, next))
+    if (!selectionsEqual(current, next)) setRedoHistory([])
   }
 
   function update(slot: keyof BuildSelection, value: string) {
@@ -2512,8 +2541,24 @@ export default function App() {
     setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
+    setRedoHistory((redo) => rememberUndoneChange(redo, buildRef.current))
     setUndoHistory(undone.history)
     setBuild(undone.selection)
+  }
+
+  function redoPartChange() {
+    const redone = redoLastPartChange(redoHistoryRef.current)
+    if (!redone) return
+
+    setCopyNote('')
+    setJsonNote('')
+    setSavedBuildNote('')
+    setConfirmingReset(false)
+    setUndoHistory((history) =>
+      rememberPartChange(history, buildRef.current, redone.selection),
+    )
+    setRedoHistory(redone.redo)
+    setBuild(redone.selection)
   }
 
   function copyPartsList() {
@@ -2786,9 +2831,10 @@ export default function App() {
           budget after a confirmation. A named build can be saved in this
           browser and loaded later. Undo last part change puts the previous
           parts back, including after a starter, a saved build, a JSON
-          import, or a reset. The budget stays as it is. The address bar
-          keeps a link to this build, and an empty build stays empty when
-          that link is opened again.
+          import, or a reset. Redo last part change puts an undone
+          selection back until a new part change clears it. The budget
+          stays as it is. The address bar keeps a link to this build, and
+          an empty build stays empty when that link is opened again.
         </p>
       </header>
 
@@ -2842,6 +2888,14 @@ export default function App() {
               onClick={undoPartChange}
             >
               Undo last part change
+            </button>
+            <button
+              type="button"
+              className="copy-link redo-part"
+              disabled={redoHistory.length === 0}
+              onClick={redoPartChange}
+            >
+              Redo last part change
             </button>
             <button
               type="button"

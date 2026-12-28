@@ -52,3 +52,25 @@ export function undoLastPartChange(
     history: history.slice(0, -1).map(copySelection),
   }
 }
+
+// Keep the selections that undo just left, so redo can put them back.
+// A later part change throws this trail away.
+export function rememberUndoneChange(
+  redo: readonly BuildSelection[],
+  current: BuildSelection,
+): BuildSelection[] {
+  const nextRedo = [...redo.map(copySelection), copySelection(current)]
+  if (nextRedo.length <= maxUndoSteps) return nextRedo
+  return nextRedo.slice(nextRedo.length - maxUndoSteps)
+}
+
+export function redoLastPartChange(
+  redo: readonly BuildSelection[],
+): { selection: BuildSelection; redo: BuildSelection[] } | null {
+  if (redo.length === 0) return null
+
+  return {
+    selection: copySelection(redo[redo.length - 1]),
+    redo: redo.slice(0, -1).map(copySelection),
+  }
+}
