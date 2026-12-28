@@ -107,6 +107,10 @@ import {
   type SavedBuild,
 } from './savedBuilds.ts'
 import {
+  rememberPartChange,
+  undoLastPartChange,
+} from './undoBuild.ts'
+import {
   buildPriceBreakdown,
   compareBudget,
   countUnpricedParts,
@@ -2249,6 +2253,7 @@ export default function App() {
   const [savedBuildName, setSavedBuildName] = useState('')
   const [savedBuildNote, setSavedBuildNote] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [undoHistory, setUndoHistory] = useState<BuildSelection[]>([])
   const [compareTarget, setCompareTarget] = useState<CompareTarget | null>(
     null,
   )
@@ -2257,6 +2262,10 @@ export default function App() {
   )
   const resetButtonRef = useRef<HTMLButtonElement>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
+  const undoHistoryRef = useRef(undoHistory)
+  undoHistoryRef.current = undoHistory
+  const buildRef = useRef(build)
+  buildRef.current = build
   const cpu = findPart(cpus, build.cpu)
   const motherboard = findPart(motherboards, build.motherboard)
   const selectedMemory = findPart(memory, build.memory)
@@ -2431,6 +2440,39 @@ export default function App() {
   }, [confirmingReset])
 
   useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'z' && event.key !== 'Z') return
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) {
+        return
+      }
+
+      const target = event.target
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) {
+          return
+        }
+      }
+
+      const undone = undoLastPartChange(undoHistoryRef.current)
+      if (!undone) return
+
+      event.preventDefault()
+      setCopyNote('')
+      setJsonNote('')
+      setSavedBuildNote('')
+      setConfirmingReset(false)
+      setUndoHistory(undone.history)
+      setBuild(undone.selection)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  useEffect(() => {
     const encoded = encodePlannerQuery(build, sharedBudgetUsd(budgetInput))
     const nextSearch = encoded ? `?${encoded}` : ''
     if (window.location.search === nextSearch && window.location.hash === '') {
@@ -2443,15 +2485,35 @@ export default function App() {
     )
   }, [build, budgetInput])
 
+  function rememberCurrentParts(next: BuildSelection) {
+    setUndoHistory((history) =>
+      rememberPartChange(history, buildRef.current, next),
+    )
+  }
+
   function update(slot: keyof BuildSelection, value: string) {
     setCopyNote('')
     setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
-    setBuild((current) => {
-      if (current[slot] === value) return current
-      return { ...current, [slot]: value }
-    })
+    const current = buildRef.current
+    if (current[slot] === value) return
+
+    const next = { ...current, [slot]: value }
+    rememberCurrentParts(next)
+    setBuild(next)
+  }
+
+  function undoPartChange() {
+    const undone = undoLastPartChange(undoHistoryRef.current)
+    if (!undone) return
+
+    setCopyNote('')
+    setJsonNote('')
+    setSavedBuildNote('')
+    setConfirmingReset(false)
+    setUndoHistory(undone.history)
+    setBuild(undone.selection)
   }
 
   function copyPartsList() {
@@ -2523,26 +2585,31 @@ export default function App() {
     setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
+    rememberCurrentParts(cleared.selection)
     setBuild(cleared.selection)
     setBudgetInput(cleared.budgetInput)
     resetButtonRef.current?.focus()
   }
 
   function applyPreset(preset: StarterBuild) {
+    const next = { ...preset.selection }
     setCopyNote('')
     setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
-    setBuild({ ...preset.selection })
+    rememberCurrentParts(next)
+    setBuild(next)
     setBudgetInput(preset.budgetUsd == null ? '' : String(preset.budgetUsd))
   }
 
   function applySavedBuild(saved: SavedBuild) {
+    const next = selectionFromSaved(saved)
     setCopyNote('')
     setJsonNote('')
     setSavedBuildNote('')
     setConfirmingReset(false)
-    setBuild(selectionFromSaved(saved))
+    rememberCurrentParts(next)
+    setBuild(next)
     setBudgetInput(saved.budgetUsd == null ? '' : String(saved.budgetUsd))
   }
 
@@ -2640,6 +2707,7 @@ export default function App() {
         return
       }
 
+      rememberCurrentParts(result.selection)
       setBuild(result.selection)
       setBudgetInput(result.budgetUsd == null ? '' : String(result.budgetUsd))
       setJsonNote('Imported JSON')
@@ -2716,8 +2784,11 @@ export default function App() {
           JSON loads a chosen file back into the planner. Reset
           build clears every selected part and the optional
           budget after a confirmation. A named build can be saved in this
-          browser and loaded later. The address bar keeps a link to this
-          build, and an empty build stays empty when that link is opened again.
+          browser and loaded later. Undo last part change puts the previous
+          parts back, including after a starter, a saved build, a JSON
+          import, or a reset. The budget stays as it is. The address bar
+          keeps a link to this build, and an empty build stays empty when
+          that link is opened again.
         </p>
       </header>
 
@@ -2764,6 +2835,14 @@ export default function App() {
                 void importBuildJson(event.target.files?.[0])
               }}
             />
+            <button
+              type="button"
+              className="copy-link undo-part"
+              disabled={undoHistory.length === 0}
+              onClick={undoPartChange}
+            >
+              Undo last part change
+            </button>
             <button
               type="button"
               className="copy-link reset-build"

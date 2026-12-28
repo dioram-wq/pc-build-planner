@@ -97,6 +97,15 @@ h2 {
   outline-offset: 2px;
 }
 
+.copy-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.copy-link:disabled:hover {
+  background: #fff7ed;
+}
+
 .reset-build {
   color: #9f1239;
   background: #fff;
