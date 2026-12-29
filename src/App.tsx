@@ -114,6 +114,13 @@ import {
   undoLastPartChange,
 } from './undoBuild.ts'
 import {
+  redoAriaKeyshortcuts,
+  redoShortcutTitle,
+  undoAriaKeyshortcuts,
+  undoRedoActionFromKey,
+  undoShortcutTitle,
+} from './undoShortcut.ts'
+import {
   buildPriceBreakdown,
   compareBudget,
   countUnpricedParts,
@@ -2447,23 +2454,10 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      const key = event.key
-      const isUndoKey = (key === 'z' || key === 'Z') && !event.shiftKey
-      const isRedoKey =
-        ((key === 'z' || key === 'Z') && event.shiftKey) ||
-        ((key === 'y' || key === 'Y') && !event.shiftKey)
-      if (!isUndoKey && !isRedoKey) return
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const action = undoRedoActionFromKey(event)
+      if (!action) return
 
-      const target = event.target
-      if (target instanceof HTMLElement) {
-        const tag = target.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) {
-          return
-        }
-      }
-
-      if (isUndoKey) {
+      if (action === 'undo') {
         const undone = undoLastPartChange(undoHistoryRef.current)
         if (!undone) return
 
@@ -2885,6 +2879,8 @@ export default function App() {
               type="button"
               className="copy-link undo-part"
               disabled={undoHistory.length === 0}
+              title={undoShortcutTitle}
+              aria-keyshortcuts={undoAriaKeyshortcuts}
               onClick={undoPartChange}
             >
               Undo last part change
@@ -2893,6 +2889,8 @@ export default function App() {
               type="button"
               className="copy-link redo-part"
               disabled={redoHistory.length === 0}
+              title={redoShortcutTitle}
+              aria-keyshortcuts={redoAriaKeyshortcuts}
               onClick={redoPartChange}
             >
               Redo last part change
