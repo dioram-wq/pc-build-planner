@@ -5476,6 +5476,44 @@ describe('PriceBreakdown', () => {
     ).toHaveProperty('disabled', true)
   })
 
+  it('shows the undo and redo shortcuts on the buttons', () => {
+    render(<App />)
+
+    const undo = screen.getByRole('button', { name: 'Undo last part change' })
+    const redo = screen.getByRole('button', { name: 'Redo last part change' })
+
+    expect(undo).toHaveProperty(
+      'title',
+      'Undo last part change (Ctrl+Z or Command+Z)',
+    )
+    expect(undo.getAttribute('aria-keyshortcuts')).toBe('Control+Z Meta+Z')
+    expect(redo).toHaveProperty(
+      'title',
+      'Redo last part change (Ctrl+Shift+Z, Command+Shift+Z, or Ctrl+Y)',
+    )
+    expect(redo.getAttribute('aria-keyshortcuts')).toBe(
+      'Control+Shift+Z Meta+Shift+Z Control+Y',
+    )
+  })
+
+  it('leaves the saved-build name field alone when Ctrl+Z is pressed', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+
+    fireEvent.keyDown(screen.getByLabelText('Name'), {
+      key: 'z',
+      ctrlKey: true,
+    })
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Office PC')
+  })
+
   it('keeps redo disabled until a part change is undone', () => {
     render(<App />)
 
@@ -5587,6 +5625,12 @@ describe('PriceBreakdown', () => {
     })
     expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
     expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1800')
+
+    fireEvent.keyDown(screen.getByLabelText('Name'), {
+      key: 'y',
+      ctrlKey: true,
+    })
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
 
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true })
     expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
