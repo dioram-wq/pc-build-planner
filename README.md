@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, undoing the last part change, redoing an undone part change, showing a recommended minimum power-supply wattage beside the estimated load, and copying the parts as plain text or as a Markdown table.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, undoing the last part change, redoing an undone part change, undoing or redoing those part changes from the keyboard, showing a recommended minimum power-supply wattage beside the estimated load, and copying the parts as plain text or as a Markdown table.
 
 ## Scripts
 
@@ -118,9 +118,9 @@ CPU, motherboard, and memory each have an empty choice, so one of those can be c
 
 ## Undo
 
-Undo last part change sits beside Reset build and stays disabled until a part actually changes. Choosing a different part in a list records the previous selection. Loading a starter build, loading a saved build, importing a JSON file, or confirming a reset also records the parts that were on screen. Undo puts those parts back and updates the share link, the price total, and the compatibility checks. The optional budget is left as it is. Choosing the same part again does not add a step. Changing only the budget does not add a step. Ctrl+Z, or Command+Z, undoes the last part change unless the budget field is focused. The planner keeps the last twenty part changes.
+Undo last part change sits beside Reset build and stays disabled until a part actually changes. Choosing a different part in a list records the previous selection. Loading a starter build, loading a saved build, importing a JSON file, or confirming a reset also records the parts that were on screen. Undo puts those parts back and updates the share link, the price total, and the compatibility checks. The optional budget is left as it is. Choosing the same part again does not add a step. Changing only the budget does not add a step. Ctrl+Z, or Command+Z, undoes the last part change. The shortcut is ignored while a text field is focused, so typing a build name or a budget is left alone. The Undo button title and aria-keyshortcuts name those keys. The planner keeps the last twenty part changes.
 
-Redo last part change sits beside Undo and stays disabled until a part change has been undone. Redo puts that undone selection back and updates the share link, the price total, and the compatibility checks. The optional budget is left as it is. A new part change, including loading a starter build, loading a saved build, importing a JSON file, or confirming a reset, clears the redo trail. Choosing the same part again does not clear it. Changing only the budget does not clear it. Ctrl+Shift+Z, Command+Shift+Z, or Ctrl+Y redoes the last undone part change unless the budget field is focused. The planner keeps the last twenty undone part changes.
+Redo last part change sits beside Undo and stays disabled until a part change has been undone. Redo puts that undone selection back and updates the share link, the price total, and the compatibility checks. The optional budget is left as it is. A new part change, including loading a starter build, loading a saved build, importing a JSON file, or confirming a reset, clears the redo trail. Choosing the same part again does not clear it. Changing only the budget does not clear it. Ctrl+Shift+Z, Command+Shift+Z, or Ctrl+Y redoes the last undone part change. The shortcut is ignored while a text field is focused, the same way undo is. The Redo button title and aria-keyshortcuts name those keys. The planner keeps the last twenty undone part changes.
 
 ## Saved builds
 
@@ -184,6 +184,7 @@ Compare with... sits under the saved builds. Choose a curated starter build or a
 - [x] Recommended minimum PSU wattage beside the estimated load
 - [x] Undo the last part change
 - [x] Redo an undone part change
+- [x] Keyboard shortcuts for undo and redo
 
 ## Note
 
