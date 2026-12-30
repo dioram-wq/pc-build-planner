@@ -186,6 +186,35 @@ export function filterPartOptions<
   })
 }
 
+type PricedOption = {
+  name: string
+  priceUsd?: number | null
+}
+
+function listedPriceUsd(priceUsd: number | null | undefined): number | null {
+  if (typeof priceUsd !== 'number' || !Number.isFinite(priceUsd)) return null
+  return priceUsd
+}
+
+// Cheapest first. A missing price sits after every priced option.
+// Equal prices, and two missing prices, keep a stable name order.
+export function sortPartOptionsByPrice<T extends PricedOption>(
+  candidates: readonly T[],
+): T[] {
+  return [...candidates].sort((left, right) => {
+    const leftPrice = listedPriceUsd(left.priceUsd)
+    const rightPrice = listedPriceUsd(right.priceUsd)
+
+    if (leftPrice == null && rightPrice == null) {
+      return left.name.localeCompare(right.name)
+    }
+    if (leftPrice == null) return 1
+    if (rightPrice == null) return -1
+    if (leftPrice !== rightPrice) return leftPrice - rightPrice
+    return left.name.localeCompare(right.name)
+  })
+}
+
 function optionResult(conflicts: string[]): PartOptionCheck {
   if (conflicts.length === 0) {
     return { compatible: true, conflicts: [] }

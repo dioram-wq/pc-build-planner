@@ -94,6 +94,7 @@ import {
   checkPartOption,
   filterPartOptions,
   formatIncompatibleOption,
+  sortPartOptionsByPrice,
   type SelectedBuild,
 } from './partOption.ts'
 import { parseBuildJson, serializeBuildJson } from './buildJson.ts'
@@ -2978,12 +2979,14 @@ export default function App() {
               }}
             >
               <option value="">No CPU</option>
-              {filterPartOptions(
-                'cpu',
-                cpus,
-                selected,
-                build.cpu,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'cpu',
+                  cpus,
+                  selected,
+                  build.cpu,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3004,12 +3007,14 @@ export default function App() {
               }}
             >
               <option value="">No motherboard</option>
-              {filterPartOptions(
-                'motherboard',
-                motherboards,
-                selected,
-                build.motherboard,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'motherboard',
+                  motherboards,
+                  selected,
+                  build.motherboard,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3032,12 +3037,14 @@ export default function App() {
               }}
             >
               <option value="">No memory</option>
-              {filterPartOptions(
-                'memory',
-                memory,
-                selected,
-                build.memory,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'memory',
+                  memory,
+                  selected,
+                  build.memory,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3072,12 +3079,14 @@ export default function App() {
                   )}
                 </option>
               ) : null}
-              {filterPartOptions(
-                'gpu',
-                gpus,
-                selected,
-                build.gpu,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'gpu',
+                  gpus,
+                  selected,
+                  build.gpu,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3098,12 +3107,14 @@ export default function App() {
               }}
             >
               <option value="">No CPU cooler</option>
-              {filterPartOptions(
-                'cooler',
-                coolers,
-                selected,
-                build.cooler,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'cooler',
+                  coolers,
+                  selected,
+                  build.cooler,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3124,12 +3135,14 @@ export default function App() {
               }}
             >
               <option value="">No case</option>
-              {filterPartOptions(
-                'case',
-                cases,
-                selected,
-                build.case,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'case',
+                  cases,
+                  selected,
+                  build.case,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3150,12 +3163,14 @@ export default function App() {
               }}
             >
               <option value="">No power supply</option>
-              {filterPartOptions(
-                'psu',
-                psus,
-                selected,
-                build.psu,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'psu',
+                  psus,
+                  selected,
+                  build.psu,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
@@ -3176,12 +3191,14 @@ export default function App() {
               }}
             >
               <option value="">No storage</option>
-              {filterPartOptions(
-                'storage',
-                storage,
-                selected,
-                build.storage,
-                hideIncompatible,
+              {sortPartOptionsByPrice(
+                filterPartOptions(
+                  'storage',
+                  storage,
+                  selected,
+                  build.storage,
+                  hideIncompatible,
+                ),
               ).map((part) => (
                 <CatalogOption
                   key={part.id}
