@@ -17,6 +17,7 @@ import {
   checkPartOption,
   filterPartOptions,
   formatIncompatibleOption,
+  sortPartOptionsByPrice,
   type SelectedBuild,
 } from './partOption.ts'
 import { cpus, gpus, motherboards, psus } from './parts.ts'
@@ -2628,6 +2629,59 @@ describe('filterPartOptions', () => {
       (parts, hiding) =>
         filterPartOptions('storage', parts, storageBuild, nvme.id, hiding),
     )
+  })
+})
+
+describe('sortPartOptionsByPrice', () => {
+  it('lists cheaper parts first and leaves the original list unchanged', () => {
+    const expensive = { id: 'a', name: 'Expensive', priceUsd: 300 }
+    const cheap = { id: 'b', name: 'Cheap', priceUsd: 80 }
+    const mid = { id: 'c', name: 'Mid', priceUsd: 150 }
+    const original = [expensive, cheap, mid]
+
+    expect(sortPartOptionsByPrice(original)).toEqual([cheap, mid, expensive])
+    expect(original).toEqual([expensive, cheap, mid])
+  })
+
+  it('breaks a price tie by name', () => {
+    const later = { id: 'gpu-5070', name: 'NVIDIA GeForce RTX 5070', priceUsd: 549 }
+    const earlier = {
+      id: 'gpu-4070',
+      name: 'NVIDIA GeForce RTX 4070',
+      priceUsd: 549,
+    }
+
+    expect(sortPartOptionsByPrice([later, earlier])).toEqual([earlier, later])
+  })
+
+  it('puts a missing or unusable price after every priced part', () => {
+    const unpriced = { id: 'bare', name: 'Bare board', priceUsd: null }
+    const infinite = { id: 'odd', name: 'Odd board', priceUsd: Number.NaN }
+    const priced = { id: 'board', name: 'Priced board', priceUsd: 90 }
+
+    expect(sortPartOptionsByPrice([unpriced, infinite, priced])).toEqual([
+      priced,
+      unpriced,
+      infinite,
+    ])
+  })
+
+  it('sorts two unpriced parts by name', () => {
+    const zeta = { id: 'z', name: 'Zeta', priceUsd: null }
+    const alpha = { id: 'a', name: 'Alpha' }
+
+    expect(sortPartOptionsByPrice([zeta, alpha])).toEqual([alpha, zeta])
+  })
+
+  it('sorts the sample processors from lowest price to highest', () => {
+    expect(sortPartOptionsByPrice(cpus).map((part) => part.id)).toEqual([
+      'cpu-2600',
+      'cpu-5800x',
+      'cpu-7600',
+      'cpu-14600kf',
+      'cpu-14600k',
+      'cpu-265k',
+    ])
   })
 })
 

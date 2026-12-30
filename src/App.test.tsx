@@ -3091,6 +3091,40 @@ describe('App', () => {
     expect(optionCount('Graphics card')).toBe(gpus.length + 1)
   })
 
+  it('lists each part dropdown from lowest price to highest', () => {
+    render(<App />)
+
+    expect(listedPartIds('CPU')).toEqual(idsByPrice(cpus))
+    expect(listedPartIds('Motherboard')).toEqual(idsByPrice(motherboards))
+    expect(listedPartIds('Memory')).toEqual(idsByPrice(memory))
+    expect(listedPartIds('Graphics card')).toEqual(idsByPrice(gpus))
+    expect(listedPartIds('CPU cooler')).toEqual(idsByPrice(coolers))
+    expect(listedPartIds('Case')).toEqual(idsByPrice(cases))
+    expect(listedPartIds('Power supply')).toEqual(idsByPrice(psus))
+    expect(listedPartIds('Storage')).toEqual(idsByPrice(storage))
+    expect(
+      within(screen.getByLabelText('CPU')).getAllByRole('option')[0],
+    ).toHaveProperty('value', '')
+    expect(
+      within(screen.getByLabelText('Graphics card')).getAllByRole('option')[0],
+    ).toHaveProperty('value', '')
+  })
+
+  it('keeps the remaining options in price order when incompatible parts are hidden', () => {
+    render(<App />)
+
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Hide incompatible parts' }),
+    )
+
+    const visibleDrives = listedPartIds('Storage')
+    expect(visibleDrives.length).toBeGreaterThan(1)
+    expect(visibleDrives).toEqual(
+      idsByPrice(storage.filter((part) => visibleDrives.includes(part.id))),
+    )
+    expect(visibleDrives[0]).toBe('drive-barracuda')
+  })
+
   it('saves the current build under a name and lists its parts and total', () => {
     render(<App />)
 
@@ -5652,4 +5686,22 @@ describe('PriceBreakdown', () => {
 
 function optionCount(label: string): number {
   return within(screen.getByLabelText(label)).getAllByRole('option').length
+}
+
+function listedPartIds(label: string): string[] {
+  return within(screen.getByLabelText(label))
+    .getAllByRole('option')
+    .map((option) => (option as HTMLOptionElement).value)
+    .filter((id) => id !== '')
+}
+
+function idsByPrice(
+  parts: readonly { id: string; name: string; priceUsd: number }[],
+): string[] {
+  return [...parts]
+    .sort(
+      (left, right) =>
+        left.priceUsd - right.priceUsd || left.name.localeCompare(right.name),
+    )
+    .map((part) => part.id)
 }
