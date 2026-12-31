@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/dioram-wq/pc-build-planner/actions/workflows/ci.yml)
 
-A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, listing each part dropdown from lowest price to highest, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving and loading named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, undoing the last part change, redoing an undone part change, undoing or redoing those part changes from the keyboard, showing a recommended minimum power-supply wattage beside the estimated load, and copying the parts as plain text or as a Markdown table.
+A small web app for picking desktop parts, loading a curated starter build, checking that they fit, filtering those compatibility checks to issues and warnings, hiding incompatible options in the part lists, listing each part dropdown from lowest price to highest, totaling sample prices, comparing them with an optional budget, comparing the current build with a starter or saved build, sharing the build with a link, saving, loading, and renaming named builds in this browser, exporting and importing a build as a JSON file, resetting it to an empty selection, undoing the last part change, redoing an undone part change, undoing or redoing those part changes from the keyboard, showing a recommended minimum power-supply wattage beside the estimated load, and copying the parts as plain text or as a Markdown table.
 
 ## Scripts
 
@@ -126,7 +126,7 @@ Redo last part change sits beside Undo and stays disabled until a part change ha
 
 ## Saved builds
 
-Saved builds sits under the starter builds. Type a name and save the current parts and optional budget in this browser. A blank name is not saved, and an empty build cannot be saved. Each saved build lists its name, how many parts it holds, and the total of those parts. Newest saves appear first. Load puts that selection and budget back into the planner and updates the share link, the same way a starter build does. Saving the same name again replaces the earlier build. Delete removes that saved build and leaves the planner as it is. The list is kept in `localStorage`. Empty, malformed, or unavailable storage is treated as no saved builds.
+Saved builds sits under the starter builds. Type a name and save the current parts and optional budget in this browser. A blank name is not saved, and an empty build cannot be saved. Each saved build lists its name, how many parts it holds, and the total of those parts. Newest saves appear first. Load puts that selection and budget back into the planner and updates the share link, the same way a starter build does. Saving the same name again replaces the earlier build. Rename opens a new-name field for that saved build. The trimmed name replaces the old one, and the parts, the budget, and that build's place in the list stay as they were. A blank name is not applied, and a name another saved build already uses is refused. Cancel, or Escape, leaves the name as it was. Renaming leaves the planner as it is. Delete removes that saved build and leaves the planner as it is. The list is kept in `localStorage`. Empty, malformed, or unavailable storage is treated as no saved builds.
 
 ## JSON file
 
@@ -134,7 +134,7 @@ Export JSON downloads the current part IDs and optional budget as `pc-build.json
 
 ## Compare builds
 
-Compare with... sits under the saved builds. Choose a curated starter build or a build saved in this browser to place it beside the current selection. None closes the comparison. The table lists every part slot for both builds, or None when a slot is empty, and marks a slot that differs. A priced slot shows the comparison price minus the current price. The total, the estimated system wattage, and the compatibility summary sit under those rows, with the same differences. Changing a part updates the current side and leaves the comparison build in place. Deleting the saved build that is being compared closes the comparison.
+Compare with... sits under the saved builds. Choose a curated starter build or a build saved in this browser to place it beside the current selection. None closes the comparison. The table lists every part slot for both builds, or None when a slot is empty, and marks a slot that differs. A priced slot shows the comparison price minus the current price. The total, the estimated system wattage, and the compatibility summary sit under those rows, with the same differences. Changing a part updates the current side and leaves the comparison build in place. Deleting the saved build that is being compared closes the comparison. Renaming that saved build keeps the comparison open under the new name.
 
 ## Roadmap
 
@@ -188,6 +188,7 @@ Compare with... sits under the saved builds. Choose a curated starter build or a
 - [x] Redo an undone part change
 - [x] Keyboard shortcuts for undo and redo
 - [x] Sort part dropdown options by price
+- [x] Rename a saved build
 
 ## Note
 
