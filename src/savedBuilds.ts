@@ -21,6 +21,16 @@ export type SaveBuildResult =
   | { ok: true; build: SavedBuild; builds: SavedBuild[] }
   | { ok: false; reason: SaveBuildFailure }
 
+export type RenameBuildFailure =
+  | 'empty-name'
+  | 'missing'
+  | 'duplicate-name'
+  | 'unavailable'
+
+export type RenameBuildResult =
+  | { ok: true; build: SavedBuild; builds: SavedBuild[] }
+  | { ok: false; reason: RenameBuildFailure }
+
 type SavedBuildsFile = {
   version: 1
   builds: SavedBuild[]
@@ -216,4 +226,41 @@ export function deleteSavedBuild(name: unknown): SavedBuild[] {
   const builds = readStoredBuilds().filter((build) => build.name !== trimmed)
   writeStoredBuilds(builds)
   return builds
+}
+
+export function renameSavedBuild(
+  currentName: unknown,
+  nextName: unknown,
+): RenameBuildResult {
+  const from = normalizeSavedBuildName(currentName)
+  const to = normalizeSavedBuildName(nextName)
+  if (!to) return { ok: false, reason: 'empty-name' }
+
+  const builds = readStoredBuilds()
+  const current = builds.find((build) => build.name === from)
+  if (!current) return { ok: false, reason: 'missing' }
+
+  if (from === to) {
+    return { ok: true, build: current, builds }
+  }
+
+  if (builds.some((build) => build.name === to)) {
+    return { ok: false, reason: 'duplicate-name' }
+  }
+
+  const renamed: SavedBuild = {
+    name: to,
+    selection: copySelection(current.selection),
+    budgetUsd: current.budgetUsd,
+    savedAt: current.savedAt,
+  }
+  const next = newestFirst(
+    builds.map((build) => (build.name === from ? renamed : build)),
+  )
+
+  if (!writeStoredBuilds(next)) {
+    return { ok: false, reason: 'unavailable' }
+  }
+
+  return { ok: true, build: renamed, builds: next }
 }

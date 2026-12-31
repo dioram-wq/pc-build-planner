@@ -104,6 +104,7 @@ import { missingPartPrompt, resetBuild } from './resetBuild.ts'
 import {
   deleteSavedBuild,
   listSavedBuilds,
+  renameSavedBuild,
   saveBuild,
   type SavedBuild,
 } from './savedBuilds.ts'
@@ -489,19 +490,31 @@ function SavedBuilds({
   name,
   note,
   canSave,
+  renamingName,
+  renameInput,
   onNameChange,
   onSave,
   onLoad,
   onDelete,
+  onStartRename,
+  onRenameInputChange,
+  onRename,
+  onCancelRename,
 }: {
   builds: readonly SavedBuild[]
   name: string
   note: string
   canSave: boolean
+  renamingName: string | null
+  renameInput: string
   onNameChange: (value: string) => void
   onSave: () => void
   onLoad: (build: SavedBuild) => void
   onDelete: (build: SavedBuild) => void
+  onStartRename: (build: SavedBuild) => void
+  onRenameInputChange: (value: string) => void
+  onRename: () => void
+  onCancelRename: () => void
 }) {
   return (
     <div className="saved-builds">
@@ -539,36 +552,90 @@ function SavedBuilds({
       ) : null}
       {builds.length > 0 ? (
         <ul className="saved-build-list" aria-label="Saved builds">
-          {builds.map((saved) => (
-            <li key={saved.name} className="saved-build">
-              <div className="saved-build-copy">
-                <span className="saved-build-title">{saved.name}</span>
-                <span className="saved-build-detail">
-                  {savedBuildDetail(saved)}
-                </span>
-              </div>
-              <div className="saved-build-actions">
-                <button
-                  type="button"
-                  className="copy-link"
-                  onClick={() => {
-                    onLoad(saved)
-                  }}
-                >
-                  {`Load ${saved.name}`}
-                </button>
-                <button
-                  type="button"
-                  className="copy-link saved-build-delete"
-                  onClick={() => {
-                    onDelete(saved)
-                  }}
-                >
-                  {`Delete ${saved.name}`}
-                </button>
-              </div>
-            </li>
-          ))}
+          {builds.map((saved) => {
+            const renaming = renamingName === saved.name
+            return (
+              <li key={saved.name} className="saved-build">
+                <div className="saved-build-copy">
+                  <span className="saved-build-title">{saved.name}</span>
+                  <span className="saved-build-detail">
+                    {savedBuildDetail(saved)}
+                  </span>
+                </div>
+                {renaming ? (
+                  <form
+                    className="saved-build-rename-form"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      onRename()
+                    }}
+                  >
+                    <label
+                      className="saved-build-name-field"
+                      htmlFor="rename-saved-build"
+                    >
+                      New name
+                      <input
+                        id="rename-saved-build"
+                        autoComplete="off"
+                        value={renameInput}
+                        onChange={(event) => {
+                          onRenameInputChange(event.target.value)
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Escape') return
+                          event.preventDefault()
+                          onCancelRename()
+                        }}
+                      />
+                    </label>
+                    <div className="saved-build-actions">
+                      <button type="submit" className="copy-link">
+                        {`Rename ${saved.name}`}
+                      </button>
+                      <button
+                        type="button"
+                        className="copy-link"
+                        onClick={onCancelRename}
+                      >
+                        Cancel rename
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="saved-build-actions">
+                    <button
+                      type="button"
+                      className="copy-link"
+                      onClick={() => {
+                        onLoad(saved)
+                      }}
+                    >
+                      {`Load ${saved.name}`}
+                    </button>
+                    <button
+                      type="button"
+                      className="copy-link"
+                      onClick={() => {
+                        onStartRename(saved)
+                      }}
+                    >
+                      {`Rename ${saved.name}`}
+                    </button>
+                    <button
+                      type="button"
+                      className="copy-link saved-build-delete"
+                      onClick={() => {
+                        onDelete(saved)
+                      }}
+                    >
+                      {`Delete ${saved.name}`}
+                    </button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <p className="saved-build-empty">No saved builds yet.</p>
@@ -2263,6 +2330,10 @@ export default function App() {
   const [savedBuilds, setSavedBuilds] = useState(listSavedBuilds)
   const [savedBuildName, setSavedBuildName] = useState('')
   const [savedBuildNote, setSavedBuildNote] = useState('')
+  const [renamingSavedBuild, setRenamingSavedBuild] = useState<string | null>(
+    null,
+  )
+  const [renameSavedBuildInput, setRenameSavedBuildInput] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [undoHistory, setUndoHistory] = useState<BuildSelection[]>([])
   const [redoHistory, setRedoHistory] = useState<BuildSelection[]>([])
@@ -2677,6 +2748,8 @@ export default function App() {
     setSavedBuilds(result.builds)
     setSavedBuildName('')
     setSavedBuildNote(`Saved ${result.build.name}`)
+    setRenamingSavedBuild(null)
+    setRenameSavedBuildInput('')
   }
 
   function removeSavedBuild(saved: SavedBuild) {
@@ -2685,8 +2758,68 @@ export default function App() {
     setConfirmingReset(false)
     setSavedBuilds(deleteSavedBuild(saved.name))
     setSavedBuildNote(`Deleted ${saved.name}`)
+    if (renamingSavedBuild === saved.name) {
+      setRenamingSavedBuild(null)
+      setRenameSavedBuildInput('')
+    }
     setCompareTarget((current) => {
       if (current?.kind === 'saved' && current.name === saved.name) return null
+      return current
+    })
+  }
+
+  function startRenameSavedBuild(saved: SavedBuild) {
+    setCopyNote('')
+    setJsonNote('')
+    setConfirmingReset(false)
+    setSavedBuildNote('')
+    setRenamingSavedBuild(saved.name)
+    setRenameSavedBuildInput(saved.name)
+  }
+
+  function cancelRenameSavedBuild() {
+    setRenamingSavedBuild(null)
+    setRenameSavedBuildInput('')
+    setSavedBuildNote('')
+  }
+
+  function applyRenameSavedBuild() {
+    if (!renamingSavedBuild) return
+
+    setCopyNote('')
+    setJsonNote('')
+    setConfirmingReset(false)
+    const previousName = renamingSavedBuild
+    const result = renameSavedBuild(previousName, renameSavedBuildInput)
+    if (!result.ok) {
+      if (result.reason === 'empty-name') {
+        setSavedBuildNote('Enter a name to rename this build.')
+      } else if (result.reason === 'duplicate-name') {
+        setSavedBuildNote('A saved build already uses that name.')
+      } else if (result.reason === 'missing') {
+        setSavedBuilds(listSavedBuilds())
+        setRenamingSavedBuild(null)
+        setRenameSavedBuildInput('')
+        setSavedBuildNote('That saved build is no longer available.')
+      } else {
+        setSavedBuildNote('Could not rename this build.')
+      }
+      return
+    }
+
+    setSavedBuilds(result.builds)
+    setRenamingSavedBuild(null)
+    setRenameSavedBuildInput('')
+    if (result.build.name === previousName) {
+      setSavedBuildNote('')
+      return
+    }
+
+    setSavedBuildNote(`Renamed ${previousName} to ${result.build.name}`)
+    setCompareTarget((current) => {
+      if (current?.kind === 'saved' && current.name === previousName) {
+        return { kind: 'saved', name: result.build.name }
+      }
       return current
     })
   }
@@ -2824,7 +2957,7 @@ export default function App() {
           JSON loads a chosen file back into the planner. Reset
           build clears every selected part and the optional
           budget after a confirmation. A named build can be saved in this
-          browser and loaded later. Undo last part change puts the previous
+          browser, loaded later, and renamed. Undo last part change puts the previous
           parts back, including after a starter, a saved build, a JSON
           import, or a reset. Redo last part change puts an undone
           selection back until a new part change clears it. The budget
@@ -2942,6 +3075,8 @@ export default function App() {
           name={savedBuildName}
           note={savedBuildNote}
           canSave={!isEmptyBuild(build)}
+          renamingName={renamingSavedBuild}
+          renameInput={renameSavedBuildInput}
           onNameChange={(value) => {
             setSavedBuildName(value)
             setSavedBuildNote('')
@@ -2949,6 +3084,13 @@ export default function App() {
           onSave={saveCurrentBuild}
           onLoad={applySavedBuild}
           onDelete={removeSavedBuild}
+          onStartRename={startRenameSavedBuild}
+          onRenameInputChange={(value) => {
+            setRenameSavedBuildInput(value)
+            setSavedBuildNote('')
+          }}
+          onRename={applyRenameSavedBuild}
+          onCancelRename={cancelRenameSavedBuild}
         />
         <CompareBuilds
           savedBuilds={savedBuilds}

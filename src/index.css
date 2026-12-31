@@ -616,6 +616,14 @@ option.incompatible {
   gap: 0.4rem;
 }
 
+.saved-build-rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex: 1 1 16rem;
+}
+
 .saved-build-delete {
   color: #9f1239;
   background: #fff;
