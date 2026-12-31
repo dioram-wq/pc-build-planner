@@ -3218,6 +3218,138 @@ describe('App', () => {
     ).toBe('true')
   })
 
+  it('renames a saved build and leaves the planner as it is', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '1500' },
+    })
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+
+    expect(screen.getByLabelText('New name')).toHaveProperty(
+      'value',
+      'Office PC',
+    )
+    fireEvent.change(screen.getByLabelText('New name'), {
+      target: { value: '  Desk PC  ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+
+    expect(screen.getByText('Renamed Office PC to Desk PC')).toBeTruthy()
+    const saved = screen.getByRole('list', { name: 'Saved builds' })
+    expect(within(saved).getByText('Desk PC')).toBeTruthy()
+    expect(within(saved).queryByText('Office PC')).toBeNull()
+    expect(within(saved).getByText('8 parts · $1,131')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Load Desk PC' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Rename Desk PC' })).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Desk PC' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+  })
+
+  it('asks for a new name and refuses a name another saved build already uses', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Travel' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+
+    fireEvent.change(screen.getByLabelText('New name'), {
+      target: { value: '   ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+    expect(screen.getByText('Enter a name to rename this build.')).toBeTruthy()
+    expect(screen.getByLabelText('New name')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('New name'), {
+      target: { value: 'Travel' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+    expect(
+      screen.getByText('A saved build already uses that name.'),
+    ).toBeTruthy()
+    const saved = screen.getByRole('list', { name: 'Saved builds' })
+    expect(within(saved).getByText('Office PC')).toBeTruthy()
+    expect(within(saved).getByText('Travel')).toBeTruthy()
+  })
+
+  it('cancels a rename and keeps the saved build name', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+    fireEvent.change(screen.getByLabelText('New name'), {
+      target: { value: 'Desk PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel rename' }))
+
+    expect(screen.queryByLabelText('New name')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Load Office PC' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Load Desk PC' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+    fireEvent.keyDown(screen.getByLabelText('New name'), { key: 'Escape' })
+    expect(screen.queryByLabelText('New name')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Rename Office PC' })).toBeTruthy()
+  })
+
+  it('keeps a comparison open when the compared saved build is renamed', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('Compare with...'), {
+      target: { value: 'saved:Office PC' },
+    })
+    expect(
+      screen.getByRole('table', {
+        name: 'Current build compared with Office PC',
+      }),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+    fireEvent.change(screen.getByLabelText('New name'), {
+      target: { value: 'Desk PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Office PC' }))
+
+    expect(screen.getByLabelText('Compare with...')).toHaveProperty(
+      'value',
+      'saved:Desk PC',
+    )
+    expect(
+      screen.getByRole('table', {
+        name: 'Current build compared with Desk PC',
+      }),
+    ).toBeTruthy()
+    expect(
+      within(screen.getByLabelText('Compare with...')).getByRole('option', {
+        name: 'Desk PC',
+      }),
+    ).toBeTruthy()
+  })
+
   it('deletes a saved build without changing the planner', () => {
     render(<App />)
 

@@ -3,6 +3,7 @@ import {
   deleteSavedBuild,
   listSavedBuilds,
   loadSavedBuild,
+  renameSavedBuild,
   saveBuild,
   savedBuildsStorageKey,
 } from './savedBuilds.ts'
@@ -165,6 +166,109 @@ describe('savedBuilds', () => {
     expect(loadSavedBuild('')).toBeNull()
   })
 
+  it('renames a saved build and keeps its parts, budget, and place in the list', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    saveBuild('Keep', starterSelection, null)
+    vi.setSystemTime(2_000)
+    saveBuild('Office PC', budgetSelection, 1000)
+    vi.setSystemTime(3_000)
+    saveBuild('Later', starterSelection, 1500)
+
+    const result = renameSavedBuild('  Office PC  ', '  Desk PC  ')
+
+    expect(result).toEqual({
+      ok: true,
+      build: {
+        name: 'Desk PC',
+        selection: budgetSelection,
+        budgetUsd: 1000,
+        savedAt: 2_000,
+      },
+      builds: [
+        {
+          name: 'Later',
+          selection: starterSelection,
+          budgetUsd: 1500,
+          savedAt: 3_000,
+        },
+        {
+          name: 'Desk PC',
+          selection: budgetSelection,
+          budgetUsd: 1000,
+          savedAt: 2_000,
+        },
+        {
+          name: 'Keep',
+          selection: starterSelection,
+          budgetUsd: null,
+          savedAt: 1_000,
+        },
+      ],
+    })
+    expect(loadSavedBuild('Office PC')).toBeNull()
+    expect(loadSavedBuild('Desk PC')).toEqual({
+      name: 'Desk PC',
+      selection: budgetSelection,
+      budgetUsd: 1000,
+      savedAt: 2_000,
+    })
+    expect(listSavedBuilds().map((build) => build.name)).toEqual([
+      'Later',
+      'Desk PC',
+      'Keep',
+    ])
+  })
+
+  it('keeps a saved build unchanged when the new name matches after trimming', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    saveBuild('Office PC', starterSelection, 1500)
+
+    expect(renameSavedBuild('Office PC', '  Office PC  ')).toEqual({
+      ok: true,
+      build: {
+        name: 'Office PC',
+        selection: starterSelection,
+        budgetUsd: 1500,
+        savedAt: 1_000,
+      },
+      builds: [
+        {
+          name: 'Office PC',
+          selection: starterSelection,
+          budgetUsd: 1500,
+          savedAt: 1_000,
+        },
+      ],
+    })
+  })
+
+  it('rejects a blank rename, a missing build, and a name already in use', () => {
+    saveBuild('Office PC', starterSelection, 1500)
+    saveBuild('Travel', budgetSelection, 1000)
+
+    expect(renameSavedBuild('Office PC', '   ')).toEqual({
+      ok: false,
+      reason: 'empty-name',
+    })
+    expect(renameSavedBuild('Office PC', '')).toEqual({
+      ok: false,
+      reason: 'empty-name',
+    })
+    expect(renameSavedBuild('Missing', 'Desk PC')).toEqual({
+      ok: false,
+      reason: 'missing',
+    })
+    expect(renameSavedBuild('Office PC', 'Travel')).toEqual({
+      ok: false,
+      reason: 'duplicate-name',
+    })
+    expect(loadSavedBuild('Office PC')?.selection).toEqual(starterSelection)
+    expect(loadSavedBuild('Travel')?.selection).toEqual(budgetSelection)
+    expect(listSavedBuilds()).toHaveLength(2)
+  })
+
   it('deletes a saved build and leaves the others in place', () => {
     vi.useFakeTimers()
     vi.setSystemTime(1_000)
@@ -282,6 +386,10 @@ describe('savedBuilds', () => {
         ok: false,
         reason: 'unavailable',
       })
+      expect(renameSavedBuild('Office PC', 'Desk PC')).toEqual({
+        ok: false,
+        reason: 'missing',
+      })
       expect(deleteSavedBuild('Office PC')).toEqual([])
     } finally {
       if (original) {
@@ -296,6 +404,18 @@ describe('savedBuilds', () => {
     })
 
     expect(saveBuild('Office PC', starterSelection, null)).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    })
+  })
+
+  it('refuses to rename when writing to localStorage throws', () => {
+    saveBuild('Office PC', starterSelection, 1500)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+
+    expect(renameSavedBuild('Office PC', 'Desk PC')).toEqual({
       ok: false,
       reason: 'unavailable',
     })
