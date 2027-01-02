@@ -3080,7 +3080,7 @@ export default function App() {
           JSON loads a chosen file back into the planner. Reset
           build clears every selected part and the optional
           budget after a confirmation. A named build can be saved in this
-          browser, loaded later, and renamed. Undo last part change puts the previous
+          browser, loaded later, renamed, and duplicated. Undo last part change puts the previous
           parts back, including after a starter, a saved build, a JSON
           import, or a reset. Redo last part change puts an undone
           selection back until a new part change clears it. The budget
