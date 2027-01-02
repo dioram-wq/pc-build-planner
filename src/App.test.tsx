@@ -3350,6 +3350,146 @@ describe('App', () => {
     ).toBeTruthy()
   })
 
+  it('duplicates a saved build and leaves the planner as it is', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Budget'), {
+      target: { value: '1500' },
+    })
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('CPU'), {
+      target: { value: 'cpu-5800x' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+
+    expect(screen.getByLabelText('Copy name')).toHaveProperty(
+      'value',
+      'Office PC copy',
+    )
+    fireEvent.change(screen.getByLabelText('Copy name'), {
+      target: { value: '  Desk PC  ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+
+    expect(screen.getByText('Duplicated Office PC as Desk PC')).toBeTruthy()
+    const saved = screen.getByRole('list', { name: 'Saved builds' })
+    expect(within(saved).getByText('Office PC')).toBeTruthy()
+    expect(within(saved).getByText('Desk PC')).toBeTruthy()
+    expect(within(saved).getAllByText('8 parts · $1,131')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Load Office PC' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Load Desk PC' })).toBeTruthy()
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-5800x')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+
+    const items = within(saved).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Desk PC'),
+      expect.stringContaining('Office PC'),
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Desk PC' }))
+    expect(screen.getByLabelText('CPU')).toHaveProperty('value', 'cpu-7600')
+    expect(screen.getByLabelText('Budget')).toHaveProperty('value', '1500')
+  })
+
+  it('asks for a copy name and refuses a name another saved build already uses', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Travel' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+
+    fireEvent.change(screen.getByLabelText('Copy name'), {
+      target: { value: '   ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+    expect(
+      screen.getByText('Enter a name to duplicate this build.'),
+    ).toBeTruthy()
+    expect(screen.getByLabelText('Copy name')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Copy name'), {
+      target: { value: 'Travel' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+    expect(
+      screen.getByText('A saved build already uses that name.'),
+    ).toBeTruthy()
+    const saved = screen.getByRole('list', { name: 'Saved builds' })
+    expect(within(saved).getByText('Office PC')).toBeTruthy()
+    expect(within(saved).getByText('Travel')).toBeTruthy()
+    expect(within(saved).queryByText('Office PC copy')).toBeNull()
+  })
+
+  it('cancels a duplicate and keeps the saved builds as they were', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+    fireEvent.change(screen.getByLabelText('Copy name'), {
+      target: { value: 'Desk PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel duplicate' }))
+
+    expect(screen.queryByLabelText('Copy name')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Load Office PC' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Load Desk PC' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+    fireEvent.keyDown(screen.getByLabelText('Copy name'), { key: 'Escape' })
+    expect(screen.queryByLabelText('Copy name')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Duplicate Office PC' }),
+    ).toBeTruthy()
+  })
+
+  it('keeps a comparison open on the original when a saved build is duplicated', () => {
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Office PC' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save build' }))
+    fireEvent.change(screen.getByLabelText('Compare with...'), {
+      target: { value: 'saved:Office PC' },
+    })
+    expect(
+      screen.getByRole('table', {
+        name: 'Current build compared with Office PC',
+      }),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office PC' }))
+
+    expect(screen.getByLabelText('Compare with...')).toHaveProperty(
+      'value',
+      'saved:Office PC',
+    )
+    expect(
+      screen.getByRole('table', {
+        name: 'Current build compared with Office PC',
+      }),
+    ).toBeTruthy()
+    expect(
+      within(screen.getByLabelText('Compare with...')).getByRole('option', {
+        name: 'Office PC copy',
+      }),
+    ).toBeTruthy()
+  })
+
   it('deletes a saved build without changing the planner', () => {
     render(<App />)
 

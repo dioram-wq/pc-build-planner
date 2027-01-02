@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteSavedBuild,
+  duplicateSavedBuild,
   listSavedBuilds,
   loadSavedBuild,
   renameSavedBuild,
   saveBuild,
   savedBuildsStorageKey,
+  suggestedDuplicateName,
 } from './savedBuilds.ts'
 import { emptyBuild, type BuildSelection } from './share/buildUrl.ts'
 
@@ -244,6 +246,99 @@ describe('savedBuilds', () => {
     })
   })
 
+  it('suggests a copy name from the saved build', () => {
+    expect(suggestedDuplicateName('  Office PC  ')).toBe('Office PC copy')
+    expect(suggestedDuplicateName('')).toBe('')
+    expect(suggestedDuplicateName(null)).toBe('')
+  })
+
+  it('duplicates a saved build under a new name and leaves the original in place', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    saveBuild('Keep', starterSelection, null)
+    vi.setSystemTime(2_000)
+    saveBuild('Office PC', budgetSelection, 1000)
+    vi.setSystemTime(3_000)
+
+    const result = duplicateSavedBuild('  Office PC  ', '  Office PC copy  ')
+
+    expect(result).toEqual({
+      ok: true,
+      build: {
+        name: 'Office PC copy',
+        selection: budgetSelection,
+        budgetUsd: 1000,
+        savedAt: 3_000,
+      },
+      builds: [
+        {
+          name: 'Office PC copy',
+          selection: budgetSelection,
+          budgetUsd: 1000,
+          savedAt: 3_000,
+        },
+        {
+          name: 'Office PC',
+          selection: budgetSelection,
+          budgetUsd: 1000,
+          savedAt: 2_000,
+        },
+        {
+          name: 'Keep',
+          selection: starterSelection,
+          budgetUsd: null,
+          savedAt: 1_000,
+        },
+      ],
+    })
+    expect(loadSavedBuild('Office PC')).toEqual({
+      name: 'Office PC',
+      selection: budgetSelection,
+      budgetUsd: 1000,
+      savedAt: 2_000,
+    })
+    expect(loadSavedBuild('Office PC copy')).toEqual({
+      name: 'Office PC copy',
+      selection: budgetSelection,
+      budgetUsd: 1000,
+      savedAt: 3_000,
+    })
+    expect(listSavedBuilds().map((build) => build.name)).toEqual([
+      'Office PC copy',
+      'Office PC',
+      'Keep',
+    ])
+  })
+
+  it('rejects a blank duplicate, a missing build, and a name already in use', () => {
+    saveBuild('Office PC', starterSelection, 1500)
+    saveBuild('Travel', budgetSelection, 1000)
+
+    expect(duplicateSavedBuild('Office PC', '   ')).toEqual({
+      ok: false,
+      reason: 'empty-name',
+    })
+    expect(duplicateSavedBuild('Office PC', '')).toEqual({
+      ok: false,
+      reason: 'empty-name',
+    })
+    expect(duplicateSavedBuild('Missing', 'Office PC copy')).toEqual({
+      ok: false,
+      reason: 'missing',
+    })
+    expect(duplicateSavedBuild('Office PC', 'Travel')).toEqual({
+      ok: false,
+      reason: 'duplicate-name',
+    })
+    expect(duplicateSavedBuild('Office PC', 'Office PC')).toEqual({
+      ok: false,
+      reason: 'duplicate-name',
+    })
+    expect(loadSavedBuild('Office PC')?.selection).toEqual(starterSelection)
+    expect(loadSavedBuild('Travel')?.selection).toEqual(budgetSelection)
+    expect(listSavedBuilds()).toHaveLength(2)
+  })
+
   it('rejects a blank rename, a missing build, and a name already in use', () => {
     saveBuild('Office PC', starterSelection, 1500)
     saveBuild('Travel', budgetSelection, 1000)
@@ -390,6 +485,10 @@ describe('savedBuilds', () => {
         ok: false,
         reason: 'missing',
       })
+      expect(duplicateSavedBuild('Office PC', 'Office PC copy')).toEqual({
+        ok: false,
+        reason: 'missing',
+      })
       expect(deleteSavedBuild('Office PC')).toEqual([])
     } finally {
       if (original) {
@@ -416,6 +515,18 @@ describe('savedBuilds', () => {
     })
 
     expect(renameSavedBuild('Office PC', 'Desk PC')).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    })
+  })
+
+  it('refuses to duplicate when writing to localStorage throws', () => {
+    saveBuild('Office PC', starterSelection, 1500)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+
+    expect(duplicateSavedBuild('Office PC', 'Office PC copy')).toEqual({
       ok: false,
       reason: 'unavailable',
     })
