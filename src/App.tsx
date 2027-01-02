@@ -103,9 +103,11 @@ import { starterBuilds, type StarterBuild } from './presets.ts'
 import { missingPartPrompt, resetBuild } from './resetBuild.ts'
 import {
   deleteSavedBuild,
+  duplicateSavedBuild,
   listSavedBuilds,
   renameSavedBuild,
   saveBuild,
+  suggestedDuplicateName,
   type SavedBuild,
 } from './savedBuilds.ts'
 import {
@@ -492,6 +494,8 @@ function SavedBuilds({
   canSave,
   renamingName,
   renameInput,
+  duplicatingName,
+  duplicateInput,
   onNameChange,
   onSave,
   onLoad,
@@ -500,6 +504,10 @@ function SavedBuilds({
   onRenameInputChange,
   onRename,
   onCancelRename,
+  onStartDuplicate,
+  onDuplicateInputChange,
+  onDuplicate,
+  onCancelDuplicate,
 }: {
   builds: readonly SavedBuild[]
   name: string
@@ -507,6 +515,8 @@ function SavedBuilds({
   canSave: boolean
   renamingName: string | null
   renameInput: string
+  duplicatingName: string | null
+  duplicateInput: string
   onNameChange: (value: string) => void
   onSave: () => void
   onLoad: (build: SavedBuild) => void
@@ -515,6 +525,10 @@ function SavedBuilds({
   onRenameInputChange: (value: string) => void
   onRename: () => void
   onCancelRename: () => void
+  onStartDuplicate: (build: SavedBuild) => void
+  onDuplicateInputChange: (value: string) => void
+  onDuplicate: () => void
+  onCancelDuplicate: () => void
 }) {
   return (
     <div className="saved-builds">
@@ -554,6 +568,7 @@ function SavedBuilds({
         <ul className="saved-build-list" aria-label="Saved builds">
           {builds.map((saved) => {
             const renaming = renamingName === saved.name
+            const duplicating = duplicatingName === saved.name
             return (
               <li key={saved.name} className="saved-build">
                 <div className="saved-build-copy">
@@ -602,6 +617,46 @@ function SavedBuilds({
                       </button>
                     </div>
                   </form>
+                ) : duplicating ? (
+                  <form
+                    className="saved-build-duplicate-form"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      onDuplicate()
+                    }}
+                  >
+                    <label
+                      className="saved-build-name-field"
+                      htmlFor="duplicate-saved-build"
+                    >
+                      Copy name
+                      <input
+                        id="duplicate-saved-build"
+                        autoComplete="off"
+                        value={duplicateInput}
+                        onChange={(event) => {
+                          onDuplicateInputChange(event.target.value)
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Escape') return
+                          event.preventDefault()
+                          onCancelDuplicate()
+                        }}
+                      />
+                    </label>
+                    <div className="saved-build-actions">
+                      <button type="submit" className="copy-link">
+                        {`Duplicate ${saved.name}`}
+                      </button>
+                      <button
+                        type="button"
+                        className="copy-link"
+                        onClick={onCancelDuplicate}
+                      >
+                        Cancel duplicate
+                      </button>
+                    </div>
+                  </form>
                 ) : (
                   <div className="saved-build-actions">
                     <button
@@ -621,6 +676,15 @@ function SavedBuilds({
                       }}
                     >
                       {`Rename ${saved.name}`}
+                    </button>
+                    <button
+                      type="button"
+                      className="copy-link"
+                      onClick={() => {
+                        onStartDuplicate(saved)
+                      }}
+                    >
+                      {`Duplicate ${saved.name}`}
                     </button>
                     <button
                       type="button"
@@ -2334,6 +2398,10 @@ export default function App() {
     null,
   )
   const [renameSavedBuildInput, setRenameSavedBuildInput] = useState('')
+  const [duplicatingSavedBuild, setDuplicatingSavedBuild] = useState<
+    string | null
+  >(null)
+  const [duplicateSavedBuildInput, setDuplicateSavedBuildInput] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [undoHistory, setUndoHistory] = useState<BuildSelection[]>([])
   const [redoHistory, setRedoHistory] = useState<BuildSelection[]>([])
@@ -2750,6 +2818,8 @@ export default function App() {
     setSavedBuildNote(`Saved ${result.build.name}`)
     setRenamingSavedBuild(null)
     setRenameSavedBuildInput('')
+    setDuplicatingSavedBuild(null)
+    setDuplicateSavedBuildInput('')
   }
 
   function removeSavedBuild(saved: SavedBuild) {
@@ -2762,6 +2832,10 @@ export default function App() {
       setRenamingSavedBuild(null)
       setRenameSavedBuildInput('')
     }
+    if (duplicatingSavedBuild === saved.name) {
+      setDuplicatingSavedBuild(null)
+      setDuplicateSavedBuildInput('')
+    }
     setCompareTarget((current) => {
       if (current?.kind === 'saved' && current.name === saved.name) return null
       return current
@@ -2773,6 +2847,8 @@ export default function App() {
     setJsonNote('')
     setConfirmingReset(false)
     setSavedBuildNote('')
+    setDuplicatingSavedBuild(null)
+    setDuplicateSavedBuildInput('')
     setRenamingSavedBuild(saved.name)
     setRenameSavedBuildInput(saved.name)
   }
@@ -2822,6 +2898,53 @@ export default function App() {
       }
       return current
     })
+  }
+
+  function startDuplicateSavedBuild(saved: SavedBuild) {
+    setCopyNote('')
+    setJsonNote('')
+    setConfirmingReset(false)
+    setSavedBuildNote('')
+    setRenamingSavedBuild(null)
+    setRenameSavedBuildInput('')
+    setDuplicatingSavedBuild(saved.name)
+    setDuplicateSavedBuildInput(suggestedDuplicateName(saved.name))
+  }
+
+  function cancelDuplicateSavedBuild() {
+    setDuplicatingSavedBuild(null)
+    setDuplicateSavedBuildInput('')
+    setSavedBuildNote('')
+  }
+
+  function applyDuplicateSavedBuild() {
+    if (!duplicatingSavedBuild) return
+
+    setCopyNote('')
+    setJsonNote('')
+    setConfirmingReset(false)
+    const sourceName = duplicatingSavedBuild
+    const result = duplicateSavedBuild(sourceName, duplicateSavedBuildInput)
+    if (!result.ok) {
+      if (result.reason === 'empty-name') {
+        setSavedBuildNote('Enter a name to duplicate this build.')
+      } else if (result.reason === 'duplicate-name') {
+        setSavedBuildNote('A saved build already uses that name.')
+      } else if (result.reason === 'missing') {
+        setSavedBuilds(listSavedBuilds())
+        setDuplicatingSavedBuild(null)
+        setDuplicateSavedBuildInput('')
+        setSavedBuildNote('That saved build is no longer available.')
+      } else {
+        setSavedBuildNote('Could not duplicate this build.')
+      }
+      return
+    }
+
+    setSavedBuilds(result.builds)
+    setDuplicatingSavedBuild(null)
+    setDuplicateSavedBuildInput('')
+    setSavedBuildNote(`Duplicated ${sourceName} as ${result.build.name}`)
   }
 
   function copyLink() {
@@ -3077,6 +3200,8 @@ export default function App() {
           canSave={!isEmptyBuild(build)}
           renamingName={renamingSavedBuild}
           renameInput={renameSavedBuildInput}
+          duplicatingName={duplicatingSavedBuild}
+          duplicateInput={duplicateSavedBuildInput}
           onNameChange={(value) => {
             setSavedBuildName(value)
             setSavedBuildNote('')
@@ -3091,6 +3216,13 @@ export default function App() {
           }}
           onRename={applyRenameSavedBuild}
           onCancelRename={cancelRenameSavedBuild}
+          onStartDuplicate={startDuplicateSavedBuild}
+          onDuplicateInputChange={(value) => {
+            setDuplicateSavedBuildInput(value)
+            setSavedBuildNote('')
+          }}
+          onDuplicate={applyDuplicateSavedBuild}
+          onCancelDuplicate={cancelDuplicateSavedBuild}
         />
         <CompareBuilds
           savedBuilds={savedBuilds}

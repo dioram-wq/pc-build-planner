@@ -616,7 +616,8 @@ option.incompatible {
   gap: 0.4rem;
 }
 
-.saved-build-rename-form {
+.saved-build-rename-form,
+.saved-build-duplicate-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;

@@ -31,6 +31,12 @@ export type RenameBuildResult =
   | { ok: true; build: SavedBuild; builds: SavedBuild[] }
   | { ok: false; reason: RenameBuildFailure }
 
+export type DuplicateBuildFailure = RenameBuildFailure
+
+export type DuplicateBuildResult =
+  | { ok: true; build: SavedBuild; builds: SavedBuild[] }
+  | { ok: false; reason: DuplicateBuildFailure }
+
 type SavedBuildsFile = {
   version: 1
   builds: SavedBuild[]
@@ -49,6 +55,12 @@ function localStore(): Storage | null {
 export function normalizeSavedBuildName(name: unknown): string {
   if (typeof name !== 'string') return ''
   return name.trim()
+}
+
+export function suggestedDuplicateName(name: unknown): string {
+  const trimmed = normalizeSavedBuildName(name)
+  if (!trimmed) return ''
+  return `${trimmed} copy`
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -263,4 +275,35 @@ export function renameSavedBuild(
   }
 
   return { ok: true, build: renamed, builds: next }
+}
+
+export function duplicateSavedBuild(
+  sourceName: unknown,
+  nextName: unknown,
+): DuplicateBuildResult {
+  const from = normalizeSavedBuildName(sourceName)
+  const to = normalizeSavedBuildName(nextName)
+  if (!to) return { ok: false, reason: 'empty-name' }
+
+  const builds = readStoredBuilds()
+  const current = builds.find((build) => build.name === from)
+  if (!current) return { ok: false, reason: 'missing' }
+
+  if (builds.some((build) => build.name === to)) {
+    return { ok: false, reason: 'duplicate-name' }
+  }
+
+  const copy: SavedBuild = {
+    name: to,
+    selection: copySelection(current.selection),
+    budgetUsd: current.budgetUsd,
+    savedAt: Date.now(),
+  }
+  const next = newestFirst([copy, ...builds])
+
+  if (!writeStoredBuilds(next)) {
+    return { ok: false, reason: 'unavailable' }
+  }
+
+  return { ok: true, build: copy, builds: next }
 }
